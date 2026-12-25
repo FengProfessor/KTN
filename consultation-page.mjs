@@ -786,7 +786,7 @@ function browser(staffMode, full, initialLang) {
     root.replaceChildren(toolbar, pane);
     toolbar.append(node('span', actor.name || actor.email), button('Hộp thư', async () => inbox(pane)),
       ...actor.admin ? [button('Báo cáo', async () => dashboard(pane)), button('Cài đặt tư vấn', async () => settings(pane))] : []);
-    if (!actor.admin) toolbar.append(button('Đăng xuất', async () => {
+    toolbar.append(button('Đăng xuất', async () => {
       topSafeSessRemove('ktn_consult_staff');
       location.reload();
     }));
@@ -1098,7 +1098,9 @@ function browser(staffMode, full, initialLang) {
         const pairs = (data.course_ids || '').split(',').map(value => value.trim()).filter(Boolean).map(value => value.split(':').map(part => part.trim()));
         if (pairs.some(pair => pair.length !== 2)) throw new Error('Nhập khóa theo dạng mã-khóa:thời-hạn.');
         await call('staff/guidance','PUT',{ policy:data.policy, examples:parsed, course_ids:pairs.map(([id]) => id),
-          duration_presets:Object.fromEntries(pairs), bot_enabled:full && box.checked, checkout_enabled:full && checkoutToggle.checked });
+          duration_presets:Object.fromEntries(pairs),
+          bot_enabled: full ? box.checked : Boolean(config.bot_enabled),
+          checkout_enabled: full ? checkoutToggle.checked : Boolean(config.checkout_enabled) });
         notify('Đã lưu dữ liệu tư vấn.');
       }),
       node('h2','Tư vấn viên'), current,form('Cấp quyền',[name,email],async (data,element) => {

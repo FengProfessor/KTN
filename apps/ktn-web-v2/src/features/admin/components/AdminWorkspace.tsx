@@ -91,6 +91,7 @@ import {
 } from '@/lib/utils';
 import { ClassScheduleModal } from '@/features/classrooms/components/ClassScheduleModal';
 import { CalendarDatePicker } from '@/components/ui/CalendarDatePicker';
+import { CompactPaginationBar, paginateItems } from '@/components/ui/CompactPaginationBar';
 import { suggestNextLevelClassDraft } from '@/features/teacher/utils/scheduleCalendarUtils';
 import { StudentDetailDrawer } from '@/features/admin/components/StudentDetailDrawer';
 import { TeacherDetailDrawer } from '@/features/admin/components/TeacherDetailDrawer';
@@ -291,6 +292,9 @@ export const AdminWorkspace: React.FC = () => {
   const [classViewMode, setClassViewMode] = useState<'active' | 'closed' | 'parent-meetings'>(() =>
     searchParams.get('view') === 'parent-meetings' ? 'parent-meetings' : 'active'
   );
+  const [closedClassesPage, setClosedClassesPage] = useState<number>(1);
+  const closedClassesPageSize = 10;
+  const [courseRequestRejectNotes, setCourseRequestRejectNotes] = useState<Record<string, string>>({});
   const [pmInitialTab, setPmInitialTab] = useState<'report' | 'review' | 'settings'>(() => {
     const t = searchParams.get('tab');
     return t === 'review' || t === 'settings' ? t : 'report';
@@ -2317,6 +2321,7 @@ export const AdminWorkspace: React.FC = () => {
       action: 'suspend' | 'archive' | 'restore' | 'delete';
       reason?: string;
       confirmDelete?: boolean;
+      enforceRetentionGate?: boolean;
       prevClasses?: string[];
     }) => {
       setDrawerActionError(null);
@@ -2360,6 +2365,9 @@ export const AdminWorkspace: React.FC = () => {
         action: params.action,
         reason: params.reason,
         confirmDelete: params.confirmDelete,
+        ...(params.action === 'delete'
+          ? { enforceRetentionGate: params.enforceRetentionGate ?? true }
+          : {}),
       });
     },
     onSuccess: (res, vars) => {
@@ -3438,6 +3446,7 @@ export const AdminWorkspace: React.FC = () => {
       const deletedId = (deletedTeacher as { id?: string }).id;
 
       // 1. Optimistic cache update for teacher search queries
+      let nextTotalTeachers: number | null = null;
       queryClient.setQueriesData<KtnTeacherSearchResult>(
         { queryKey: ['ktn-admin-teachers-search'] },
         (prev) => {
@@ -3449,16 +3458,24 @@ export const AdminWorkspace: React.FC = () => {
               (!deletedId || (t as { id?: string }).id !== deletedId)
           );
           const removedCount = prev.items.length - remaining.length;
+          const updatedTotal = Math.max(
+            0,
+            (prev.totalCount ?? remaining.length + removedCount) - removedCount
+          );
+          if (nextTotalTeachers === null || updatedTotal < nextTotalTeachers) {
+            nextTotalTeachers = updatedTotal;
+          }
           return {
             ...prev,
             items: remaining,
-            totalCount: Math.max(
-              0,
-              (prev.totalCount ?? (remaining.length + removedCount)) - removedCount
-            ),
+            totalCount: updatedTotal,
           };
         }
       );
+      if (nextTotalTeachers !== null) {
+        const nextTotalPages = Math.max(1, Math.ceil(nextTotalTeachers / teacherPageLimit));
+        setTeacherPage((prevPage) => Math.max(1, Math.min(prevPage, nextTotalPages)));
+      }
 
       // 2. Optimistic cache update for teacher list queries
       queryClient.setQueriesData<KtnTeacherRecord[]>(
@@ -4087,6 +4104,11 @@ export const AdminWorkspace: React.FC = () => {
     1,
     Math.ceil(totalTeachersCount / teacherPageLimit)
   );
+  useEffect(() => {
+    if (teacherPage > totalTeacherPages) {
+      setTeacherPage(Math.max(1, Math.min(teacherPage, totalTeacherPages)));
+    }
+  }, [teacherPage, totalTeacherPages]);
   const syncStatus = syncStatusQuery.data;
 
   const studentInCurrentPage = useMemo(() => {
@@ -6384,17 +6406,22 @@ export const AdminWorkspace: React.FC = () => {
             return (
               <div
                 data-testid="admin-pending-close-requests-panel"
-                className="mt-3 space-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-3"
+                className="mt-2.5 space-y-2 rounded-xl border border-amber-300 bg-amber-50/70 p-2.5 sm:p-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-amber-950">
-                    <Bell className="h-4 w-4 text-amber-700" />
+                  <p className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold text-amber-950">
+                    <Bell className="h-4 w-4 shrink-0 text-amber-700" />
                     <span>
                       {tr(
                         `Chờ duyệt đóng lớp (${pendingCloseRequests.length})`,
                         `Pending close requests (${pendingCloseRequests.length})`
                       )}
                     </span>
+                    {!isCloseRequestsExpanded && hasActiveClassFilters && (
+                      <span className="rounded bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-950">
+                        {tr('Đang lọc lớp — bấm Mở xem', 'Filtered — expand to review')}
+                      </span>
+                    )}
                   </p>
                   <div className="flex items-center gap-2">
                     <span className="hidden items-center gap-1 text-[11px] font-semibold text-emerald-800 sm:inline-flex">
@@ -6674,79 +6701,99 @@ export const AdminWorkspace: React.FC = () => {
                     ? tr('Chưa có lớp học nào được đóng.', 'No closed classes yet.')
                     : tr('Không tìm thấy lớp đã đóng phù hợp.', 'No matching closed classes.')}
                 </div>
-              ) : (
-                <div className="divide-y divide-stone-100">
-                  {filteredClosedClassesList.map((cls) => {
-                    const trackId = classifyAdminClassTrack(cls);
-                    const prevTeacher =
-                      cls.previousTeacherName ||
-                      (cls.teacher_name && cls.teacher_name !== 'Chưa phân công giáo viên'
-                        ? cls.teacher_name
-                        : '—');
-                    const closedDateDisplay = cls.closedDate
-                      ? cls.closedDate.split('-').reverse().join('/')
-                      : cls.closedAt
-                        ? new Date(cls.closedAt).toLocaleDateString('vi-VN')
-                        : '—';
-                    return (
-                      <div
-                        key={cls.id}
-                        data-testid={`admin-closed-class-row-${cls.id}`}
-                        className="flex flex-col justify-between gap-2.5 py-3 sm:flex-row sm:items-center sm:gap-3"
-                      >
-                        <div className="w-full min-w-0 space-y-1 sm:w-auto sm:flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate text-xs font-bold text-stone-900 sm:text-sm">
-                              {cls.id} · {cls.name}
-                            </p>
-                            <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-700">
-                              {getClassTrackLabel(trackId, lang)}
-                            </span>
-                            <span className="rounded-full bg-stone-200/80 px-2 py-0.5 text-[10px] font-bold text-stone-700">
-                              {tr('Đã đóng', 'Closed')} · {closedDateDisplay}
-                            </span>
-                          </div>
-                          <p className="text-[11px] font-medium text-stone-600">
-                            {tr('GV phụ trách:', 'Teacher:')}{' '}
-                            <strong className="text-stone-800">{prevTeacher}</strong>
-                            {' · '}
-                            {cls.total_lessons
-                              ? `${tr('Buổi', 'Session')} ${cls.current_lesson}/${cls.total_lessons}`
-                              : `${tr('Buổi', 'Session')} ${cls.current_lesson}`}
-                            {typeof cls.closedStudentCount === 'number'
-                              ? ` · ${cls.closedStudentCount} ${tr('học viên lúc đóng', 'students at close')}`
-                              : ''}
-                          </p>
-                          {(cls.closeReason || cls.closedByName || cls.requestedByName) && (
-                            <p className="text-[11px] text-stone-500">
-                              {cls.closeReason ? `${tr('Lý do:', 'Reason:')} ${cls.closeReason}` : ''}
-                              {cls.requestedByName
-                                ? `${cls.closeReason ? ' · ' : ''}${tr('GV đề xuất:', 'Requested by:')} ${cls.requestedByName}`
-                                : ''}
-                              {cls.closedByName
-                                ? `${cls.closeReason || cls.requestedByName ? ' · ' : ''}${tr('Người duyệt/đóng:', 'Closed by:')} ${cls.closedByName}`
-                                : ''}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-2">
-                          <button
-                            type="button"
-                            data-testid={`admin-reopen-class-btn-${cls.id}`}
-                            disabled={reopenClassMutation.isPending}
-                            onClick={() => reopenClassMutation.mutate(cls.id)}
-                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+              ) : (() => {
+                const closedPaginated = paginateItems(
+                  filteredClosedClassesList,
+                  closedClassesPage,
+                  closedClassesPageSize
+                );
+                return (
+                  <>
+                    <div className="divide-y divide-stone-100">
+                      {closedPaginated.slice.map((cls) => {
+                        const trackId = classifyAdminClassTrack(cls);
+                        const prevTeacher =
+                          cls.previousTeacherName ||
+                          (cls.teacher_name && cls.teacher_name !== 'Chưa phân công giáo viên'
+                            ? cls.teacher_name
+                            : '—');
+                        const closedDateDisplay = cls.closedDate
+                          ? cls.closedDate.split('-').reverse().join('/')
+                          : cls.closedAt
+                            ? new Date(cls.closedAt).toLocaleDateString('vi-VN')
+                            : '—';
+                        return (
+                          <div
+                            key={cls.id}
+                            data-testid={`admin-closed-class-row-${cls.id}`}
+                            className="flex flex-col justify-between gap-2 py-2.5 sm:flex-row sm:items-center sm:gap-3"
                           >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                            <span>{tr('Mở lại lớp', 'Reopen class')}</span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                            <div className="w-full min-w-0 space-y-1 sm:w-auto sm:flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="truncate text-xs font-bold text-stone-900 sm:text-sm">
+                                  {cls.id} · {cls.name}
+                                </p>
+                                <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-700">
+                                  {getClassTrackLabel(trackId, lang)}
+                                </span>
+                                <span className="rounded-full bg-stone-200/80 px-2 py-0.5 text-[10px] font-bold text-stone-700">
+                                  {tr('Đã đóng', 'Closed')} · {closedDateDisplay}
+                                </span>
+                              </div>
+                              <p className="text-[11px] font-medium text-stone-600">
+                                {tr('GV phụ trách:', 'Teacher:')}{' '}
+                                <strong className="text-stone-800">{prevTeacher}</strong>
+                                {' · '}
+                                {cls.total_lessons
+                                  ? `${tr('Buổi', 'Session')} ${cls.current_lesson}/${cls.total_lessons}`
+                                  : `${tr('Buổi', 'Session')} ${cls.current_lesson}`}
+                                {typeof cls.closedStudentCount === 'number'
+                                  ? ` · ${cls.closedStudentCount} ${tr('học viên lúc đóng', 'students at close')}`
+                                  : ''}
+                              </p>
+                              {(cls.closeReason || cls.closedByName || cls.requestedByName) && (
+                                <p className="text-[11px] text-stone-500">
+                                  {cls.closeReason ? `${tr('Lý do:', 'Reason:')} ${cls.closeReason}` : ''}
+                                  {cls.requestedByName
+                                    ? `${cls.closeReason ? ' · ' : ''}${tr('GV đề xuất:', 'Requested by:')} ${cls.requestedByName}`
+                                    : ''}
+                                  {cls.closedByName
+                                    ? `${cls.closeReason || cls.requestedByName ? ' · ' : ''}${tr('Người duyệt/đóng:', 'Closed by:')} ${cls.closedByName}`
+                                    : ''}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2">
+                              <button
+                                type="button"
+                                data-testid={`admin-reopen-class-btn-${cls.id}`}
+                                disabled={reopenClassMutation.isPending}
+                                onClick={() => reopenClassMutation.mutate(cls.id)}
+                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                <span>{tr('Mở lại lớp', 'Reopen class')}</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <CompactPaginationBar
+                      page={closedPaginated.safePage}
+                      pageSize={closedClassesPageSize}
+                      totalItems={filteredClosedClassesList.length}
+                      onPageChange={setClosedClassesPage}
+                      testIdPrefix="admin-closed-classes-pagination"
+                      unitVi="lớp"
+                      unitEn="classes"
+                      compact
+                      className="border-t border-stone-100 pt-2.5"
+                    />
+                  </>
+                );
+              })()}
             </div>
           ) : classesQuery.isLoading && classesList.length === 0 ? (
             <div data-testid="admin-classes-loading-skeleton" className="mt-3 space-y-2.5">
@@ -8991,7 +9038,7 @@ export const AdminWorkspace: React.FC = () => {
                     data-testid="teacher-search-pagination-summary"
                     className="text-stone-500"
                   >
-                    {tr('Trang', 'Page')} {teacherPage} / {totalTeacherPages} ·{' '}
+                    {tr('Trang', 'Page')} {Math.max(1, Math.min(teacherPage, totalTeacherPages))} / {totalTeacherPages} ·{' '}
                     {tr('Hiển thị', 'Showing')}{' '}
                     {Math.min(totalTeachersCount, teacherSearchOffset + 1)}–
                     {Math.min(
@@ -9029,7 +9076,7 @@ export const AdminWorkspace: React.FC = () => {
           {/* Course Grant Requests Inbox (Teacher requests for Student Online Course access) */}
           <div
             data-testid="admin-course-requests-inbox"
-            className="rounded-xl border border-stone-200 bg-white p-4 shadow-2xs"
+            className="rounded-xl border border-stone-200 bg-white p-3 shadow-2xs sm:p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 font-display text-sm font-bold text-stone-900">
@@ -9050,12 +9097,12 @@ export const AdminWorkspace: React.FC = () => {
                 )}
               </p>
             ) : (
-              <div className="mt-3 space-y-2">
+              <div className="mt-2.5 space-y-2">
                 {courseGrantRequestsList.map((req) => (
                   <div
                     key={req.id}
                     data-testid={`admin-course-request-item-${req.id}`}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-stone-200 bg-stone-50/70 p-2.5 text-xs sm:p-3"
                   >
                     <div className="space-y-0.5">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -9103,7 +9150,23 @@ export const AdminWorkspace: React.FC = () => {
                     </div>
 
                     {req.status === 'pending' && (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <input
+                          type="text"
+                          data-testid={`admin-reject-course-reason-${req.id}`}
+                          value={courseRequestRejectNotes[req.id] ?? ''}
+                          onChange={(e) =>
+                            setCourseRequestRejectNotes((prev) => ({
+                              ...prev,
+                              [req.id]: e.target.value,
+                            }))
+                          }
+                          placeholder={tr(
+                            'Lý do từ chối (tùy chọn)',
+                            'Rejection reason (optional)'
+                          )}
+                          className="h-8 w-44 rounded-lg border border-stone-300 bg-white px-2 text-[11px] text-stone-800 placeholder:text-stone-400 focus:border-red-800 focus:outline-none sm:w-48"
+                        />
                         <button
                           type="button"
                           data-testid={`admin-approve-course-request-${req.id}`}
@@ -9122,13 +9185,22 @@ export const AdminWorkspace: React.FC = () => {
                           type="button"
                           data-testid={`admin-reject-course-request-${req.id}`}
                           disabled={reviewCourseRequestMutation.isPending}
-                          onClick={() =>
+                          onClick={() => {
+                            const customNote = (courseRequestRejectNotes[req.id] || '').trim();
                             reviewCourseRequestMutation.mutate({
                               requestId: req.id,
                               decision: 'reject',
-                              reviewNote: tr('Quản lý từ chối yêu cầu', 'Rejected by admin'),
-                            })
-                          }
+                              reviewNote:
+                                customNote || tr('Quản lý từ chối yêu cầu', 'Rejected by admin'),
+                            });
+                            if (customNote) {
+                              setCourseRequestRejectNotes((prev) => {
+                                const next = { ...prev };
+                                delete next[req.id];
+                                return next;
+                              });
+                            }
+                          }}
                           className="rounded-lg border border-red-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-red-800 hover:bg-red-50 disabled:opacity-50"
                         >
                           {tr('Từ chối', 'Reject')}
@@ -9345,7 +9417,10 @@ export const AdminWorkspace: React.FC = () => {
                       type="button"
                       data-testid="admin-toggle-hide-test-students"
                       aria-pressed={hideTestStudents}
-                      onClick={() => setHideTestStudents((v) => !v)}
+                      onClick={() => {
+                        setHideTestStudents((v) => !v);
+                        setPageOffset(0);
+                      }}
                       className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
                         hideTestStudents
                           ? 'border-amber-400 bg-amber-50 text-amber-950'
@@ -9367,7 +9442,7 @@ export const AdminWorkspace: React.FC = () => {
             );
           })()}
 
-          {studentsList.length === 0 ? (
+          {displayedStudentsList.length === 0 ? (
             <div
               data-testid="admin-students-empty-state"
               className="mt-4 rounded-xl border border-dashed border-stone-200 bg-stone-50 p-6 text-center"
@@ -9408,6 +9483,9 @@ export const AdminWorkspace: React.FC = () => {
                     !knownClassIds.has(stu.class_code!);
                   const isSelected =
                     selectedStudentEmail === (stu.email || '').toLowerCase();
+                  const rawSync = String(
+                    stu.syncStatus || stu.sync_status || 'synced'
+                  ).toLowerCase();
                   const rawAccount = String(
                     stu.accountStatus || stu.account_status || 'ready_to_login'
                   ).toLowerCase();
@@ -9422,6 +9500,18 @@ export const AdminWorkspace: React.FC = () => {
                     rawAccount === 'archived' || rawLifecycle === 'archived';
                   const isDeleted =
                     rawAccount === 'deleted' || rawLifecycle === 'deleted';
+                  const isSyncError =
+                    rawSync === 'error' ||
+                    rawSync === 'failed' ||
+                    rawSync === 'sync_failed' ||
+                    rawSync === 'partial_failure' ||
+                    rawSync === 'needs_resync' ||
+                    Boolean(stu.last_sync_error);
+                  const isPendingActivation =
+                    rawAccount === 'pending_activation' ||
+                    rawSync === 'pending_activation' ||
+                    rawSync === 'pending_sync' ||
+                    rawSync === 'pending';
 
                   return (
                     <div
@@ -9474,6 +9564,65 @@ export const AdminWorkspace: React.FC = () => {
                                 : tr('Đã lưu trữ', 'Archived')}
                             </span>
                           )}
+                          {isSyncError ? (
+                            !isOpsManager ? (
+                              <button
+                                type="button"
+                                data-testid={`student-mobile-retry-sync-btn-${stu.email}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  retrySyncMutation.mutate({
+                                    type: 'student_sync',
+                                    email: stu.email,
+                                  });
+                                }}
+                                className="inline-flex items-center gap-0.5 whitespace-nowrap rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-900 hover:bg-red-200"
+                              >
+                                <AlertCircle className="h-2.5 w-2.5" />
+                                {tr('Chưa cập nhật (Thử lại)', 'Update failed (Retry)')}
+                              </button>
+                            ) : (
+                              <span
+                                data-testid={`student-mobile-sync-error-badge-${stu.email}`}
+                                className="inline-flex items-center gap-0.5 whitespace-nowrap rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-900"
+                              >
+                                <AlertCircle className="h-2.5 w-2.5" />
+                                {tr('Chưa cập nhật', 'Update failed')}
+                              </span>
+                            )
+                          ) : isPendingActivation ? (
+                            !isOpsManager ? (
+                              <button
+                                type="button"
+                                data-testid={`student-mobile-pending-activation-btn-${stu.email}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  retrySyncMutation.mutate({
+                                    type: 'student_provision',
+                                    email: stu.email,
+                                  });
+                                }}
+                                className="inline-flex items-center gap-0.5 whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-200"
+                              >
+                                <RefreshCw className="h-2.5 w-2.5" />
+                                {tr('Chờ kích hoạt', 'Pending activation')}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                data-testid={`student-mobile-activate-pending-btn-${stu.email}`}
+                                disabled={activatePendingStudentMutation.isPending}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  activatePendingStudentMutation.mutate(stu);
+                                }}
+                                className="inline-flex items-center gap-0.5 whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-200 disabled:opacity-50"
+                              >
+                                <RefreshCw className="h-2.5 w-2.5" />
+                                {tr('Chờ kích hoạt', 'Pending activation')}
+                              </button>
+                            )
+                          ) : null}
                           {stu.class_code ? (
                             <span className="inline-block whitespace-nowrap rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-900">
                               {stu.class_code}
@@ -9807,8 +9956,13 @@ export const AdminWorkspace: React.FC = () => {
               {(pageOffset > 0 || studentSearchQuery.data?.hasMore) && (
                 <div className="mt-3 flex items-center justify-between border-t border-stone-100 pt-2.5 text-xs">
                   <span className="text-stone-500">
-                    {tr('Hiển thị', 'Showing')} {pageOffset + 1}–{pageOffset + studentsList.length} /{' '}
-                    {totalStudentsCount}{' '}
+                    {tr('Hiển thị', 'Showing')} {pageOffset + 1}–{pageOffset + displayedStudentsList.length} /{' '}
+                    {shouldHideTestStudents
+                      ? Math.max(
+                          displayedStudentsList.length,
+                          totalStudentsCount - hiddenTestStudentsCount
+                        )
+                      : totalStudentsCount}{' '}
                     {tr('học viên', totalStudentsCount === 1 ? 'student' : 'students')}
                   </span>
                   <div className="flex items-center gap-1.5">

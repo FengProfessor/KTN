@@ -63,6 +63,7 @@ export function buildDefaultTuitionPlan(classCode = '') {
     overlayMode: 'gentle_banner',
     strictLock: false,
     markedFullyPaid: false,
+    markedFullyPaidAt: null,
     bankNote: '',
     students: {},
     updatedBy: '',
@@ -93,8 +94,11 @@ function sanitizeStudentRecordInput(raw = {}, email = '') {
     ...(raw?.transferNote ? { transferNote: String(raw.transferNote).trim().slice(0, 400) } : {}),
     ...(raw?.teacherReportedAt ? { teacherReportedAt: String(raw.teacherReportedAt) } : {}),
     ...(raw?.teacherReportNote ? { teacherReportNote: String(raw.teacherReportNote).trim().slice(0, 400) } : {}),
+    ...(raw?.proposedByRole ? { proposedByRole: String(raw.proposedByRole).trim().toLowerCase().slice(0, 40) } : {}),
     ...(raw?.lastRemindedAt ? { lastRemindedAt: String(raw.lastRemindedAt) } : {}),
     reminderCount: Math.max(0, Number(raw?.reminderCount || 0) || 0),
+    ...(raw?.createdAt ? { createdAt: String(raw.createdAt) } : {}),
+    ...(raw?.joinedAt ? { joinedAt: String(raw.joinedAt) } : {}),
     ...(raw?.updatedBy ? { updatedBy: String(raw.updatedBy).trim().slice(0, 200) } : {}),
     ...(raw?.updatedAt ? { updatedAt: String(raw.updatedAt) } : {})
   };
@@ -123,6 +127,7 @@ export function sanitizeTuitionPlan(raw = {}, fallbackClassCode = '') {
     overlayMode: normalizeOverlayMode(raw?.overlayMode),
     strictLock: Boolean(raw?.strictLock),
     markedFullyPaid: Boolean(raw?.markedFullyPaid),
+    markedFullyPaidAt: raw?.markedFullyPaid ? (raw?.markedFullyPaidAt ? String(raw.markedFullyPaidAt) : null) : null,
     ...(raw?.preMarkFullSnapshot && typeof raw.preMarkFullSnapshot === 'object' && !Array.isArray(raw.preMarkFullSnapshot)
       ? { preMarkFullSnapshot: raw.preMarkFullSnapshot }
       : {}),
@@ -160,14 +165,27 @@ export function computeStudentTuitionStatus({ plan, studentRecord, todayYmd }) {
     };
   }
 
-  if (effectivePlan.markedFullyPaid === true || rawStatus === 'paid') {
+  const markedFullyPaidAtMs = effectivePlan.markedFullyPaidAt ? Date.parse(effectivePlan.markedFullyPaidAt) : NaN;
+  const studentRecordTsRaw =
+    rec.joinedAt ||
+    rec.createdAt ||
+    (rawStatus === 'unpaid' && amountPaid === 0 ? rec.updatedAt : null);
+  const studentRecordTsMs = studentRecordTsRaw ? Date.parse(studentRecordTsRaw) : NaN;
+  const joinedAfterMarkFull =
+    effectivePlan.markedFullyPaid === true &&
+    Number.isFinite(markedFullyPaidAtMs) &&
+    Number.isFinite(studentRecordTsMs) &&
+    studentRecordTsMs > markedFullyPaidAtMs;
+
+  if ((effectivePlan.markedFullyPaid === true && !joinedAfterMarkFull) || rawStatus === 'paid') {
+    const coveredByPlanMarkFull = effectivePlan.markedFullyPaid === true && rawStatus !== 'paid';
     return {
       effectiveStatus: 'paid',
-      rawStatus: effectivePlan.markedFullyPaid === true ? 'paid' : rawStatus,
+      rawStatus: coveredByPlanMarkFull ? 'paid' : rawStatus,
       daysUntilDue,
       dueDate: effectiveDueDate,
       amountDue,
-      amountPaid: Math.max(amountPaid, amountDue),
+      amountPaid: coveredByPlanMarkFull ? amountPaid : Math.max(amountPaid, amountDue),
       remainingAmount: 0,
       needsReminder: false,
       showOverlay: false,
@@ -325,9 +343,12 @@ export function computeClassTuitionRollup({
     totalStudents += 1;
 
     const stored = effectivePlan.students[email] || {};
+    const rosterJoinedAt = stu?.joinedAt || stu?.joined_at || stu?.createdAt || stu?.created_at || undefined;
     const computed = computeStudentTuitionStatus({
       plan: effectivePlan,
-      studentRecord: stored,
+      studentRecord: rosterJoinedAt && !stored.joinedAt && !stored.createdAt
+        ? { ...stored, joinedAt: String(rosterJoinedAt) }
+        : stored,
       todayYmd: today
     });
 
@@ -386,6 +407,7 @@ export function computeClassTuitionRollup({
         transferNote: stored.transferNote || '',
         teacherReportedAt: stored.teacherReportedAt || null,
         teacherReportNote: stored.teacherReportNote || '',
+        proposedByRole: stored.proposedByRole || '',
         lastRemindedAt: stored.lastRemindedAt || null,
         reminderCount: Number(stored.reminderCount || 0) || 0,
         transferContent: buildTuitionTransferContent(classCode, stu?.code || '')
@@ -393,23 +415,24 @@ export function computeClassTuitionRollup({
     }
   }
 
-  if (effectivePlan.markedFullyPaid) {
+  const unpaidCount = Math.max(0, totalStudents - paidCount - exemptCount);
+  if (effectivePlan.markedFullyPaid && unpaidCount === 0) {
     remainingVnd = 0;
   }
 
-  const unpaidCount = Math.max(0, totalStudents - paidCount - exemptCount);
   const hasAnyDueDate = Boolean(effectivePlan.dueDate) || hasAnyStudentDueDate;
+  const hasPaidOrDue = totalExpectedVnd > 0 || paidCount > 0;
 
   let classStatus = 'unconfigured';
-  if (effectivePlan.markedFullyPaid) {
+  if (effectivePlan.markedFullyPaid && unpaidCount === 0 && hasPaidOrDue) {
     classStatus = 'paid_full';
   } else if (overdueCount > 0) {
     classStatus = 'overdue';
   } else if (dueSoonCount > 0) {
     classStatus = 'due_soon';
-  } else if (totalStudents > 0 && unpaidCount === 0 && hasAnyDueDate) {
+  } else if (totalStudents > 0 && unpaidCount === 0 && hasAnyDueDate && hasPaidOrDue) {
     classStatus = 'paid_full';
-  } else if (hasAnyDueDate) {
+  } else if (hasAnyDueDate && hasPaidOrDue) {
     classStatus = 'collecting';
     if (daysUntilNearestDue === null && effectivePlan.dueDate) {
       nearestDueDate = effectivePlan.dueDate;
@@ -1299,9 +1322,10 @@ export async function runTuitionReminderCron(env, deps, options = {}) {
       );
     }
 
+    const DAILY_REMINDER_BATCH_CAP = 36;
     let planChanged = false;
     for (const s of rollup.students) {
-      if (studentRemindersSent >= 12) break;
+      if (studentRemindersSent >= DAILY_REMINDER_BATCH_CAP) break;
       if (!s.needsReminder) continue;
       const d = Number(s.daysUntilDue);
       const shouldSendToday =
@@ -1858,6 +1882,8 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
         return deps.jsonResponse({ ok: false, error: 'INVALID_STUDENT_EMAIL', message: 'Email học viên không hợp lệ.' }, 400);
       }
       const prevRec = existingPlan.students[stuEmail] || { email: stuEmail, status: 'unpaid' };
+      const clearTransferClaim = body?.clearTransferClaim === true || body?.rejectProposal === true;
+      const rejectProposal = body?.rejectProposal === true;
       const nextStatus = body?.status !== undefined ? normalizeTuitionStatus(body.status) : normalizeTuitionStatus(prevRec.status);
       const nextDue = body?.amountDue !== undefined
         ? Math.max(0, Math.round(Number(body.amountDue) || 0))
@@ -1877,7 +1903,8 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
         ...(body?.paidMethod !== undefined ? { paidMethod: body.paidMethod } : {}),
         ...(body?.note !== undefined ? { note: body.note } : {}),
         paidAt: nextStatus === 'paid' ? (prevRec.paidAt || nowIso) : undefined,
-        ...(nextStatus === 'paid' ? { transferClaimedAt: undefined } : {}),
+        ...(nextStatus === 'paid' || clearTransferClaim ? { transferClaimedAt: undefined, transferNote: '' } : {}),
+        ...(rejectProposal ? { teacherReportedAt: undefined, teacherReportNote: '', proposedByRole: '' } : {}),
         updatedBy: session.email,
         updatedAt: nowIso
       }, stuEmail);
@@ -1885,7 +1912,7 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
       const matchedStu = classStudents.find((s) => s.email === stuEmail);
       const nextPlan = {
         ...existingPlan,
-        ...(nextStatus === 'unpaid' || nextStatus === 'partial' ? { markedFullyPaid: false } : {}),
+        ...(nextStatus === 'unpaid' || nextStatus === 'partial' ? { markedFullyPaid: false, markedFullyPaidAt: null } : {}),
         students: {
           ...existingPlan.students,
           [stuEmail]: updatedRec
@@ -1907,6 +1934,8 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
 
       if (nextStatus === 'paid') {
         await autoResolvePendingTuitionProposals(env, deps, classCode, stuEmail, session, nowIso).catch(() => null);
+      } else if (rejectProposal || clearTransferClaim) {
+        await autoResolvePendingTuitionProposals(env, deps, classCode, stuEmail, session, nowIso, 'rejected').catch(() => null);
       }
 
       if (typeof deps?.recordAdminAuditLog === 'function') {
@@ -1920,14 +1949,18 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
             action: 'tuition_student_updated',
             targetType: 'student',
             targetId: stuEmail,
-            reason: `Cập nhật học phí học viên ${stuEmail} lớp ${classCode}: ${nextStatus}`,
+            reason: clearTransferClaim
+              ? `Từ chối báo chuyển khoản học viên ${stuEmail} lớp ${classCode}`
+              : `Cập nhật học phí học viên ${stuEmail} lớp ${classCode}: ${nextStatus}`,
             metadata: {
               classCode,
               studentEmail: stuEmail,
               previousStatus: prevRec.status,
               status: nextStatus,
               amountDue: nextDue,
-              amountPaid: nextPaid
+              amountPaid: nextPaid,
+              ...(clearTransferClaim ? { clearTransferClaim: true } : {}),
+              ...(rejectProposal ? { rejectProposal: true } : {})
             }
           }),
           'audit tuition student updated'
@@ -2063,6 +2096,7 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
       const saved = await saveClassTuitionPlan(env, deps, classCode, {
         ...existingPlan,
         markedFullyPaid,
+        markedFullyPaidAt: markedFullyPaid ? (existingPlan.markedFullyPaidAt || nowIso) : null,
         preMarkFullSnapshot: nextPreSnapshot,
         students: nextStudents
       }, session);
@@ -2419,8 +2453,11 @@ async function autoResolvePendingTuitionProposals(
   classCode,
   studentEmail = null,
   session = {},
-  nowIso = new Date().toISOString()
+  nowIso = new Date().toISOString(),
+  outcome = 'approved'
 ) {
+  const isRejected = outcome === 'rejected';
+  const resolvedReason = isRejected ? 'TUITION_PROPOSAL_REJECTED' : 'TUITION_PROPOSAL_APPROVED';
   const cleanCls = normalizeClassCode(classCode);
   const cleanStu = studentEmail ? normEmailSafe(deps, studentEmail) : '';
   if (!cleanCls) return 0;
@@ -2458,10 +2495,14 @@ async function autoResolvePendingTuitionProposals(
 
     const updatedProposal = {
       ...proposal,
-      status: 'approved',
+      status: isRejected ? 'rejected' : 'approved',
       reviewedAt: nowIso,
       reviewedBy: session?.email || 'admin@khongtunhi.com',
-      reviewNote: proposal?.reviewNote || 'Quản lý cấp cao đã xác nhận trực tiếp.'
+      reviewNote: proposal?.reviewNote || (
+        isRejected
+          ? 'Quản lý cấp cao đã từ chối báo chuyển khoản.'
+          : 'Quản lý cấp cao đã xác nhận trực tiếp.'
+      )
     };
 
     const saveRes = await deps.supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
@@ -2474,7 +2515,7 @@ async function autoResolvePendingTuitionProposals(
         sender_name: proposal?.proposedByName || row?.sender_name || 'Ban Quản Lý',
         sender_role: row?.sender_role || 'admin',
         blocked_content: JSON.stringify(updatedProposal),
-        reason: 'TUITION_PROPOSAL_APPROVED',
+        reason: resolvedReason,
         resolved: true,
         created_at: row?.created_at || nowIso
       }
@@ -2486,7 +2527,7 @@ async function autoResolvePendingTuitionProposals(
         prefer: 'return=minimal',
         body: {
           blocked_content: JSON.stringify(updatedProposal),
-          reason: 'TUITION_PROPOSAL_APPROVED',
+          reason: resolvedReason,
           resolved: true
         }
       }).catch(() => null);
@@ -2567,10 +2608,15 @@ export async function loadTuitionExecutiveSummary(env, deps) {
     }
   }
 
-  for (const r of rollups) {
-    for (const s of r.students || []) {
-      if (Number(s.amountPaid || 0) > 0) {
-        addCurrentPaidEntry(r.classCode, s.email, s.amountPaid, s.paidAt || s.updatedAt || r.updatedAt || null);
+  if (ledgerMissing) {
+    for (const r of rollups) {
+      for (const s of r.students || []) {
+        const hasRealPayment =
+          Number(s.amountPaid || 0) > 0 &&
+          (Boolean(s.paidAt) || s.rawStatus === 'partial' || (!r.markedFullyPaid && s.rawStatus === 'paid'));
+        if (hasRealPayment) {
+          addCurrentPaidEntry(r.classCode, s.email, s.amountPaid, s.paidAt || s.updatedAt || r.updatedAt || null);
+        }
       }
     }
   }

@@ -100,6 +100,12 @@ function renderCellXml(
   if (!str) {
     return `<c r="${ref}" s="${styleIndex}" t="inlineStr"><is><t></t></is></c>`;
   }
+  if (styleIndex === 0 && /^https?:\/\/\S+$/i.test(str.trim())) {
+    const cleanUrl = str.trim();
+    const formulaSafeUrl = cleanUrl.replace(/"/g, '""');
+    const formula = `HYPERLINK("${formulaSafeUrl}","${formulaSafeUrl}")`;
+    return `<c r="${ref}" s="${styleIndex}" t="str"><f>${escapeXmlText(formula)}</f><v>${escapeXmlText(cleanUrl)}</v></c>`;
+  }
   const safeStr = sanitizeSpreadsheetString(str);
   return `<c r="${ref}" s="${styleIndex}" t="inlineStr"><is><t xml:space="preserve">${escapeXmlText(
     safeStr

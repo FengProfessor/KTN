@@ -114,6 +114,7 @@ export interface StudentDetailDrawerProps {
     action: 'suspend' | 'archive' | 'restore' | 'delete';
     reason?: string;
     confirmDelete?: boolean;
+    enforceRetentionGate?: boolean;
   }) => Promise<unknown>;
   hasExistingOrders?: boolean;
   onCopyEmail?: (email: string) => void;
@@ -1134,7 +1135,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
               <form
                 data-testid="drawer-profile-edit-form"
                 onSubmit={handleSaveProfileSubmit}
-                className="mt-2.5 space-y-2.5 border-t border-stone-100 pt-2.5 text-xs"
+                className="mt-2 space-y-2 border-t border-stone-100 pt-2 text-xs"
               >
                 <div>
                   <label className="block text-[11px] font-bold text-stone-600">
@@ -1213,7 +1214,7 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-2 rounded-lg border border-sky-200 bg-sky-50/40 p-2.5 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 rounded-lg border border-sky-200 bg-sky-50/40 p-2 sm:grid-cols-3">
                   <div>
                     <label className="block text-[11px] font-bold text-stone-700">
                       {tr('Nguồn khách', 'Customer Source')}
@@ -3000,7 +3001,9 @@ export const StudentDetailDrawer: React.FC<StudentDetailDrawerProps> = ({
                             email: student.email,
                             action: actionToRun,
                             reason: lifecycleReason.trim() || undefined,
-                            ...(actionToRun === 'delete' ? { confirmDelete: true } : {}),
+                            ...(actionToRun === 'delete'
+                              ? { confirmDelete: true }
+                              : {}),
                           })) as Record<string, unknown> | undefined;
 
                           const cognitoVerified = Boolean(

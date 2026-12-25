@@ -59,6 +59,20 @@ export function filterMonthlyAttendanceSummary(
     allowedKeys.has(makeTeacherRowKey(det.teacherEmail, det.teacherCode))
   );
 
+  const srcKpi = (summary.kpi || {}) as Record<string, unknown>;
+  const hasCoTeacherKpi =
+    'totalMainTaught' in srcKpi ||
+    'totalNativeTaught' in srcKpi ||
+    'totalAssistantTaught' in srcKpi ||
+    'totalPendingApprovals' in srcKpi ||
+    filteredItems.some(
+      (row) =>
+        row.mainTaughtCount !== undefined ||
+        row.nativeTaughtCount !== undefined ||
+        row.assistantTaughtCount !== undefined ||
+        row.pendingApprovalCount !== undefined
+    );
+
   const kpi = {
     totalTeachers: filteredItems.length,
     totalScheduledPastSessions: filteredItems.reduce(
@@ -69,6 +83,26 @@ export function filterMonthlyAttendanceSummary(
       (sum, row) => sum + (Number(row.completedCountedCount) || 0),
       0
     ),
+    ...(hasCoTeacherKpi
+      ? {
+          totalMainTaught: filteredItems.reduce(
+            (sum, row) => sum + (Number(row.mainTaughtCount) || 0),
+            0
+          ),
+          totalNativeTaught: filteredItems.reduce(
+            (sum, row) => sum + (Number(row.nativeTaughtCount) || 0),
+            0
+          ),
+          totalAssistantTaught: filteredItems.reduce(
+            (sum, row) => sum + (Number(row.assistantTaughtCount) || 0),
+            0
+          ),
+          totalPendingApprovals: filteredItems.reduce(
+            (sum, row) => sum + (Number(row.pendingApprovalCount) || 0),
+            0
+          ),
+        }
+      : {}),
     totalUncompletedExcluded: filteredItems.reduce(
       (sum, row) => sum + (Number(row.uncompletedExcludedCount) || 0),
       0

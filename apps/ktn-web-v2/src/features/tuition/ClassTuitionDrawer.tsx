@@ -82,6 +82,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
   const [studentFilter, setStudentFilter] = useState<'all' | 'unpaid' | 'paid'>('all');
   const [notifyTeacherOnRemind, setNotifyTeacherOnRemind] = useState(true);
   const [editingStudentEmail, setEditingStudentEmail] = useState<string | null>(null);
+  const [editAmountDue, setEditAmountDue] = useState('');
   const [editAmountPaid, setEditAmountPaid] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
   const [editNote, setEditNote] = useState('');
@@ -193,7 +194,13 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
       amountPaid?: number;
       dueDate?: string | null;
       note?: string;
-    }) => ktnApi.updateStudentTuition(cleanCode, payload),
+      clearTransferClaim?: boolean;
+      rejectProposal?: boolean;
+    }) =>
+      ktnApi.updateStudentTuition(
+        cleanCode,
+        payload as Parameters<typeof ktnApi.updateStudentTuition>[1]
+      ),
     onSuccess: (res) => {
       invalidateTuition();
       if (res?.tuition) {
@@ -367,7 +374,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 text-xs">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-xs">
           {detailQuery.isLoading && !rollup ? (
             <div className="flex items-center justify-center py-10 text-stone-500">
               <Loader2 className="mr-2 h-5 w-5 animate-spin text-red-800" />
@@ -718,9 +725,17 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                                 )}
                                 {stu.teacherReportedAt && !isPaid && (
                                   <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-900">
-                                    {/(?:quản\s*lý|\bops\b|\badmin\b)/i.test(String(stu.teacherReportNote || ''))
-                                      ? tr('Quản lý báo đã chuyển', 'Ops reported paid')
-                                      : tr('Giáo viên báo đã chuyển', 'Teacher reported paid')}
+                                    {(() => {
+                                      const role = String(
+                                        (stu as KtnTuitionStudentRow & { proposedByRole?: string }).proposedByRole || ''
+                                      ).toLowerCase();
+                                      const isOpsReport = role
+                                        ? role === 'admin' || role === 'ops'
+                                        : /(?:quản\s*lý|\bops\b|\badmin\b)/i.test(String(stu.teacherReportNote || ''));
+                                      return isOpsReport
+                                        ? tr('Quản lý báo đã chuyển', 'Ops reported paid')
+                                        : tr('Giáo viên báo đã chuyển', 'Teacher reported paid');
+                                    })()}
                                   </span>
                                 )}
                               </div>
@@ -746,27 +761,47 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
 
                             <div className="flex flex-wrap items-center gap-1.5">
                               {!isOpsManager ? (
-                                <button
-                                  type="button"
-                                  data-testid={`tuition-toggle-paid-${stu.email}`}
-                                  disabled={updateStudentMutation.isPending}
-                                  onClick={() =>
-                                    updateStudentMutation.mutate({
-                                      studentEmail: stu.email,
-                                      status: isPaid ? 'unpaid' : 'paid',
-                                      amountDue: stu.amountDue || rollup?.defaultAmount || 0,
-                                      amountPaid: isPaid ? 0 : stu.amountDue || rollup?.defaultAmount || 0,
-                                    })
-                                  }
-                                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                                    isPaid
-                                      ? 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
-                                      : 'border-emerald-300 bg-emerald-700 text-white hover:bg-emerald-800'
-                                  }`}
-                                >
-                                  <CheckCircle2 className="h-3 w-3" />
-                                  <span>{isPaid ? tr('Hoàn tác', 'Undo') : tr('Đã đóng', 'Mark Paid')}</span>
-                                </button>
+                                <>
+                                  <button
+                                    type="button"
+                                    data-testid={`tuition-toggle-paid-${stu.email}`}
+                                    disabled={updateStudentMutation.isPending}
+                                    onClick={() =>
+                                      updateStudentMutation.mutate({
+                                        studentEmail: stu.email,
+                                        status: isPaid ? 'unpaid' : 'paid',
+                                        amountDue: stu.amountDue || rollup?.defaultAmount || 0,
+                                        amountPaid: isPaid ? 0 : stu.amountDue || rollup?.defaultAmount || 0,
+                                      })
+                                    }
+                                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                                      isPaid
+                                        ? 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+                                        : 'border-emerald-300 bg-emerald-700 text-white hover:bg-emerald-800'
+                                    }`}
+                                  >
+                                    <CheckCircle2 className="h-3 w-3" />
+                                    <span>{isPaid ? tr('Hoàn tác', 'Undo') : tr('Đã đóng', 'Mark Paid')}</span>
+                                  </button>
+                                  {!isPaid && (stu.transferClaimedAt || stu.teacherReportedAt) && (
+                                    <button
+                                      type="button"
+                                      data-testid={`tuition-reject-claim-${stu.email}`}
+                                      disabled={updateStudentMutation.isPending}
+                                      onClick={() =>
+                                        updateStudentMutation.mutate({
+                                          studentEmail: stu.email,
+                                          clearTransferClaim: true,
+                                          ...(stu.teacherReportedAt ? { rejectProposal: true } : {}),
+                                        })
+                                      }
+                                      className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-800 hover:bg-rose-100 disabled:opacity-50"
+                                    >
+                                      <X className="h-3 w-3" />
+                                      <span>{tr('Từ chối báo CK', 'Reject claim')}</span>
+                                    </button>
+                                  )}
+                                </>
                               ) : (
                                 !isPaid &&
                                 stu.effectiveStatus !== 'exempt' && (() => {
@@ -849,6 +884,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                                       setEditingStudentEmail(null);
                                     } else {
                                       setEditingStudentEmail(stu.email);
+                                      setEditAmountDue(String(stu.amountDue || rollup?.defaultAmount || 0));
                                       setEditAmountPaid(String(stu.amountPaid || 0));
                                       setEditDueDate(stu.dueDate || dueDate || '');
                                       setEditNote(stu.note || '');
@@ -864,13 +900,25 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                           </div>
 
                           {!isOpsManager && isEditing && (
-                            <div className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 bg-stone-50 p-2 sm:grid-cols-4">
+                            <div className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 bg-stone-50 p-2 sm:grid-cols-5">
+                              <input
+                                type="number"
+                                min={0}
+                                step={10000}
+                                data-testid={`tuition-edit-due-${stu.email}`}
+                                value={editAmountDue}
+                                onChange={(e) => setEditAmountDue(e.target.value)}
+                                placeholder={tr('Cần đóng (đ)', 'Amount due')}
+                                aria-label={tr('Số tiền cần đóng', 'Amount due')}
+                                className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+                              />
                               <input
                                 type="number"
                                 min={0}
                                 value={editAmountPaid}
                                 onChange={(e) => setEditAmountPaid(e.target.value)}
                                 placeholder={tr('Đã đóng (đ)', 'Paid amount')}
+                                aria-label={tr('Số tiền đã đóng', 'Amount paid')}
                                 className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
                               />
                               <CalendarDatePicker
@@ -893,7 +941,12 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                                   type="button"
                                   onClick={() => {
                                     const paidNum = Math.max(0, Number(editAmountPaid || 0) || 0);
-                                    const dueNum = stu.amountDue || rollup?.defaultAmount || 0;
+                                    const dueNum = Math.max(
+                                      0,
+                                      Math.round(
+                                        Number(editAmountDue !== '' ? editAmountDue : (stu.amountDue || rollup?.defaultAmount || 0)) || 0
+                                      )
+                                    );
                                     const nextSt: KtnTuitionRecordStatus =
                                       paidNum > 0 && paidNum < dueNum
                                         ? 'partial'
@@ -903,6 +956,7 @@ export const ClassTuitionDrawer: React.FC<ClassTuitionDrawerProps> = ({
                                     updateStudentMutation.mutate({
                                       studentEmail: stu.email,
                                       status: nextSt,
+                                      amountDue: dueNum,
                                       amountPaid: paidNum,
                                       dueDate: editDueDate || null,
                                       note: editNote,

@@ -352,7 +352,7 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
   return (
     <section
       data-testid="executive-overview-panel"
-      className="space-y-3 rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/50 via-white to-stone-50/70 p-3 shadow-2xs sm:p-4"
+      className="space-y-2.5 rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/50 via-white to-stone-50/70 p-2.5 shadow-2xs sm:p-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
@@ -671,7 +671,8 @@ export const ExecutiveOverviewPanel: React.FC<ExecutiveOverviewPanelProps> = ({
               </p>
             </div>
             <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-900">
-              {data?.pendingApprovals?.length || 0}
+              {(data as (KtnExecutiveOverviewResponse & { pendingApprovalsCount?: number }) | undefined)
+                ?.pendingApprovalsCount ?? data?.pendingApprovals?.length ?? 0}
             </span>
           </div>
 

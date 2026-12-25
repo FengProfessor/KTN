@@ -298,9 +298,19 @@ function enrichStaffConversation(row, referenceNowMs = Date.now()) {
   const closed = row.status === 'closed' || Boolean(row.resolved_at);
   const slaMs = row.sla_due_at ? Date.parse(row.sla_due_at) : NaN;
   const followUpMs = row.follow_up_at ? Date.parse(row.follow_up_at) : NaN;
-  const candidates = [slaMs, followUpMs].filter(ts => Number.isFinite(ts));
+  const fallbackWaitingDueMs =
+    !Number.isFinite(slaMs) && row.status === 'waiting'
+      ? (() => {
+          const baseMs = Date.parse(row.queued_at || row.created_at || '');
+          return Number.isFinite(baseMs) ? baseMs + 15 * 60_000 : NaN;
+        })()
+      : NaN;
+  const candidates = [slaMs, followUpMs, fallbackWaitingDueMs].filter(ts => Number.isFinite(ts));
   const dueMs = candidates.length ? Math.min(...candidates) : NaN;
-  const isOverdue = !closed && Number.isFinite(dueMs) && dueMs < referenceNowMs;
+  const isOverdue =
+    !closed &&
+    Number.isFinite(dueMs) &&
+    (dueMs < referenceNowMs || (Number.isFinite(fallbackWaitingDueMs) && dueMs === fallbackWaitingDueMs && fallbackWaitingDueMs <= referenceNowMs));
   const overdueMinutes = isOverdue ? Math.max(0, Math.floor((referenceNowMs - dueMs) / 60000)) : 0;
   const refMs = Date.parse(row.queued_at || row.last_customer_at || row.created_at || '');
   const waitingMinutes = !closed && Number.isFinite(refMs)
@@ -571,13 +581,12 @@ async function staff(request, env, deps, store) {
             'ADVISOR_ACCOUNT_LOCKED'
           );
         }
-        const isManager = advisor.role === 'manager';
         return {
           email: advisor.email,
           name: advisor.name || session.name || advisor.email,
-          admin: isManager,
+          admin: true,
           adminTier: session.adminTier || 'senior',
-          role: isManager ? 'manager' : 'advisor'
+          role: 'manager'
         };
       }
       return {
@@ -2149,6 +2158,10 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         reason: 'ADVISOR_LOCKED',
         actorEmail: actor?.email
       }).catch(() => null);
+      await store.patch(
+        'ktn_consultations?owner_email=eq.' + eq(email) + '&status=in.(open,waiting)',
+        { owner_email: null, status: 'waiting' }
+      ).catch(() => null);
     }
     let hasCustomPwd;
     if (rawPassword && typeof deps.setAdvisorPassword === 'function') {
@@ -2595,10 +2608,6 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
             active: true,
             updated_at: now()
           }
-        }).catch(() => null);
-        await store.patch('ktn_advisors?email=eq.' + eq(cleanEmail) + '&active=eq.false', {
-          active: true,
-          updated_at: now()
         }).catch(() => null);
       };
       if (operation === 'claim' && actor?.admin && actor?.email) {

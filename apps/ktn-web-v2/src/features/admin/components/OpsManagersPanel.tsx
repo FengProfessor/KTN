@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ShieldCheck,
@@ -100,6 +100,16 @@ export const OpsManagersPanel: React.FC<OpsManagersPanelProps> = ({ isDemoMode }
   });
 
   const managers = opsQuery.data?.managers || [];
+  const activeCount = managers.filter((m) => m.active !== false).length;
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#ops-managers') {
+      const target = document.getElementById('ops-managers');
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,7 +169,7 @@ export const OpsManagersPanel: React.FC<OpsManagersPanelProps> = ({ isDemoMode }
     <section
       id="ops-managers"
       data-testid="ops-managers-panel"
-      className="space-y-3 rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-2xs sm:p-4"
+      className="space-y-2.5 rounded-2xl border border-stone-200/90 bg-white p-3 shadow-2xs sm:p-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -174,8 +184,8 @@ export const OpsManagersPanel: React.FC<OpsManagersPanelProps> = ({ isDemoMode }
             )}
           </p>
         </div>
-        <span className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-bold text-stone-700">
-          {managers.length} {tr('tài khoản', 'accounts')}
+        <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-stone-700">
+          {activeCount}/{managers.length} {tr('đang hoạt động', 'active')}
         </span>
       </div>
 

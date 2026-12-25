@@ -4248,6 +4248,7 @@ export const ktnApi = {
     action: 'suspend' | 'archive' | 'restore' | 'delete';
     reason?: string;
     confirmDelete?: boolean;
+    enforceRetentionGate?: boolean;
   }): Promise<{
     ok: boolean;
     email: string;

@@ -619,8 +619,7 @@ export function buildForumCompetitionReport({
       if (emIdx !== undefined) {
         allEventsByTeacher[emIdx].push(e);
         if (inPeriod) periodEventsByTeacher[emIdx].push(e);
-      }
-      if (codeIdx !== undefined && codeIdx !== emIdx) {
+      } else if (codeIdx !== undefined) {
         allEventsByTeacher[codeIdx].push(e);
         if (inPeriod) periodEventsByTeacher[codeIdx].push(e);
       }
@@ -632,8 +631,11 @@ export function buildForumCompetitionReport({
       const cleanCode = rawId ? String(rawId).trim().toUpperCase() : '';
       const emIdx = cleanEm ? teacherIdxByEmail.get(cleanEm) : undefined;
       const codeIdx = cleanCode ? teacherIdxByCode.get(cleanCode) : undefined;
-      if (emIdx !== undefined) periodAnswersByTeacher[emIdx].push(a);
-      if (codeIdx !== undefined && codeIdx !== emIdx) periodAnswersByTeacher[codeIdx].push(a);
+      if (emIdx !== undefined) {
+        periodAnswersByTeacher[emIdx].push(a);
+      } else if (codeIdx !== undefined) {
+        periodAnswersByTeacher[codeIdx].push(a);
+      }
     }
 
     const rawRows = rankedTeachers.map((t, idx) => {
@@ -1032,11 +1034,15 @@ export async function runForumSlaAndClaimCron(env, deps, options = {}) {
   }
 
   let releasedCount = 0;
-  for (const q of Array.isArray(allQs) ? allQs : []) {
-    if (q.status === 'claimed' && isQuestionClaimExpired(q, nowMs)) {
-      const releasedQ = normalizeClaimExpiryForQuestion(q, nowMs);
-      await saveForumQuestion(env, releasedQ, { role: 'system', email: 'system@khongtunhi.com' }).catch(() => null);
-      releasedCount += 1;
+  if (Array.isArray(allQs)) {
+    for (let i = 0; i < allQs.length; i += 1) {
+      const q = allQs[i];
+      if (q && q.status === 'claimed' && isQuestionClaimExpired(q, nowMs)) {
+        const releasedQ = normalizeClaimExpiryForQuestion(q, nowMs);
+        await saveForumQuestion(env, releasedQ, { role: 'system', email: 'system@khongtunhi.com' }).catch(() => null);
+        allQs[i] = releasedQ;
+        releasedCount += 1;
+      }
     }
   }
 

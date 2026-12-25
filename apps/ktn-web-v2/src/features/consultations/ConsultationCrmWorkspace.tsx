@@ -230,8 +230,9 @@ export const ConsultationCrmWorkspace: React.FC = () => {
   });
 
   const actor = profileQuery.data?.actor;
-  const isManager =
-    user?.role === 'admin' || actor?.admin === true || actor?.role === 'manager';
+  const isManager = actor
+    ? actor.admin === true || actor.role === 'manager'
+    : user?.role === 'admin';
   const isOpsManager = user?.role === 'admin' && user?.adminTier === 'ops';
   const currentEmail = actor?.email || user?.email || '';
 
@@ -920,10 +921,10 @@ export const ConsultationCrmWorkspace: React.FC = () => {
   const alertsList = alertsQuery.data?.alerts || [];
 
   return (
-    <div data-testid="consultation-crm-workspace" className="min-w-0 max-w-full space-y-2.5 overflow-x-hidden">
+    <div data-testid="consultation-crm-workspace" className="min-w-0 max-w-full space-y-2 overflow-x-hidden">
       {/* Unified Slim Navigation + Tools Bar (Meta Business Suite style) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-2.5 py-2 shadow-2xs sm:px-3">
-        <div className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl bg-stone-100 p-1">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-stone-200 bg-white px-2 py-1.5 shadow-2xs sm:px-2.5">
+        <div className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl bg-stone-100 p-0.5">
           <button
             type="button"
             data-testid="crm-tab-inbox"

@@ -201,7 +201,7 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={tr('Tìm khách, SĐT, mã phiếu...', 'Search name, phone, code...')}
-              className="h-8 w-full rounded-xl border border-stone-200 bg-stone-50 pl-8 pr-2.5 text-xs text-stone-900 placeholder:text-stone-400 focus:border-red-800 focus:bg-white focus:outline-none"
+              className="h-8 w-full rounded-xl border border-stone-200 bg-stone-50 pl-8 pr-2.5 text-base sm:text-xs text-stone-900 placeholder:text-stone-400 focus:border-red-800 focus:bg-white focus:outline-none"
             />
           </div>
           {onHasPhoneOnlyChange && (

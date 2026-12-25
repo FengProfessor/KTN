@@ -3338,10 +3338,33 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         });
       }
 
+      const rawOffset = url.searchParams.get('offset');
+      const rawLimit = url.searchParams.get('limit');
+      const hasPagination = rawOffset !== null || rawLimit !== null;
+      const totalFiltered = filtered.length;
+      let resultPosts = filtered;
+      let safeOffset = 0;
+      let safeLimit = totalFiltered;
+      if (hasPagination) {
+        safeOffset = Math.max(0, Number.parseInt(rawOffset || '0', 10) || 0);
+        const parsedLimit = Number.parseInt(rawLimit || '50', 10);
+        safeLimit =
+          Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 500) : 50;
+        resultPosts = filtered.slice(safeOffset, safeOffset + safeLimit);
+      }
+
       return jsonResponse({
         ok: true,
-        posts: filtered.map(cleanPostForResponse),
+        posts: resultPosts.map(cleanPostForResponse),
         counts,
+        ...(hasPagination
+          ? {
+              total: totalFiltered,
+              offset: safeOffset,
+              limit: safeLimit,
+              hasMore: safeOffset + resultPosts.length < totalFiltered,
+            }
+          : {}),
       });
     }
 

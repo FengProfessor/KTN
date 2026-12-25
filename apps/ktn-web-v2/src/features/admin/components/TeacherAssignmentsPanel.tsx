@@ -397,13 +397,33 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
       return;
     }
 
+    const toMinutes = (hhmm: string): number => {
+      const m = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return NaN;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      if (!Number.isInteger(hh) || !Number.isInteger(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return NaN;
+      return hh * 60 + mm;
+    };
+    const startMin = toMinutes(trialStartTime);
+    const computedEndTime = trialEndTime.trim()
+      ? trialEndTime.trim()
+      : Number.isFinite(startMin)
+        ? `${String(Math.floor(((startMin + 60) % 1440) / 60)).padStart(2, '0')}:${String((startMin + 60) % 60).padStart(2, '0')}`
+        : '';
+    const endMin = toMinutes(computedEndTime);
+    if (!Number.isFinite(startMin) || !Number.isFinite(endMin) || endMin <= startMin) {
+      setTrialError(tr('Giờ kết thúc phải sau giờ bắt đầu.', 'End time must be after start time.'));
+      return;
+    }
+
     createTrialMutation.mutate({
       teacherEmail: trialTeacherEmail,
       trialStudentName: trialStudentName.trim(),
       trialLevelNote: trialLevelNote.trim() || undefined,
       sessionDate: trialDate,
       startTime: trialStartTime,
-      endTime: trialEndTime || undefined,
+      endTime: computedEndTime,
       meetingUrl: trialMeetingUrl.trim() || undefined,
     });
   };
@@ -1025,6 +1045,10 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                         <span className="shrink-0 rounded-full bg-stone-200 px-2 py-0.5 text-[10px] font-bold text-stone-600">
                           {tr('Đã hủy', 'Cancelled')}
                         </span>
+                      ) : it.status === 'rejected' ? (
+                        <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                          {tr('Đã từ chối', 'Rejected')}
+                        </span>
                       ) : isOverdueProof ? (
                         <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-800">
                           <AlertCircle className="h-3 w-3" />
@@ -1213,6 +1237,10 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                           ) : it.status === 'cancelled' ? (
                             <span className="inline-flex items-center rounded-full bg-stone-200 px-2 py-0.5 text-[10.5px] font-bold text-stone-600">
                               {tr('Đã hủy', 'Cancelled')}
+                            </span>
+                          ) : it.status === 'rejected' ? (
+                            <span className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[10.5px] font-bold text-rose-800">
+                              {tr('Đã từ chối', 'Rejected')}
                             </span>
                           ) : isOverdueProof ? (
                             <span

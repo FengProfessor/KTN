@@ -931,7 +931,11 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                     {visibleSessions.map((det) => {
                       const visibleNote = getVisibleSessionNote(det);
                       const stuAttCount = Number(det.studentAttendanceCount) || 0;
+                      const isCoTeacherSession = ['native_teacher', 'assistant'].includes(
+                        String(det.sessionType || '')
+                      );
                       const isProxyMarked =
+                        !isCoTeacherSession &&
                         Boolean(det.updatedBy) &&
                         Boolean(det.teacherEmail) &&
                         det.updatedBy.trim().toLowerCase() !==

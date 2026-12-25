@@ -323,6 +323,9 @@ export const AdminHome: React.FC = () => {
               ordersQuery.refetch();
               studentsQuery.refetch();
               classesQuery.refetch();
+              tuitionOverviewQuery.refetch();
+              forumSummaryQuery.refetch();
+              consultationAlertsQuery.refetch();
             }}
             className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-red-800"
           >

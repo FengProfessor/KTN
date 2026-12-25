@@ -50,9 +50,13 @@ const HOST_UNSUPPORTED_OP_RE =
 const WEBKIT_STACKLESS_UNSUPPORTED_OP_RE =
   /^(?:NotSupportedError:\s*)?The operation is not supported\.?(?:\s*\([^)]*\))?$/i;
 
-function isWatchdogNoiseEvent(rawMessage = '', stack = '') {
+function isWatchdogNoiseEvent(rawMessage = '', stack = '', context = '') {
   const msg = String(rawMessage || '');
   const stk = String(stack || '');
+  const ctx = String(context || '');
+  if (/\/api\/ktn\//i.test(`${msg}\n${stk}\n${ctx}`) && /\b(?:TypeError:\s*)?Load failed\b/i.test(msg)) {
+    return false;
+  }
   if (NOISE_MSG_RE.test(msg) || NOISE_MSG_RE.test(stk)) return true;
   if (
     HOST_NEXT_SHELL_STACK_RE.test(stk) &&
@@ -1107,7 +1111,7 @@ export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}
     return { ok: true, ignored: true, reason: 'SELF_LOOP_GUARD' };
   }
 
-  if (isWatchdogNoiseEvent(rawEvent.rawMessage, rawEvent.stack)) {
+  if (isWatchdogNoiseEvent(rawEvent.rawMessage, rawEvent.stack, endpointRaw)) {
     return { ok: true, ignored: true, reason: 'NOISE_FILTERED' };
   }
 
@@ -2704,7 +2708,8 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
       return deps.jsonResponse({ ok: false, error: 'INVALID_JSON' }, 400);
     }
     const rawMsg = String(body?.rawMessage || body?.message || '');
-    if (isWatchdogNoiseEvent(rawMsg, body?.stack)) {
+    const noiseCtx = `${body?.endpoint || ''}\n${body?.screenPath || ''}\n${body?.url || ''}`;
+    if (isWatchdogNoiseEvent(rawMsg, body?.stack, noiseCtx)) {
       return deps.jsonResponse({ ok: true, ignored: true, reason: 'NOISE_FILTERED' });
     }
 

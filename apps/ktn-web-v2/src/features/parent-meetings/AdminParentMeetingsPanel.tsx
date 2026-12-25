@@ -353,6 +353,13 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
         variant: 'success',
       });
     },
+    onError: (err: Error) => {
+      addToast({
+        title: tr('Lỗi lưu biên bản họp', 'Failed to save meeting minutes'),
+        description: err.message,
+        variant: 'error',
+      });
+    },
   });
 
   const nudgeMutation = useMutation({

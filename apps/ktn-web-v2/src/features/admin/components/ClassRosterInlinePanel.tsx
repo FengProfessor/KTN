@@ -81,14 +81,19 @@ export interface ClassRosterInlinePanelProps {
 
 const VALID_PHONE_REGEX = /^[\d\s+().-]{8,20}$/;
 
+const INACTIVE_STUDENT_STATUSES = new Set(['deleted', 'archived', 'dropped', 'paused']);
+const SUSPENDED_STUDENT_STATUSES = new Set(['suspended', 'locked']);
+
+function getStudentStatusPair(stu: KtnStudentRecord): { lifecycle: string; account: string } {
+  return {
+    lifecycle: String(stu.lifecycleStatus || '').trim().toLowerCase(),
+    account: String(stu.accountStatus || stu.account_status || '').trim().toLowerCase(),
+  };
+}
+
 function isSuspendedStudentRow(stu: KtnStudentRecord): boolean {
-  const lifecycle = String(stu.lifecycleStatus || '').trim().toLowerCase();
-  const account = String(stu.accountStatus || stu.account_status || '').trim().toLowerCase();
-  return (
-    lifecycle === 'suspended' ||
-    account === 'suspended' ||
-    account === 'locked'
-  );
+  const { lifecycle, account } = getStudentStatusPair(stu);
+  return SUSPENDED_STUDENT_STATUSES.has(lifecycle) || SUSPENDED_STUDENT_STATUSES.has(account);
 }
 
 function getStudentClassList(stu: KtnStudentRecord): string[] {
@@ -109,26 +114,17 @@ function getStudentClassList(stu: KtnStudentRecord): string[] {
 }
 
 function isInactiveStudentRow(stu: KtnStudentRecord): boolean {
-  const life = String(stu.lifecycleStatus || '').trim().toLowerCase();
-  const acc = String(stu.accountStatus || stu.account_status || '').trim().toLowerCase();
-  return (
-    life === 'deleted' ||
-    life === 'archived' ||
-    acc === 'deleted' ||
-    acc === 'archived'
-  );
+  const { lifecycle, account } = getStudentStatusPair(stu);
+  return INACTIVE_STUDENT_STATUSES.has(lifecycle) || INACTIVE_STUDENT_STATUSES.has(account);
 }
 
 function getStudentStatusMeta(
   student: KtnStudentRecord,
   tr: (vi: string, en: string) => string
 ): { label: string; badgeClass: string } {
-  const lifecycle = String(student.lifecycleStatus || '').toLowerCase();
-  const account = String(
-    student.accountStatus || student.account_status || ''
-  ).toLowerCase();
+  const { account } = getStudentStatusPair(student);
 
-  if (lifecycle === 'suspended' || account === 'suspended' || account === 'locked') {
+  if (isSuspendedStudentRow(student)) {
     return {
       label: tr('Tạm khóa', 'Suspended'),
       badgeClass: 'bg-red-100 text-red-900',
@@ -700,10 +696,10 @@ export const ClassRosterInlinePanel: React.FC<ClassRosterInlinePanelProps> = ({
     <div
       data-testid={`class-inline-roster-${normClassCode}`}
       onKeyDown={handlePanelKeyDown}
-      className="mt-2.5 min-w-0 overflow-x-hidden rounded-xl border border-stone-200 bg-white p-2.5 shadow-2xs sm:p-3"
+      className="mt-2 min-w-0 overflow-x-hidden rounded-xl border border-stone-200 bg-white p-2 shadow-2xs sm:p-2.5"
     >
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-stone-100 pb-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <Users className="h-3.5 w-3.5 shrink-0 text-red-800" />
           <span className="text-xs font-extrabold text-stone-900">

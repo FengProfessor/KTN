@@ -1501,10 +1501,8 @@ function isSlotReplacedByMap(map, dateKey, startTime, sameDateCount = 0) {
   if (!times || times.size === 0) return false;
   if (times.has('*')) return true;
   const normStart = normalizeTimeHHMM(startTime || '', '');
-  if (!normStart) return true;
-  if (times.has(normStart)) return true;
-  if (sameDateCount === 1) return true;
-  return false;
+  if (!normStart) return sameDateCount === 1;
+  return times.has(normStart);
 }
 
 /**
@@ -2348,8 +2346,9 @@ export function computeMonthlyTeacherAttendanceSummary({
 
       const slotKey = `${classCode}::${s.effectiveDate}`;
       const subAssign = pickSubAssignForDate(classCode, s.effectiveDate, s.sessionNum, s.startTime);
-      const isReplacedApproved = isSlotReplacedByMap(approvedReplacedPrimaryMap, slotKey, s.startTime, 1);
-      const isReplacedPending = isSlotReplacedByMap(pendingReplacedPrimaryMap, slotKey, s.startTime, 1);
+      const sameDateCount = (sessionsByDate.get(s.effectiveDate) || []).length;
+      const isReplacedApproved = isSlotReplacedByMap(approvedReplacedPrimaryMap, slotKey, s.startTime, sameDateCount);
+      const isReplacedPending = isSlotReplacedByMap(pendingReplacedPrimaryMap, slotKey, s.startTime, sameDateCount);
       if (!subAssign && isReplacedApproved) {
         continue;
       }
@@ -2607,6 +2606,55 @@ export function computeMonthlyTeacherAttendanceSummary({
     });
   }
 
+  // 5. Synthesize unmatched completed substitute sessions inside [rangeStart, rangeEnd]
+  // so completed substitute tickets not consumed in Step 1/2 still count for payroll.
+  for (const subs of activeSubBySlot.values()) {
+    for (const sub of subs) {
+      if (!sub || sub.type !== 'substitute' || sub.status !== 'completed') continue;
+      if (usedSubAssignments.has(sub)) continue;
+      if (!sub.sessionDate || sub.sessionDate < rangeStart || sub.sessionDate > rangeEnd) continue;
+      usedSubAssignments.add(sub);
+      const clsCode = normalizeClassCode(sub.classCode);
+      const clsRow = classById.get(clsCode) || null;
+      const clsName = String(clsRow?.name || clsRow?.title || sub.className || `Lớp ${clsCode}`);
+      const subEmail = normalizeEmailLocal(sub.assignedTeacherEmail);
+      const tRec = subEmail ? allTeachersByEmail.get(subEmail) : null;
+      const tCode = String(tRec?.code || sub.assignedTeacherCode || '').trim().toUpperCase();
+      const tName = String(tRec?.name || sub.assignedTeacherName || subEmail || 'Chưa phân công').trim();
+      const origLabel = sub.originalTeacherName || sub.originalTeacherEmail || '';
+      const notesParts = [
+        origLabel ? `Dạy thay ${origLabel}` : 'Dạy thay',
+        sub.completionNotes || ''
+      ].filter(Boolean);
+      allSessionDetails.push({
+        id: `${clsCode}-${sub.sessionDate}-SUB-UNMATCHED-${sub.id || sub.sessionNum || 'X'}`,
+        classCode: clsCode,
+        className: clsName,
+        teacherCode: tCode,
+        teacherEmail: subEmail,
+        teacherName: tName,
+        sessionNum: sub.sessionNum ?? null,
+        sessionDate: sub.sessionDate,
+        startTime: sub.startTime || '',
+        endTime: sub.endTime || '',
+        sessionType: 'substitute',
+        sessionStatus: 'taught',
+        isCountedForPayroll: true,
+        countedValue: 1,
+        exclusionReason: '',
+        taughtAt: sub.taughtAt || null,
+        taughtByEmail: subEmail,
+        updatedBy: sub.updatedBy || '',
+        notes: notesParts.join(' · '),
+        proofImageUrl: String(sub.proofImageUrl || '').trim(),
+        recordingUrl: String(sub.recordingUrl || '').trim(),
+        assignmentId: sub.id || undefined,
+        originalTeacherName: sub.originalTeacherName || undefined,
+        studentAttendanceCount: resolveStudentAttendanceCount(clsCode, sub.sessionNum, sub.sessionDate)
+      });
+    }
+  }
+
   // Group sessionDetails by teacherEmail (initializing active teachers so 0-session active teachers are represented)
   const makeTeacherRowKey = (email, teacherCode) => {
     const cleanEm = normalizeEmailLocal(email);
@@ -2773,7 +2821,7 @@ export function computeMonthlyTeacherAttendanceSummary({
 
   const sameDayGroups = new Map();
   for (const d of allSessionDetails) {
-    if (d.sessionStatus === 'taught' && ['scheduled', 'makeup', 'extra'].includes(d.sessionType)) {
+    if (d.sessionStatus === 'taught' && ['scheduled', 'makeup', 'extra', 'substitute'].includes(d.sessionType)) {
       const key = `${String(d.classCode || '').trim().toUpperCase()}::${d.sessionDate}`;
       if (!sameDayGroups.has(key)) sameDayGroups.set(key, []);
       sameDayGroups.get(key).push(d);
@@ -2789,7 +2837,7 @@ export function computeMonthlyTeacherAttendanceSummary({
     for (const item of group) {
       const pUrl = String(item.proofImageUrl || '').trim();
       item.sameDayShiftCount = group.length;
-      item.sameDayDuplicateProof = Boolean(!pUrl || (proofCounts.get(pUrl) || 0) > 1);
+      item.sameDayDuplicateProof = Boolean(pUrl && (proofCounts.get(pUrl) || 0) > 1);
     }
   }
 
@@ -3379,4 +3427,101 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
     shardCount,
     notifications
   };
+}
+
+const DEFAULT_SIGNED_PROOF_TTL_MS = 7 * 24 * 3600 * 1000;
+
+function toBase64UrlUtf8(str) {
+  return btoa(unescape(encodeURIComponent(str)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+function toBase64UrlUint8(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/**
+ * Sign a short-lived `?mt=` media read token compatible with
+ * `verifyS3RelayUploadToken` in `cloudflare-worker-sw-proxy.js`.
+ */
+export async function signMediaReadToken(r2Key, secret, ttlMs = DEFAULT_SIGNED_PROOF_TTL_MS) {
+  const cleanKey = String(r2Key || '').replace(/^resource\//, '').replace(/^\/+/, '').trim();
+  const cleanSecret = String(secret || '').trim();
+  if (!cleanKey || !cleanSecret || !globalThis.crypto?.subtle) return '';
+  const now = Date.now();
+  const payload = {
+    k: 's3relay',
+    s: cleanKey,
+    iat: now,
+    exp: now + (Number.isFinite(Number(ttlMs)) && Number(ttlMs) > 0 ? Number(ttlMs) : DEFAULT_SIGNED_PROOF_TTL_MS)
+  };
+  const bodyB64 = toBase64UrlUtf8(JSON.stringify(payload));
+  const enc = new TextEncoder();
+  const key = await globalThis.crypto.subtle.importKey(
+    'raw',
+    enc.encode(cleanSecret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sigBuf = await globalThis.crypto.subtle.sign('HMAC', key, enc.encode(bodyB64));
+  const sigB64 = toBase64UrlUint8(new Uint8Array(sigBuf));
+  return `${bodyB64}.${sigB64}`;
+}
+
+/**
+ * Append 7-day signed `?mt=` query tokens onto `/api/ktn/media/r2/` proof URLs
+ * inside a monthly attendance summary payload so exported `.xlsx` links open
+ * without `401 MEDIA_AUTH_REQUIRED`.
+ */
+export async function attachSignedProofUrls(summary, secret, ttlMs = DEFAULT_SIGNED_PROOF_TTL_MS) {
+  const cleanSecret = String(secret || '').trim();
+  if (!summary || typeof summary !== 'object' || !cleanSecret) return summary;
+  const tokenCache = new Map();
+  const signUrl = async (rawUrl) => {
+    const urlStr = String(rawUrl || '').trim();
+    if (!urlStr) return urlStr;
+    const marker = '/api/ktn/media/r2/';
+    const markerIdx = urlStr.indexOf(marker);
+    if (markerIdx === -1) return urlStr;
+    if (/[?&]mt=/i.test(urlStr)) return urlStr;
+    const afterMarker = urlStr.slice(markerIdx + marker.length);
+    const keyPart = afterMarker.split(/[?#]/)[0];
+    let decodedKey = keyPart;
+    try {
+      decodedKey = decodeURIComponent(keyPart);
+    } catch {
+      decodedKey = keyPart;
+    }
+    const cleanKey = String(decodedKey || '').replace(/^resource\//, '').replace(/^\/+/, '').trim();
+    if (!cleanKey || cleanKey.includes('..') || cleanKey.includes('\\')) return urlStr;
+    let token = tokenCache.get(cleanKey);
+    if (token === undefined) {
+      token = await signMediaReadToken(cleanKey, cleanSecret, ttlMs);
+      tokenCache.set(cleanKey, token);
+    }
+    if (!token) return urlStr;
+    const hashIdx = urlStr.indexOf('#');
+    const base = hashIdx >= 0 ? urlStr.slice(0, hashIdx) : urlStr;
+    const hash = hashIdx >= 0 ? urlStr.slice(hashIdx) : '';
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}mt=${encodeURIComponent(token)}${hash}`;
+  };
+
+  const lists = [summary.sessionDetails, summary.pendingApprovals, summary.crossMonthAnomalies];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (item && item.proofImageUrl) {
+        item.proofImageUrl = await signUrl(item.proofImageUrl);
+      }
+    }
+  }
+  return summary;
 }

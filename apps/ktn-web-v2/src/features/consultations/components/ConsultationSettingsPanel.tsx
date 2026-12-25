@@ -660,14 +660,27 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
                       <button
                         type="button"
                         disabled={savingAdv}
-                        onClick={() =>
+                        onClick={() => {
+                          const nextActive = !(adv.active !== false);
+                          if (
+                            !nextActive &&
+                            typeof window !== 'undefined' &&
+                            !window.confirm(
+                              tr(
+                                `Tạm khóa tài khoản "${adv.name || adv.email}"? Các ca đang mở hoặc chờ sẽ được trả về hàng đợi chung để tư vấn viên khác tiếp nhận.`,
+                                `Deactivate "${adv.name || adv.email}"? Open or waiting threads will be released back to the shared queue.`
+                              )
+                            )
+                          ) {
+                            return;
+                          }
                           void handleSaveAdvisor({
                             email: adv.email,
                             name: adv.name,
-                            active: !(adv.active !== false),
+                            active: nextActive,
                             role: adv.role || 'advisor',
-                          })
-                        }
+                          });
+                        }}
                         className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
                           adv.active !== false
                             ? 'border-emerald-200 bg-emerald-50 text-emerald-900'

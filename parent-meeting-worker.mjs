@@ -1161,23 +1161,35 @@ async function loadParentMeetingEventsMap(env, deps, classCodes = null) {
 }
 
 async function loadQueuedPhase1Events(env, deps, nowIso) {
+  const extMapPromise = loadEventExtendedSidecarMap(env, deps);
+  const mapWithExt = (r, extMap) => {
+    const cc = normalizeClassCode(r?.class_code || r?.classCode || '');
+    const ms = Math.max(1, Math.floor(Number(r?.milestone_session ?? r?.milestoneSession ?? 1)));
+    const ext = extMap ? extMap.get(`${cc}_B${ms}`) || null : null;
+    return sanitizeEventRow(r, ext);
+  };
+
   if (!isTableDown(env, deps, 'ktn_parent_meeting_events')) {
-    const res = await deps.supabaseRequest(
+    const resPromise = deps.supabaseRequest(
       env,
       `ktn_parent_meeting_events?phase1_status=eq.queued&status=eq.due&phase1_scheduled_for=lte.${encodeURIComponent(nowIso)}&order=phase1_scheduled_for.asc&limit=30`
     ).catch((err) => ({ ok: false, status: 500, errorText: err?.message }));
+    const [res, extMap] = await Promise.all([resPromise, extMapPromise]);
     if (res?.ok && Array.isArray(res.data)) {
-      return res.data.map((r) => sanitizeEventRow(r));
+      return res.data.map((r) => mapWithExt(r, extMap));
     }
     if (isMissingTableRes(res)) {
       markTableDown(env, deps, 'ktn_parent_meeting_events');
     }
   }
 
-  const fbRows = await fetchAllDlpFallbackRows(env, deps, 'PM_EVT_');
+  const [fbRows, extMap] = await Promise.all([
+    fetchAllDlpFallbackRows(env, deps, 'PM_EVT_'),
+    extMapPromise
+  ]);
   const nowMs = Date.parse(nowIso);
   return fbRows
-    .map((r) => sanitizeEventRow(r))
+    .map((r) => mapWithExt(r, extMap))
     .filter(
       (ev) =>
         ev.phase1Status === 'queued' &&
@@ -1322,8 +1334,10 @@ async function upsertParentMeetingEvent(env, deps, evInput) {
 // Tải danh sách lớp, học viên và giáo viên (tái sử dụng bộ lọc chuẩn KTN)
 // ============================================================================
 
-async function loadRosterContext(env, deps, scopedClassCodes = null) {
+async function loadRosterContext(env, deps, scopedClassCodes = null, options = {}) {
   const normEm = typeof deps?.normalizeEmail === 'function' ? deps.normalizeEmail : normalizeEmail;
+  const includeInactive = options?.includeInactive === true;
+  const activeFilterQs = includeInactive ? '' : 'active=eq.true&';
   const chunkFn = typeof deps?.chunkArray === 'function' ? deps.chunkArray : (arr, sz) => {
     const out = [];
     for (let i = 0; i < arr.length; i += sz) out.push(arr.slice(i, i + sz));
@@ -1349,7 +1363,7 @@ async function loadRosterContext(env, deps, scopedClassCodes = null) {
       batches.map((b) =>
         deps.supabaseRequest(
           env,
-          `ktn_classes?active=eq.true&id=in.(${b.map((c) => encodeURIComponent(c)).join(',')})&select=id,name,teacher_code,teacher_email,schedule,total_lessons,current_lesson,active&order=created_at.asc,id.asc`
+          `ktn_classes?${activeFilterQs}id=in.(${b.map((c) => encodeURIComponent(c)).join(',')})&select=id,name,teacher_code,teacher_email,schedule,total_lessons,current_lesson,active&order=created_at.asc,id.asc`
         ).catch(() => ({ ok: false, data: [] }))
       )
     ).then((resList) => {
@@ -1362,7 +1376,7 @@ async function loadRosterContext(env, deps, scopedClassCodes = null) {
   } else {
     clsPromise = deps.supabaseRequest(
       env,
-      'ktn_classes?active=eq.true&select=id,name,teacher_code,teacher_email,schedule,total_lessons,current_lesson,active&order=created_at.asc,id.asc&limit=2000'
+      `ktn_classes?${activeFilterQs}select=id,name,teacher_code,teacher_email,schedule,total_lessons,current_lesson,active&order=created_at.asc,id.asc&limit=2000`
     ).catch(() => ({ ok: false, data: [] }));
   }
 
@@ -1522,12 +1536,14 @@ async function dispatchReminderPhase({
   settings,
   roster,
   nowMs = Date.now(),
-  ctx = null
+  ctx = null,
+  dedupeSuffix = ''
 }) {
   const classCode = normalizeClassCode(cls?.id || cls?.class_code || '');
   const { studentEmails, teacherEmails, teacherName } = resolveClassRecipients(cls, roster);
   const vnToday = getVnDateParts(nowMs).dateStr;
   const effectiveMeetingDate = normalizeYmd(scheduledDate || '') || (phase === 2 ? vnToday : '');
+  const safeSuffix = String(dedupeSuffix || '').trim();
   const vars = {
     classCode,
     className: cls?.name || classCode,
@@ -1557,7 +1573,7 @@ async function dispatchReminderPhase({
       senderEmail: 'system@khongtunhi.com',
       senderName: 'Học Viện Khổng Tử Nhí',
       senderRole: 'teacher',
-      clientMessageId: `AUTO-PM-P${phase}-${classCode}-B${milestoneSession}`,
+      clientMessageId: `AUTO-PM-P${phase}-${classCode}-B${milestoneSession}${safeSuffix}`,
       content: groupText
     }).catch(() => ({ ok: false }));
   }
@@ -1585,7 +1601,7 @@ async function dispatchReminderPhase({
       body,
       actionUrl: `/custom-page/so-lien-lac-test#/chat?room=${encodeURIComponent(`class:${classCode}`)}`,
       actionLabel: 'Xem nhóm lớp',
-      buildEventId: (em) => `PM_STU_P${phase}_${classCode}_B${milestoneSession}_${em}`,
+      buildEventId: (em) => `PM_STU_P${phase}_${classCode}_B${milestoneSession}${safeSuffix}_${em}`,
       meta: { milestoneSession, phase },
       ctx
     }).catch(() => ({ ok: false }));
@@ -1596,7 +1612,7 @@ async function dispatchReminderPhase({
   if (teacherEmails.length > 0 && typeof deps?.emitTargetedLifecycleNotification === 'function') {
     for (const tEm of teacherEmails) {
       const tRes = await deps.emitTargetedLifecycleNotification(env, {
-        eventId: `PM_TEA_P${phase}_${classCode}_B${milestoneSession}_${tEm}`,
+        eventId: `PM_TEA_P${phase}_${classCode}_B${milestoneSession}${safeSuffix}_${tEm}`,
         type: 'parent_meeting_teacher_reminder',
         eventType: 'parent_meeting_teacher_reminder',
         recipientEmail: tEm,
@@ -1641,6 +1657,13 @@ export async function onClassSessionMarkedTaught(env, deps, payload = {}) {
     const classCode = normalizeClassCode(payload?.classCode || '');
     const taughtSessionNum = Math.floor(Number(payload?.taughtSessionNum || 0));
     const nextSessionNum = Math.floor(Number(payload?.nextSessionNum || taughtSessionNum + 1));
+    const rawPrevSessionNum = payload?.prevSessionNum ?? payload?.previousSessionNum;
+    const prevSessionNum =
+      rawPrevSessionNum !== undefined && rawPrevSessionNum !== null
+        ? Math.floor(Number(rawPrevSessionNum))
+        : taughtSessionNum > 0 && nextSessionNum > taughtSessionNum + 1
+          ? taughtSessionNum
+          : 0;
     const nowMs = Number.isFinite(Number(payload?.nowMs)) ? Number(payload.nowMs) : Date.now();
 
     if (!classCode || !Number.isInteger(nextSessionNum) || nextSessionNum < 1) {
@@ -1667,12 +1690,24 @@ export async function onClassSessionMarkedTaught(env, deps, payload = {}) {
     if (!cfg.enabled) {
       return { ok: true, skipped: true, reason: 'CLASS_MEETING_DISABLED' };
     }
-    if (!isMilestoneSession(cfg, nextSessionNum)) {
+
+    let targetMilestone = 0;
+    if (Number.isInteger(prevSessionNum) && prevSessionNum > 0 && prevSessionNum < nextSessionNum) {
+      const matched = expandMilestonesUpTo(cfg, nextSessionNum).filter(
+        (m) => m > prevSessionNum && m <= nextSessionNum
+      );
+      if (matched.length === 0) {
+        return { ok: true, skipped: true, reason: 'NOT_A_MILESTONE' };
+      }
+      targetMilestone = matched[matched.length - 1];
+    } else if (isMilestoneSession(cfg, nextSessionNum)) {
+      targetMilestone = nextSessionNum;
+    } else {
       return { ok: true, skipped: true, reason: 'NOT_A_MILESTONE' };
     }
 
     const existingEvents = eventsMap.get(classCode) || [];
-    const existing = existingEvents.find((e) => e.milestoneSession === nextSessionNum);
+    const existing = existingEvents.find((e) => e.milestoneSession === targetMilestone);
     if (existing) {
       return { ok: true, skipped: true, reason: 'EVENT_ALREADY_EXISTS', event: existing };
     }
@@ -1684,7 +1719,7 @@ export async function onClassSessionMarkedTaught(env, deps, payload = {}) {
       // Đang trong giờ yên tĩnh -> xếp hàng gửi vào sendTime sáng hôm sau
       const queuedRes = await upsertParentMeetingEvent(env, deps, {
         classCode,
-        milestoneSession: nextSessionNum,
+        milestoneSession: targetMilestone,
         status: 'due',
         phase1Status: 'queued',
         phase1ScheduledFor: new Date(nextSendMs).toISOString(),
@@ -1694,7 +1729,7 @@ export async function onClassSessionMarkedTaught(env, deps, payload = {}) {
       return {
         ok: Boolean(queuedRes.ok),
         queued: true,
-        milestoneSession: nextSessionNum,
+        milestoneSession: targetMilestone,
         scheduledFor: new Date(nextSendMs).toISOString(),
         event: queuedRes.event || null
       };
@@ -1706,7 +1741,7 @@ export async function onClassSessionMarkedTaught(env, deps, payload = {}) {
       env,
       deps,
       cls: fullCls,
-      milestoneSession: nextSessionNum,
+      milestoneSession: targetMilestone,
       phase: 1,
       settings,
       roster,
@@ -1716,7 +1751,7 @@ export async function onClassSessionMarkedTaught(env, deps, payload = {}) {
 
     const saved = await upsertParentMeetingEvent(env, deps, {
       classCode,
-      milestoneSession: nextSessionNum,
+      milestoneSession: targetMilestone,
       status: 'due',
       phase1Status: 'sent',
       phase1SentAt: nowIso,
@@ -1728,7 +1763,7 @@ export async function onClassSessionMarkedTaught(env, deps, payload = {}) {
     return {
       ok: true,
       dispatched: true,
-      milestoneSession: nextSessionNum,
+      milestoneSession: targetMilestone,
       sent,
       event: saved.event || null
     };
@@ -2728,7 +2763,7 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
   if (!subAction && method === 'GET') {
     const [settings, roster, configMap, eventsMap, scheduleMap] = await Promise.all([
       loadParentMeetingSettings(env, deps),
-      loadRosterContext(env, deps, [classCode]),
+      loadRosterContext(env, deps, [classCode], { includeInactive: session.role === 'admin' }),
       loadClassConfigsMap(env, deps, [classCode]),
       loadParentMeetingEventsMap(env, deps, [classCode]),
       typeof deps?.loadAllClassScheduleConfigs === 'function'
@@ -2965,11 +3000,9 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     const existingRaw = configMap.get(classCode) || {};
     const prevCfg = sanitizeClassConfigRow(existingRaw, cls, settings);
     const nextReviewStatus =
-      body?.reviewStatus === 'pending'
-        ? 'pending'
-        : body?.reviewStatus === 'approved' || prevCfg.reviewStatus === 'approved'
-          ? 'approved'
-          : 'approved';
+      body?.reviewStatus === 'pending' || body?.reviewStatus === 'approved'
+        ? body.reviewStatus
+        : prevCfg.reviewStatus || 'approved';
 
     const nowIso = new Date(nowMs).toISOString();
     const nextCfg = sanitizeClassConfigRow(
@@ -3128,7 +3161,10 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
 
     const existingEvents = eventsMap.get(classCode) || [];
     const existing = existingEvents.find((e) => e.milestoneSession === milestoneSession) || null;
-    const finalProofUrl = proofImageUrl || (existing?.proofImageUrl || '');
+    const hasProofField = 'proofImageUrl' in body || 'proof_image_url' in body;
+    const finalProofUrl =
+      proofImageUrl ||
+      (mode === 'edit' && hasProofField ? '' : existing?.proofImageUrl || '');
 
     if (session.role === 'teacher' && mode !== 'edit' && !finalProofUrl) {
       return deps.jsonResponse({
@@ -3458,6 +3494,7 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     const vnTodayYmd = getVnDateParts(nowMs).dateStr;
     const pinnedSchedDate = normalizeYmd(existing?.scheduledDate || '') || null;
     const phase = existing?.phase1Status === 'sent' && pinnedSchedDate === vnTodayYmd ? 2 : 1;
+    const manualDedupeSuffix = `-${nowMs}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     const sent = await dispatchReminderPhase({
       env,
       deps,
@@ -3468,7 +3505,8 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       settings,
       roster,
       nowMs,
-      ctx
+      ctx,
+      dedupeSuffix: manualDedupeSuffix
     });
 
     const nowIso = new Date(nowMs).toISOString();

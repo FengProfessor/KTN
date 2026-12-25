@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -40,6 +40,7 @@ import { BlogReorderList } from './BlogReorderList';
 import { WriterGuideAndPromptsDrawer } from './WriterGuideAndPromptsDrawer';
 import { BlogWritersPanel } from './BlogWritersPanel';
 import { BlogAnalyticsPanel } from './BlogAnalyticsPanel';
+import { CompactPaginationBar, paginateItems } from '@/components/ui/CompactPaginationBar';
 
 const LazyBlogMediaLibraryModal = lazy(() =>
   import('./BlogMediaLibraryModal').then((m) => ({ default: m.BlogMediaLibraryModal }))
@@ -115,6 +116,8 @@ export const BlogWorkspace: React.FC<{ standaloneBasePath?: string }> = ({
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [searchText, setSearchText] = useState<string>('');
+  const [postsPage, setPostsPage] = useState<number>(1);
+  const postsPageSize = 10;
   const [reorderMode, setReorderMode] = useState<boolean>(false);
   const [workspaceTab, setWorkspaceTab] = useState<'posts' | 'analytics'>('posts');
   const [guideOpen, setGuideOpen] = useState<boolean>(false);
@@ -174,6 +177,15 @@ export const BlogWorkspace: React.FC<{ standaloneBasePath?: string }> = ({
       return true;
     });
   }, [allPosts, statusFilter, categoryFilter, searchText]);
+
+  useEffect(() => {
+    setPostsPage(1);
+  }, [statusFilter, categoryFilter, searchText]);
+
+  const paginatedPosts = useMemo(
+    () => paginateItems(filteredPosts, postsPage, postsPageSize),
+    [filteredPosts, postsPage]
+  );
 
   const invalidateBlogQueries = () => {
     queryClient.invalidateQueries({ queryKey: ['ktn-blog-posts'] });
@@ -528,8 +540,9 @@ export const BlogWorkspace: React.FC<{ standaloneBasePath?: string }> = ({
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-stone-100">
-              {filteredPosts.map((post) => {
+            <>
+              <div className="divide-y divide-stone-100">
+                {paginatedPosts.slice.map((post) => {
                 const statusMeta = BLOG_STATUS_META[post.status] || BLOG_STATUS_META.draft;
                 const canWriterEdit =
                   canManageBlog || (post.status !== 'published' && post.status !== 'archived');
@@ -763,7 +776,19 @@ export const BlogWorkspace: React.FC<{ standaloneBasePath?: string }> = ({
                   </div>
                 );
               })}
-            </div>
+              </div>
+              <CompactPaginationBar
+                page={paginatedPosts.safePage}
+                pageSize={postsPageSize}
+                totalItems={filteredPosts.length}
+                onPageChange={setPostsPage}
+                testIdPrefix="blog-posts-pagination"
+                unitVi="bài"
+                unitEn="posts"
+                compact
+                className="border-t border-stone-100 px-3.5 py-2.5"
+              />
+            </>
           )}
         </div>
       )}

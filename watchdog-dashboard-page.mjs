@@ -506,6 +506,13 @@ export function renderWatchdogDashboardHtml({
   </main>
   <script${nonceAttr}>
     (function () {
+      try {
+        var _wdUrl = new URL(window.location.href);
+        if (_wdUrl.searchParams.has('t')) {
+          _wdUrl.searchParams.delete('t');
+          window.history.replaceState(null, '', _wdUrl.pathname + (_wdUrl.search || '') + (_wdUrl.hash || ''));
+        }
+      } catch (e) {}
       var form = document.getElementById('wd-login-form');
       var inp = document.getElementById('wd-passcode');
       var btn = document.getElementById('wd-login-btn');
@@ -686,6 +693,13 @@ export function renderWatchdogDashboardHtml({
 
   <script${nonceAttr}>
     (function () {
+      try {
+        var _wdUrl = new URL(window.location.href);
+        if (_wdUrl.searchParams.has('t')) {
+          _wdUrl.searchParams.delete('t');
+          window.history.replaceState(null, '', _wdUrl.pathname + (_wdUrl.search || '') + (_wdUrl.hash || ''));
+        }
+      } catch (e) {}
       var state = {
         overview: null,
         selectedRole: 'all',

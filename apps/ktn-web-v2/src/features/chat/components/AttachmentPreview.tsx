@@ -10,7 +10,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { ChatAttachment } from '../types/chat.types';
-import { resolveUploadedMediaUrl } from '@/services/api/ktnApiClient';
+import { resolveUploadedMediaUrl, getStoredSession } from '@/services/api/ktnApiClient';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n } from '@/i18n';
 import { translateAttachmentFallbackName, truncateFileName } from '../services/chatApi';
@@ -67,7 +67,25 @@ export const ChatImageLightbox: React.FC = () => {
     }
     e.preventDefault();
     try {
-      const response = await fetch(resolvedUrl, { mode: 'cors', credentials: 'omit' });
+      const isR2MediaPath = resolvedUrl.includes('/api/ktn/media/r2/');
+      let isSameOrigin = resolvedUrl.startsWith('/') && !resolvedUrl.startsWith('//');
+      if (!isSameOrigin && typeof window !== 'undefined' && window.location?.origin) {
+        try {
+          isSameOrigin = new URL(resolvedUrl, window.location.origin).origin === window.location.origin;
+        } catch {
+          isSameOrigin = false;
+        }
+      }
+      const needsAuth = isSameOrigin || isR2MediaPath;
+      const sessionToken = needsAuth ? getStoredSession()?.token : undefined;
+      const fetchOptions: RequestInit = needsAuth
+        ? {
+            mode: 'cors',
+            credentials: 'same-origin',
+            ...(sessionToken ? { headers: { Authorization: `Bearer ${sessionToken}` } } : {}),
+          }
+        : { mode: 'cors', credentials: 'omit' };
+      const response = await fetch(resolvedUrl, fetchOptions);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       const blobUrl = URL.createObjectURL(blob);

@@ -1304,8 +1304,8 @@ export const TeacherDetailDrawer: React.FC<TeacherDetailDrawerProps> = ({
                 </h3>
                 <p className="mt-1 text-xs text-stone-600">
                   {tr(
-                    'Khi tạm khóa, giáo viên không thể đăng nhập, nhắn tin nhóm lớp hoặc tạo học viên mới, nhưng toàn bộ lịch sử chấm bài và câu trả lời diễn đàn vẫn được bảo toàn.',
-                    'When suspended, the teacher cannot sign in, message classes, or create students, while grading and Q&A history remain preserved.'
+                    'Khi tạm khóa, giáo viên không thể đăng nhập, nhắn tin nhóm lớp hoặc tạo học viên mới; các lớp đang phụ trách sẽ được gỡ phân công và ca dạy thay sắp tới sẽ mở lại. Toàn bộ lịch sử chấm bài và câu trả lời diễn đàn vẫn được bảo toàn.',
+                    'When suspended, the teacher cannot sign in, message classes, or create students; active classes are unassigned and upcoming substitute shifts are reopened. Grading and Q&A history remain preserved.'
                   )}
                 </p>
 

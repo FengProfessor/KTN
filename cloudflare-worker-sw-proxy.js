@@ -1139,7 +1139,8 @@ function invalidateHotReadCachesForMutation(path, ctx = null) {
         'teacher_attendance',
         'teaching_assignments',
         'homeworks',
-        'all_students'
+        'all_students',
+        'executive_overview'
       ],
       ctx
     );
@@ -1175,16 +1176,17 @@ function invalidateHotReadCachesForMutation(path, ctx = null) {
     p.startsWith('/api/ktn/enrollments')
   ) {
     bumpHotReadNamespaces(
-      ['classes', 'teachers', 'teachers_search', 'messages_rooms', 'tuition_overview', 'student_lifecycle', 'all_students', 'homeworks'],
+      ['classes', 'teachers', 'teachers_search', 'messages_rooms', 'tuition_overview', 'student_lifecycle', 'all_students', 'homeworks', 'executive_overview'],
       ctx
     );
   } else if (p.startsWith('/api/ktn/tuition') || p.startsWith('/api/ktn/orders') || p.startsWith('/api/ktn/sepay')) {
     bumpHotReadNamespaces(['tuition_overview', 'executive_overview'], ctx);
+  } else if (p.startsWith('/api/ktn/course-requests')) {
+    bumpHotReadNamespaces(['teachers', 'homeworks', 'executive_overview'], ctx);
   } else if (
     p.startsWith('/api/ktn/homework') ||
     p.startsWith('/api/ktn/homeworks') ||
-    p.startsWith('/api/ktn/forum') ||
-    p.startsWith('/api/ktn/course-requests')
+    p.startsWith('/api/ktn/forum')
   ) {
     bumpHotReadNamespaces(['teachers', 'homeworks'], ctx);
   } else {
@@ -5494,13 +5496,19 @@ async function saveClassScheduleConfig(env, session, rawClassCode, rawInput = {}
 
   const timezone = 'Asia/Ho_Chi_Minh';
   const todayVn = getVnDateTimeParts(Date.now()).dateStr;
-  const effectiveFrom = String(
+  const rawFrom = String(
     rawInput.effectiveFrom ?? rawInput.effective_from ?? prevCfg.effectiveFrom ?? todayVn
   ).trim();
+  const effectiveFrom = /^\d{4}-\d{2}-\d{2}$/.test(rawFrom)
+    ? rawFrom
+    : (/^\d{4}-\d{2}-\d{2}$/.test(String(prevCfg.effectiveFrom || '').trim())
+      ? String(prevCfg.effectiveFrom).trim()
+      : todayVn);
   const rawUntil = rawInput.effectiveUntil ?? rawInput.effective_until ?? prevCfg.effectiveUntil ?? null;
-  const effectiveUntil = rawUntil && /^\d{4}-\d{2}-\d{2}$/.test(String(rawUntil).trim())
+  const parsedUntil = rawUntil && /^\d{4}-\d{2}-\d{2}$/.test(String(rawUntil).trim())
     ? String(rawUntil).trim()
     : null;
+  const effectiveUntil = parsedUntil && parsedUntil >= effectiveFrom ? parsedUntil : null;
 
   const customSessions = Array.isArray(rawInput.customSessions)
     ? rawInput.customSessions
@@ -14043,11 +14051,24 @@ async function approveAndProvisionOrder(env, {
     if (!isFixedPackageOrder && (!resolvedDurationPreset || resolvedDurationPreset === 'unlimited')) {
       resolvedDurationPreset = '1m';
     }
-    const resolvedDurationMode = String(
-      durationMode || order.durationMode || order.mode || orderMeta.duration_mode || 'set_from_now'
-    ).trim().toLowerCase() === 'extend_from_current'
-      ? 'extend_from_current'
-      : 'set_from_now';
+    const explicitDurationMode = String(durationMode || '').trim().toLowerCase();
+    const isRenewalHint = Boolean(
+      order.is_renewal === true ||
+      order.isRenewal === true ||
+      orderMeta.is_renewal === true ||
+      orderMeta.isRenewal === true
+    );
+    const storedDurationMode = String(
+      order.duration_mode || order.durationMode || order.mode || orderMeta.duration_mode || orderMeta.durationMode || ''
+    ).trim().toLowerCase();
+    const resolvedDurationMode =
+      explicitDurationMode === 'set_from_now'
+        ? 'set_from_now'
+        : explicitDurationMode === 'extend_from_current' ||
+            storedDurationMode === 'extend_from_current' ||
+            isRenewalHint
+          ? 'extend_from_current'
+          : 'set_from_now';
 
     const orderIdemKey = `order_approve:${cleanOrderId}`;
     const claim = await claimProvisioningJobAtomically(env, {
@@ -15109,9 +15130,17 @@ async function syncAllIzTeachStudentsToSupabase(env, options = {}) {
       };
       upsertMap.set(em, mergedRow);
 
-      const isStuSuspended = stuLife?.status === 'suspended' || prev?.account_status === 'suspended';
+      const stuLifeStatus = String(stuLife?.status || '').toLowerCase();
+      const prevAccStatus = String(prev?.account_status || '').toLowerCase();
+      const isStuInactiveLifecycle =
+        stuLifeStatus === 'suspended' ||
+        stuLifeStatus === 'archived' ||
+        stuLifeStatus === 'deleted' ||
+        prevAccStatus === 'suspended' ||
+        prevAccStatus === 'archived' ||
+        prevAccStatus === 'deleted';
       const shouldQueryPerm = Boolean(
-        !isStuSuspended && cogId && !seenNeedPermEmails.has(em) && (
+        !isStuInactiveLifecycle && cogId && !seenNeedPermEmails.has(em) && (
           !byEmail.has(em) ||
           prevCourses.length === 0 ||
           safeOptions.reconcilePermissions !== false
@@ -15124,14 +15153,25 @@ async function syncAllIzTeachStudentsToSupabase(env, options = {}) {
     }
 
     // Truy vấn user-permission từ izTeach theo lô song song có giới hạn; cron định kỳ giới hạn 35 HS cũ nhất mỗi lượt tránh vượt 50 subrequest
+    if (!(globalThis.__ktnCronSyncCursorMap instanceof Map)) {
+      globalThis.__ktnCronSyncCursorMap = new Map();
+    }
+    const cronCursorMap = globalThis.__ktnCronSyncCursorMap;
     if (safeOptions.source === 'cron' && newStudentsNeedingPerm.length > 35) {
       newStudentsNeedingPerm.sort((a, b) => {
-        const ta = Date.parse(byEmail.get(a.email)?.last_synced_at || a.updated_at || '') || 0;
-        const tb = Date.parse(byEmail.get(b.email)?.last_synced_at || b.updated_at || '') || 0;
+        const ta = Math.max(
+          Date.parse(byEmail.get(a.email)?.last_synced_at || a.updated_at || '') || 0,
+          cronCursorMap.get(a.email) || 0
+        );
+        const tb = Math.max(
+          Date.parse(byEmail.get(b.email)?.last_synced_at || b.updated_at || '') || 0,
+          cronCursorMap.get(b.email) || 0
+        );
         return ta - tb;
       });
       newStudentsNeedingPerm.length = 35;
     }
+    const permSyncedEmails = new Set();
     const PERM_BATCH_SIZE = Number(safeOptions.batchSize) > 0 ? Math.min(25, Number(safeOptions.batchSize)) : 10;
     let permissionErrorCount = 0;
     for (let b = 0; b < newStudentsNeedingPerm.length; b += PERM_BATCH_SIZE) {
@@ -15147,19 +15187,31 @@ async function syncAllIzTeachStudentsToSupabase(env, options = {}) {
               permissionErrorCount++;
               return;
             }
+            stuRow.last_synced_at = nowIso;
+            cronCursorMap.set(stuRow.email, startedAtMs);
+            permSyncedEmails.add(stuRow.email);
             const ents = extractIzTeachOnlineCourseEntitlements(pData, startedAtMs);
-            if (ents.length > 0 || !byEmail.has(stuRow.email) || safeOptions.reconcileAllPermissions) {
+            const origRow = byEmail.get(stuRow.email) || {};
+            const stuLifeForRow = lifecycleMap.get(stuRow.email);
+            const revokedCourseIds = new Set(
+              [
+                ...(Array.isArray(origRow.revoked_courses) ? origRow.revoked_courses : []),
+                ...(Array.isArray(origRow.revokedCourseIds) ? origRow.revokedCourseIds : []),
+                ...(Array.isArray(stuLifeForRow?.revokedCourses) ? stuLifeForRow.revokedCourses : [])
+              ].map(c => String(typeof c === 'object' ? (c?.id || c?._id || '') : (c || '')).trim()).filter(Boolean)
+            );
+            const filteredEnts = revokedCourseIds.size > 0
+              ? ents.filter(ent => !revokedCourseIds.has(String(ent.id || '').trim()))
+              : ents;
+            if (filteredEnts.length > 0 || !byEmail.has(stuRow.email) || safeOptions.reconcileAllPermissions) {
               const prevCourses = Array.isArray(stuRow.online_courses) ? stuRow.online_courses : [];
               stuRow.online_courses = normalizeOnlineCourseEntries(
-                ents.map(ent => {
+                filteredEnts.map(ent => {
                   const cid = ent.id;
                   const prevObj = prevCourses.find(c => String(c?.id || c?._id || c || '') === String(cid));
                   const prevFields = (prevObj && typeof prevObj === 'object') ? { ...prevObj } : {};
                   const prevTitle = prevFields.title && prevFields.title !== 'Khóa học trực tuyến' ? prevFields.title : '';
-                  const preservedPreset = (
-                    prevFields.durationPreset &&
-                    extractCalendarDateFromLimitTime(prevFields.limitTime) === extractCalendarDateFromLimitTime(ent.limitTime)
-                  )
+                  const preservedPreset = prevFields.durationPreset
                     ? prevFields.durationPreset
                     : (ent.limitTime ? undefined : 'unlimited');
                   return {
@@ -15194,8 +15246,26 @@ async function syncAllIzTeachStudentsToSupabase(env, options = {}) {
     let unchangedCount = 0;
 
     for (const row of allRows) {
-      row.search_text = buildStudentSearchText(row);
       const orig = byEmail.get(row.email);
+      const origForSearch = orig || {};
+      const searchAliases = Array.isArray(origForSearch.aliases)
+        ? origForSearch.aliases.filter((a) => typeof a === 'string' && a.trim())
+        : [];
+      const baseSearchText = buildStudentSearchText({
+        ...origForSearch,
+        ...row,
+        parent_name: origForSearch.parent_name || row.parent_name || '',
+        parent_phone: origForSearch.parent_phone || row.parent_phone || '',
+        enrolled_classes: Array.isArray(origForSearch.enrolled_classes)
+          ? origForSearch.enrolled_classes
+          : extractStudentEnrolledClasses(origForSearch)
+      });
+      const aliasSearchExtra = searchAliases.length > 0
+        ? normalizeViSearchText(searchAliases.join(' '))
+        : '';
+      row.search_text = aliasSearchExtra
+        ? normalizeViSearchText(`${baseSearchText} ${aliasSearchExtra}`)
+        : baseSearchText;
       if (!orig) {
         createdCount++;
         row.updated_at = nowIso;
@@ -15218,6 +15288,9 @@ async function syncAllIzTeachStudentsToSupabase(env, options = {}) {
         updatedCount++;
         row.updated_at = nowIso;
         changedRows.push(row);
+      } else if (permSyncedEmails.has(row.email)) {
+        unchangedCount++;
+        changedRows.push(row);
       } else {
         unchangedCount++;
       }
@@ -15232,7 +15305,7 @@ async function syncAllIzTeachStudentsToSupabase(env, options = {}) {
         body: chunk
       });
       if ((!upRes || !upRes.ok) && upRes?.status === 400) {
-        const baseChunk = chunk.map(({ search_text, ...rest }) => rest);
+        const baseChunk = chunk.map(({ search_text, last_synced_at, ...rest }) => rest);
         upRes = await supabaseRequest(env, 'ktn_students?on_conflict=email', {
           method: 'POST',
           prefer: 'resolution=merge-duplicates',
@@ -20933,7 +21006,7 @@ async function runAdminDailyDigestCron(env, options = {}) {
           : Promise.resolve({ ok: true, data: [] })),
     supabaseRequest(
       env,
-      'ktn_classes?active=eq.true&select=id,total_lessons,current_lesson&limit=500'
+      'ktn_classes?active=eq.true&select=id,total_lessons,current_lesson&limit=2000'
     ).catch(() => ({ ok: false, data: [] })),
     loadAllClassScheduleConfigs(env).catch(() => new Map()),
     supabaseRequest(
@@ -20942,7 +21015,7 @@ async function runAdminDailyDigestCron(env, options = {}) {
     ).catch(() => ({ ok: false, data: [] })),
     import('./parent-meeting-worker.mjs')
       .then(({ loadParentMeetingDigestCounts }) => loadParentMeetingDigestCounts(env, parentMeetingDependencies, nowMs))
-      .catch(() => ({ dueOrOverdueCount: 0, overdueCount: 0, pendingReviewCount: 0 }))
+      .catch(() => ({ dueOrOverdueCount: 0, overdueCount: 0, pendingReviewCount: 0, followUpCount: 0 }))
   ]);
 
   const rawOrders = ordersRes.ok && Array.isArray(ordersRes.data) ? ordersRes.data : [];
@@ -20992,6 +21065,7 @@ async function runAdminDailyDigestCron(env, options = {}) {
   const pmDueCount = Number(parentMeetingCounts?.dueOrOverdueCount || 0);
   const pmOverdueCount = Number(parentMeetingCounts?.overdueCount || 0);
   const pmPendingCount = Number(parentMeetingCounts?.pendingReviewCount || 0);
+  const pmFollowUpCount = Number(parentMeetingCounts?.followUpCount || 0);
   if (pmOverdueCount > 0) {
     parts.push(`${pmOverdueCount} lớp quá hạn biên bản họp phụ huynh` + (pmDueCount > pmOverdueCount ? ` (+${pmDueCount - pmOverdueCount} đến hạn)` : ''));
   } else if (pmDueCount > 0) {
@@ -21000,32 +21074,45 @@ async function runAdminDailyDigestCron(env, options = {}) {
   if (pmPendingCount > 0) {
     parts.push(`${pmPendingCount} lớp chờ duyệt lịch họp phụ huynh`);
   }
+  if (pmFollowUpCount > 0) {
+    parts.push(`${pmFollowUpCount} lớp có phụ huynh cần theo dõi sau họp`);
+  }
 
   const nowIso = new Date(nowMs).toISOString();
-  await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
-    method: 'POST',
-    prefer: 'resolution=merge-duplicates,return=minimal',
-    body: {
-      id: markerId,
-      room_id: 'CLASS_REMINDER_LOG',
-      sender_email: 'cron@khongtunhi.com',
-      sender_name: 'ADMIN_DIGEST',
-      sender_role: 'system',
-      blocked_content: JSON.stringify({
-        todayYmd,
-        pendingOrders: pendingOrders.length,
-        reportedPaidOrders,
-        waitingConsultsCount,
-        attentionClassesCount,
-        overdueHomeworkCount
-      }),
-      reason: 'ADMIN_DAILY_DIGEST',
-      resolved: true,
-      created_at: nowIso
-    }
-  }).catch(() => null);
+  const persistDigestMarker = async () => {
+    await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates,return=minimal',
+      body: {
+        id: markerId,
+        room_id: 'CLASS_REMINDER_LOG',
+        sender_email: 'cron@khongtunhi.com',
+        sender_name: 'ADMIN_DIGEST',
+        sender_role: 'system',
+        blocked_content: JSON.stringify({
+          todayYmd,
+          pendingOrders: pendingOrders.length,
+          reportedPaidOrders,
+          waitingConsultsCount,
+          attentionClassesCount,
+          overdueHomeworkCount,
+          followUpCount: pmFollowUpCount,
+          parentMeetingCounts: {
+            dueOrOverdueCount: pmDueCount,
+            overdueCount: pmOverdueCount,
+            pendingReviewCount: pmPendingCount,
+            followUpCount: pmFollowUpCount
+          }
+        }),
+        reason: 'ADMIN_DAILY_DIGEST',
+        resolved: true,
+        created_at: nowIso
+      }
+    }).catch(() => null);
+  };
 
   if (parts.length === 0) {
+    await persistDigestMarker();
     return {
       ok: true,
       todayYmd,
@@ -21034,11 +21121,12 @@ async function runAdminDailyDigestCron(env, options = {}) {
       reportedPaidOrders: 0,
       waitingConsultsCount: 0,
       attentionClassesCount: 0,
-      overdueHomeworkCount: 0
+      overdueHomeworkCount: 0,
+      followUpCount: 0
     };
   }
 
-  const totalItems = pendingOrders.length + waitingConsultsCount + attentionClassesCount + overdueHomeworkCount + pmDueCount + pmPendingCount;
+  const totalItems = pendingOrders.length + waitingConsultsCount + attentionClassesCount + overdueHomeworkCount + pmDueCount + pmPendingCount + pmFollowUpCount;
   const dd = String(vn.day).padStart(2, '0');
   const mm = String(vn.month).padStart(2, '0');
   const title = `Tổng hợp vận hành sáng ${dd}/${mm}: ${totalItems} việc cần xử lý`;
@@ -21065,6 +21153,10 @@ async function runAdminDailyDigestCron(env, options = {}) {
     if (res?.ok && !res?.idempotentReplay) sent += 1;
   }
 
+  if (sent > 0) {
+    await persistDigestMarker();
+  }
+
   return {
     ok: true,
     todayYmd,
@@ -21073,7 +21165,8 @@ async function runAdminDailyDigestCron(env, options = {}) {
     reportedPaidOrders,
     waitingConsultsCount,
     attentionClassesCount,
-    overdueHomeworkCount
+    overdueHomeworkCount,
+    followUpCount: pmFollowUpCount
   };
 }
 
@@ -24011,6 +24104,8 @@ export default {
 
       // 3. Upsert ktn_students theo lô 100 bản ghi (bảo toàn online_courses, aliases, has_online_courses sẵn có)
       const stuBatchSize = 100;
+      const failedStudentEmails = [];
+      const upsertErrors = [];
       for (let i = 0; i < parsed.students.length; i += stuBatchSize) {
         const chunk = parsed.students.slice(i, i + stuBatchSize);
         const v3Rows = chunk.map((s) => {
@@ -24085,11 +24180,24 @@ export default {
             body: v2Rows
           });
         }
+        if (!sUpsert || !sUpsert.ok) {
+          const errMsg = sUpsert?.error || sUpsert?.message || `HTTP_${sUpsert?.status || 500}`;
+          const batchEmails = chunk.map((s) => normalizeEmail(s.email)).filter(Boolean);
+          failedStudentEmails.push(...batchEmails);
+          upsertErrors.push({
+            batchStart: i,
+            batchSize: chunk.length,
+            emails: batchEmails,
+            error: errMsg
+          });
+        }
       }
+      const failedEmailSet = new Set(failedStudentEmails);
+      const succeededStudents = parsed.students.filter((s) => !failedEmailSet.has(normalizeEmail(s.email)));
 
       // 4. Lưu STUDENT_CREDENTIAL_META (truy vấn theo từng lô 50 email để không bỏ sót khi > 1000 HV)
       const stuCredIds = Array.from(
-        new Set(parsed.students.map((s) => `STU_CRED_${normalizeEmail(s.email)}`).filter(Boolean))
+        new Set(succeededStudents.map((s) => `STU_CRED_${normalizeEmail(s.email)}`).filter(Boolean))
       );
       const customPwdEmails = new Set();
       if (!forceResetPasswords && stuCredIds.length > 0) {
@@ -24118,7 +24226,7 @@ export default {
 
       const credAlertRows = (
         await Promise.all(
-          parsed.students.map(async (s) => {
+          succeededStudents.map(async (s) => {
             if (customPwdEmails.has(normalizeEmail(s.email))) {
               return null;
             }
@@ -24145,7 +24253,7 @@ export default {
           })
         )
       ).filter(Boolean);
-      const archivedLifecycleRows = parsed.students
+      const archivedLifecycleRows = succeededStudents
         .filter((s) => s.isArchived)
         .map((s) => ({
           id: `STU_LIFE_${s.email}`,
@@ -24175,19 +24283,45 @@ export default {
         }).catch(() => null);
       }
 
-      const reactivatedLifeIds = parsed.students
+      const reactivatedLifeIds = succeededStudents
         .filter((s) => !s.isArchived && s.email)
         .map((s) => `STU_LIFE_${normalizeEmail(s.email)}`)
         .filter(Boolean);
       for (const batchIds of chunkArray(reactivatedLifeIds, 50)) {
-        await supabaseRequest(
+        const idListQuery = batchIds.map((id) => encodeURIComponent(id)).join(',');
+        const existingLifeRes = await supabaseRequest(
           env,
-          `ktn_dlp_alerts?room_id=eq.STUDENT_LIFECYCLE&id=in.(${batchIds.map((id) => encodeURIComponent(id)).join(',')})`,
-          { method: 'DELETE', prefer: 'return=minimal' }
+          `ktn_dlp_alerts?room_id=eq.STUDENT_LIFECYCLE&id=in.(${idListQuery})&limit=${batchIds.length}`
         ).catch(() => null);
+        if (!existingLifeRes?.ok || !Array.isArray(existingLifeRes.data)) {
+          continue;
+        }
+        const archivedIdsToDelete = [];
+        for (const r of existingLifeRes.data) {
+          let lifeStatus = '';
+          try {
+            const parsedLife = JSON.parse(String(r?.blocked_content || '{}'));
+            lifeStatus = String(parsedLife?.status || '').toLowerCase();
+          } catch (_) {
+            const reasonUpper = String(r?.reason || '').toUpperCase();
+            if (reasonUpper.includes('ARCHIVED')) lifeStatus = 'archived';
+            else if (reasonUpper.includes('SUSPENDED')) lifeStatus = 'suspended';
+            else if (reasonUpper.includes('DELETED')) lifeStatus = 'deleted';
+          }
+          if (lifeStatus === 'archived' && r?.id) {
+            archivedIdsToDelete.push(String(r.id));
+          }
+        }
+        if (archivedIdsToDelete.length > 0) {
+          await supabaseRequest(
+            env,
+            `ktn_dlp_alerts?room_id=eq.STUDENT_LIFECYCLE&id=in.(${archivedIdsToDelete.map((id) => encodeURIComponent(id)).join(',')})`,
+            { method: 'DELETE', prefer: 'return=minimal' }
+          ).catch(() => null);
+        }
       }
       if (!isSupabaseTableUnavailable(env, 'ktn_class_enrollments')) {
-        for (const sChunk of chunkArray(parsed.students, 25)) {
+        for (const sChunk of chunkArray(succeededStudents, 25)) {
           await Promise.all(
             sChunk.map((s) => {
               const prevStu = existingStudentByEmail.get(normalizeEmail(s.email));
@@ -24216,8 +24350,37 @@ export default {
         targetType: 'center_data',
         targetId: `CLASSES:${parsed.summary.totalClasses}_TEACHERS:${parsed.summary.totalTeachers}_STUDENTS:${parsed.summary.totalStudents}`,
         reason: 'BULK_IMPORT_CENTER_CSV',
-        metadata: parsed.summary
+        metadata: {
+          ...parsed.summary,
+          failedStudents: failedEmailSet.size
+        }
       }).catch(() => null);
+
+      const uniqueFailedEmails = Array.from(failedEmailSet);
+      if (uniqueFailedEmails.length > 0) {
+        const allFailed = parsed.students.length > 0 && uniqueFailedEmails.length >= parsed.students.length;
+        return jsonResponse({
+          ok: false,
+          partial: !allFailed,
+          dryRun: false,
+          imported: !allFailed,
+          defaultPassword: parsed.defaultPassword,
+          summary: {
+            ...parsed.summary,
+            failedStudents: uniqueFailedEmails.length,
+            importedStudents: Math.max(0, parsed.students.length - uniqueFailedEmails.length)
+          },
+          failed: uniqueFailedEmails,
+          errors: upsertErrors,
+          classes: parsed.classes,
+          teachers: parsed.teachers,
+          students: parsed.students,
+          warnings: parsed.warnings,
+          message: allFailed
+            ? `Không thể lưu ${uniqueFailedEmails.length} học viên vào cơ sở dữ liệu (${upsertErrors[0]?.error || 'DB_UPSERT_FAILED'}).`
+            : `Đã nhập một phần: ${uniqueFailedEmails.length}/${parsed.students.length} học viên lưu thất bại.`
+        }, allFailed ? 500 : 207);
+      }
 
       return jsonResponse({
         ok: true,
@@ -28232,6 +28395,13 @@ export default {
           `ktn_classes?id=eq.${encodeURIComponent(classCode)}&select=id,active&limit=1`
         );
         const clsRow = clsCheck.ok && Array.isArray(clsCheck.data) && clsCheck.data[0] ? clsCheck.data[0] : null;
+        if (clsCheck.ok && Array.isArray(clsCheck.data) && !clsRow) {
+          return jsonResponse({
+            ok: false,
+            error: 'CLASS_NOT_FOUND',
+            message: `Không tìm thấy lớp học ${classCode} trong hệ thống.`
+          }, 400);
+        }
         if (clsRow && clsRow.active === false) {
           return jsonResponse({
             ok: false,
@@ -29430,6 +29600,21 @@ export default {
           `ktn_classes?id=in.(${classesToValidate.map((c) => encodeURIComponent(c)).join(',')})&select=id,active`
         );
         const clsRows = clsCheck.ok && Array.isArray(clsCheck.data) ? clsCheck.data : [];
+        if (clsCheck.ok && Array.isArray(clsCheck.data)) {
+          const foundClassIds = new Set(
+            clsRows.map((r) => String(r?.id || '').trim().toUpperCase()).filter(Boolean)
+          );
+          const missingClass = targetClassInput && !foundClassIds.has(targetClassInput)
+            ? targetClassInput
+            : (cleanRawEnrolledInput || []).find((c) => !foundClassIds.has(c) && !prevStuClasses.has(c));
+          if (missingClass) {
+            return jsonResponse({
+              ok: false,
+              error: 'CLASS_NOT_FOUND',
+              message: `Không tìm thấy lớp học ${missingClass} trong hệ thống.`
+            }, 400);
+          }
+        }
         const archivedIds = new Set(
           clsRows
             .filter((r) => r && r.active === false)
@@ -29616,14 +29801,32 @@ export default {
         isValidCognitoUuid(cognitoUserId) ||
         (isKtnInternal2026Account && resolvedIds.length === 0);
       const existingStuAccStatus = String(existingStu?.account_status || '').toLowerCase();
-      const preserveSuspendedOrArchived =
-        (existingStuAccStatus === 'archived' || existingStuAccStatus === 'suspended') &&
-        ((action === 'update_profile' && !body.classCode) ||
-          (action === 'assign_class' &&
-            !body.classCode &&
-            (!cleanRawEnrolledInput || cleanRawEnrolledInput.length === 0)));
-      const computedAccountStatus = preserveSuspendedOrArchived
-        ? existingStuAccStatus
+      let existingLifeStatus = '';
+      if (existingStuAccStatus !== 'archived' && existingStuAccStatus !== 'suspended') {
+        const lifeRes = await supabaseRequest(
+          env,
+          `ktn_dlp_alerts?room_id=eq.STUDENT_LIFECYCLE&id=eq.${encodeURIComponent(`STU_LIFE_${email}`)}&limit=1`
+        ).catch(() => null);
+        const lifeRow = lifeRes?.ok && Array.isArray(lifeRes.data) && lifeRes.data[0] ? lifeRes.data[0] : null;
+        if (lifeRow) {
+          try {
+            const parsedLife = JSON.parse(String(lifeRow.blocked_content || '{}'));
+            existingLifeStatus = String(parsedLife?.status || '').toLowerCase();
+          } catch (_) {
+            const r = String(lifeRow.reason || '').toUpperCase();
+            if (r.includes('SUSPENDED')) existingLifeStatus = 'suspended';
+            else if (r.includes('ARCHIVED')) existingLifeStatus = 'archived';
+          }
+        }
+      }
+      const effectiveLifecycleStatus =
+        (existingStuAccStatus === 'archived' || existingStuAccStatus === 'suspended')
+          ? existingStuAccStatus
+          : ((existingLifeStatus === 'archived' || existingLifeStatus === 'suspended')
+            ? existingLifeStatus
+            : '');
+      const computedAccountStatus = effectiveLifecycleStatus
+        ? effectiveLifecycleStatus
         : (hasValidAccount ? 'active' : 'pending_activation');
       let computedSyncStatus = 'synced';
       let computedLastSyncError = null;
@@ -30001,7 +30204,7 @@ export default {
             const em = normalizeEmail(s?.email || '');
             const lifeStatus = em ? stuLifeMap.get(em)?.status : null;
             const st = String(lifeStatus || s?.account_status || s?.status || 'active').toLowerCase();
-            if (st === 'archived' || st === 'deleted' || st === 'dropped' || st === 'suspended' || st === 'locked') {
+            if (st === 'archived' || st === 'deleted' || st === 'dropped' || st === 'suspended' || st === 'locked' || st === 'paused') {
               if (em) inactiveStudentEmails.add(em);
               continue;
             }
@@ -30019,7 +30222,7 @@ export default {
           if (!cls || !em) continue;
           if (inactiveStudentEmails.has(em)) continue;
           const lifeStatus = stuLifeMap.get(em)?.status || '';
-          if (['archived', 'deleted', 'dropped', 'suspended', 'locked'].includes(String(lifeStatus).toLowerCase())) continue;
+          if (['archived', 'deleted', 'dropped', 'suspended', 'locked', 'paused'].includes(String(lifeStatus).toLowerCase())) continue;
           const pairKey = `${em}:${cls}`;
           if (countedStudentClassPairs.has(pairKey)) continue;
           countedStudentClassPairs.add(pairKey);
@@ -30264,6 +30467,14 @@ export default {
             active: true,
             updated_at: nowIso
           };
+          const prevTeacherEmail = wasActiveClass ? normalizeEmail(existingRow?.teacher_email || '') : '';
+          if (wasActiveClass && prevTeacherEmail && prevTeacherEmail !== (tEmail || '')) {
+            await backfillClassSessionsTeacherAttribution(env, classId, {
+              ...existingRow,
+              teacher_email: prevTeacherEmail,
+              teacher_code: existingRow?.teacher_code || null
+            }).catch(() => null);
+          }
           let sbRes = await supabaseRequest(env, 'ktn_classes', {
             method: 'POST',
             prefer: 'resolution=merge-duplicates,return=representation',
@@ -30344,7 +30555,6 @@ export default {
           }
 
           // Đồng bộ danh sách lớp phụ trách vào bảng ktn_teachers (gỡ cả assigned_classes lẫn aliases __class:<CODE> khỏi giáo viên cũ nếu đổi chủ nhiệm)
-          const prevTeacherEmail = wasActiveClass ? normalizeEmail(existingRow?.teacher_email || '') : '';
           let prevTeacherRow = null;
           let activeTeacherRow = resolvedTeacherRow;
           try {
@@ -30455,6 +30665,61 @@ export default {
               ? String(activeTeacherRow?.name || body.teacherName).trim()
               : 'Chưa phân công giáo viên';
           const canonicalRoomId = `class:${classId}`;
+
+          if (isNewlyCreated && clientRequestId) {
+            const earlyIdempPayload = {
+              ok: true,
+              created: true,
+              classCode: classId,
+              roomId: canonicalRoomId,
+              chatRoom: {
+                roomId: canonicalRoomId,
+                roomType: 'class',
+                classCode: classId,
+                title: `Nhóm Lớp ${classId}`,
+                subtitle: `${sbRes.data[0]?.name || row.name || `Lớp ${classId}`} • ${earlyTeacherName}`,
+                teacherEmail: tEmail || '',
+                teacherName: earlyTeacherName
+              },
+              classItem: {
+                ...sbRes.data[0],
+                roomId: canonicalRoomId,
+                teacher_name: earlyTeacherName,
+                studentCount: 0,
+                student_count: 0,
+                ...(savedScheduleResult?.ok
+                  ? {
+                      schedule: savedScheduleResult.officialScheduleText,
+                      officialScheduleText: savedScheduleResult.officialScheduleText,
+                      scheduleStatus: savedScheduleResult.scheduleConfig.status,
+                      scheduleConfig: savedScheduleResult.scheduleConfig,
+                      upcomingSessions: savedScheduleResult.upcomingSessions
+                    }
+                  : {})
+              },
+              notificationDispatch: null,
+              pushDispatch: null
+            };
+            await supabaseRequest(env, 'ktn_dlp_alerts', {
+              method: 'POST',
+              prefer: 'resolution=merge-duplicates,return=minimal',
+              body: {
+                id: `CLS_CREATE_REQ_${classId}`,
+                room_id: 'CLASS_CREATE_IDEMPOTENCY',
+                sender_email: session.email || 'system@khongtunhi.com',
+                sender_name: classId,
+                sender_role: session.role || 'admin',
+                reason: 'CLASS_CREATE_IDEMPOTENCY',
+                blocked_content: JSON.stringify({
+                  clientRequestId,
+                  classId,
+                  responsePayload: earlyIdempPayload,
+                  createdAt: nowIso
+                }),
+                created_at: nowIso
+              }
+            }).catch(() => null);
+          }
 
           // Phát sự kiện thông báo theo đúng nghiệp vụ (B1: class_created, B3: class_teacher_changed, B4: chống trùng DB)
           let notificationDispatch = null;
@@ -30595,16 +30860,41 @@ export default {
           const resolvedTeacherName = earlyTeacherName;
           let activeStuCountForClass = 0;
           if (!isNewlyCreated) {
-            const [stuCountRes, stuLifeMap] = await Promise.all([
-              supabaseRequest(env, `ktn_students?class_code=eq.${encodeURIComponent(classId)}&select=*`).catch(() => ({ ok: false, data: [] })),
+            const [stuCountRes, enrollCountRes, stuLifeMap] = await Promise.all([
+              fetchAllKtnStudents(env, 'email,code,class_code,enrolled_classes,aliases,account_status').catch(() => ({ ok: false, data: [] })),
+              !isSupabaseTableUnavailable(env, 'ktn_class_enrollments')
+                ? supabaseRequest(env, `ktn_class_enrollments?class_code=eq.${encodeURIComponent(classId)}&status=eq.active&select=student_email,class_code&limit=500`).catch(() => ({ ok: false, data: [] }))
+                : Promise.resolve({ ok: true, data: [] }),
               loadAllStudentLifecycleStates(env).catch(() => new Map())
             ]);
+            const countedKeys = new Set();
+            const inactiveEmails = new Set();
+            const excludedStatuses = new Set(['archived', 'deleted', 'dropped', 'suspended', 'locked', 'paused']);
             if (stuCountRes.ok && Array.isArray(stuCountRes.data)) {
               for (const s of stuCountRes.data) {
                 const em = normalizeEmail(s?.email || '');
                 const lifeStatus = em ? stuLifeMap.get(em)?.status : null;
                 const st = String(lifeStatus || s?.account_status || s?.status || 'active').toLowerCase();
-                if (st === 'archived' || st === 'deleted' || st === 'dropped' || st === 'suspended' || st === 'locked') continue;
+                if (excludedStatuses.has(st)) {
+                  if (em) inactiveEmails.add(em);
+                  continue;
+                }
+                const stuClasses = extractStudentEnrolledClasses(s);
+                if (String(s?.class_code || '').trim().toUpperCase() === classId || stuClasses.includes(classId)) {
+                  const key = em || String(s?.code || '').trim();
+                  if (key && countedKeys.has(key)) continue;
+                  if (key) countedKeys.add(key);
+                  activeStuCountForClass += 1;
+                }
+              }
+            }
+            if (enrollCountRes.ok && Array.isArray(enrollCountRes.data)) {
+              for (const er of enrollCountRes.data) {
+                const em = normalizeEmail(er?.student_email || '');
+                if (!em || inactiveEmails.has(em) || countedKeys.has(em)) continue;
+                const lifeStatus = String(stuLifeMap.get(em)?.status || '').toLowerCase();
+                if (excludedStatuses.has(lifeStatus)) continue;
+                countedKeys.add(em);
                 activeStuCountForClass += 1;
               }
             }
@@ -31154,9 +31444,13 @@ export default {
 
       return runWithHomeworkConcurrencyLock(`CLASS_MUTATE_${sourceClassCode}`, async () =>
         runWithHomeworkConcurrencyLock(`CLASS_MUTATE_${newClassCode}`, async () => {
-          const [srcLookup, dupLookup, schedMap, closeReqs, stuRes, enrollTblRes, lifeMap] = await Promise.all([
+          const [srcLookup, dupLookup, advanceMarkerLookup, schedMap, closeReqs, stuRes, enrollTblRes, lifeMap] = await Promise.all([
             supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(sourceClassCode)}&select=*&limit=1`),
-            supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(newClassCode)}&select=id,active&limit=1`),
+            supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(newClassCode)}&select=*&limit=1`),
+            supabaseRequest(
+              env,
+              `ktn_dlp_alerts?room_id=eq.CLASS_ADVANCE_STATE&id=eq.${encodeURIComponent(`CLASS_ADVANCE_${newClassCode}`)}&limit=1`
+            ).catch(() => ({ ok: false, data: [] })),
             loadAllClassScheduleConfigs(env, [sourceClassCode]).catch(() => new Map()),
             loadAllClassCloseRequests(env).catch(() => []),
             fetchAllKtnStudents(env, 'code,email,name,class_code,enrolled_classes,aliases,has_live_class,account_status').catch(() => ({ ok: false, data: [] })),
@@ -31177,7 +31471,20 @@ export default {
               message: `Lớp nguồn ${sourceClassCode} đã đóng từ trước, không thể tạo lớp lên lộ trùng lặp.`
             }, 409);
           }
-          if (dupLookup.ok && Array.isArray(dupLookup.data) && dupLookup.data[0]) {
+          const existingTargetClass = dupLookup.ok && Array.isArray(dupLookup.data) && dupLookup.data[0] ? dupLookup.data[0] : null;
+          let advanceMarker = null;
+          if (advanceMarkerLookup.ok && Array.isArray(advanceMarkerLookup.data) && advanceMarkerLookup.data[0]?.blocked_content) {
+            try {
+              advanceMarker = JSON.parse(advanceMarkerLookup.data[0].blocked_content);
+            } catch {}
+          }
+          const isResuming = Boolean(
+            existingTargetClass &&
+            existingTargetClass.active !== false &&
+            String(advanceMarker?.sourceClassCode || '').trim().toUpperCase() === sourceClassCode &&
+            advanceMarker?.status !== 'completed'
+          );
+          if (existingTargetClass && !isResuming) {
             return jsonResponse({
               ok: false,
               error: 'CLASS_CODE_ALREADY_EXISTS',
@@ -31209,59 +31516,86 @@ export default {
           });
 
           const nowIso = new Date().toISOString();
-          const parsedTotal = Number(body.totalLessons ?? body.total_lessons ?? srcRow.total_lessons ?? 25);
-          const safeTotalLessons = Number.isFinite(parsedTotal) && parsedTotal >= 1 ? Math.min(200, Math.floor(parsedTotal)) : 25;
+          let targetClassItem = existingTargetClass || { id: newClassCode, name: newClassName, active: true };
+          let scheduleSyncWarning = null;
 
-          const createRes = await supabaseRequest(env, 'ktn_classes', {
-            method: 'POST',
-            prefer: 'return=representation',
-            body: {
-              id: newClassCode,
-              name: newClassName,
-              teacher_email: srcRow.teacher_email || null,
-              teacher_code: srcRow.teacher_code || null,
-              schedule: srcRow.schedule || 'Chưa có lịch học chính thức',
-              total_lessons: safeTotalLessons,
-              current_lesson: 1,
-              lesson_assignments: {},
-              active: true,
-              created_at: nowIso,
-              updated_at: nowIso
+          if (!isResuming) {
+            const parsedTotal = Number(body.totalLessons ?? body.total_lessons ?? srcRow.total_lessons ?? 25);
+            const safeTotalLessons = Number.isFinite(parsedTotal) && parsedTotal >= 1 ? Math.min(200, Math.floor(parsedTotal)) : 25;
+
+            const createRes = await supabaseRequest(env, 'ktn_classes', {
+              method: 'POST',
+              prefer: 'return=representation',
+              body: {
+                id: newClassCode,
+                name: newClassName,
+                teacher_email: srcRow.teacher_email || null,
+                teacher_code: srcRow.teacher_code || null,
+                schedule: srcRow.schedule || 'Chưa có lịch học chính thức',
+                total_lessons: safeTotalLessons,
+                current_lesson: 1,
+                lesson_assignments: {},
+                active: true,
+                created_at: nowIso,
+                updated_at: nowIso
+              }
+            });
+            if (!createRes.ok) {
+              return jsonResponse({ ok: false, error: 'CREATE_NEW_CLASS_FAILED', message: 'Không thể tạo lớp lộ mới.' }, 502);
             }
-          });
-          if (!createRes.ok) {
-            return jsonResponse({ ok: false, error: 'CREATE_NEW_CLASS_FAILED', message: 'Không thể tạo lớp lộ mới.' }, 502);
+            targetClassItem = createRes.data?.[0] || targetClassItem;
+
+            await upsertStructuredAlertRecord(env, {
+              id: `CLASS_ADVANCE_${newClassCode}`,
+              roomId: 'CLASS_ADVANCE_STATE',
+              senderEmail: session.email,
+              senderName: newClassCode,
+              senderRole: session.role || 'admin',
+              payload: {
+                sourceClassCode,
+                newClassCode,
+                newClassName,
+                startDate,
+                status: 'in_progress',
+                updatedAt: nowIso
+              },
+              reason: 'CLASS_ADVANCE_IN_PROGRESS'
+            }).catch(() => null);
+
+            const srcDays = Array.isArray(srcSched?.daysOfWeek) ? srcSched.daysOfWeek : [];
+            const hasConfirmedWeekly = Boolean(srcSched && (srcDays.length > 0 || srcSched.startTime));
+            const schedSaveRes = await saveClassScheduleConfig(env, session, newClassCode, {
+              classCode: newClassCode,
+              daysOfWeek: srcDays,
+              scheduleSlots: srcSched?.scheduleSlots || [],
+              startTime: srcSched?.startTime || '19:30',
+              endTime: srcSched?.endTime || '20:30',
+              timezone: srcSched?.timezone || 'Asia/Ho_Chi_Minh',
+              effectiveFrom: startDate,
+              effectiveUntil: null,
+              mode: 'weekly',
+              scheduleMode: 'weekly',
+              customSessions: [],
+              exceptions: [],
+              meetingUrl: srcSched?.meetingUrl || '',
+              sessionMeetingUrls: {},
+              webStartDate: startDate,
+              webStartSessionNum: 1,
+              webStartUpdatedBy: session.email,
+              webStartUpdatedByName: session.name || session.email,
+              webStartUpdatedAt: nowIso,
+              teacherWeeklyLocked: false,
+              status: hasConfirmedWeekly ? 'confirmed' : 'unconfirmed'
+            }).catch((err) => ({ ok: false, message: err?.message || 'SCHEDULE_SAVE_EXCEPTION' }));
+            if (!schedSaveRes || schedSaveRes.ok === false) {
+              scheduleSyncWarning = schedSaveRes?.message || 'Chưa lưu được cấu hình lịch học cho lớp lộ mới.';
+            }
           }
 
-          const srcDays = Array.isArray(srcSched?.daysOfWeek) ? srcSched.daysOfWeek : [];
-          const hasConfirmedWeekly = Boolean(srcSched && (srcDays.length > 0 || srcSched.startTime));
-          await saveClassScheduleConfig(env, session, newClassCode, {
-            classCode: newClassCode,
-            daysOfWeek: srcDays,
-            scheduleSlots: srcSched?.scheduleSlots || [],
-            startTime: srcSched?.startTime || '19:30',
-            endTime: srcSched?.endTime || '20:30',
-            timezone: srcSched?.timezone || 'Asia/Ho_Chi_Minh',
-            effectiveFrom: startDate,
-            effectiveUntil: null,
-            mode: 'weekly',
-            scheduleMode: 'weekly',
-            customSessions: [],
-            exceptions: [],
-            meetingUrl: srcSched?.meetingUrl || '',
-            sessionMeetingUrls: {},
-            webStartDate: startDate,
-            webStartSessionNum: 1,
-            webStartUpdatedBy: session.email,
-            webStartUpdatedByName: session.name || session.email,
-            webStartUpdatedAt: nowIso,
-            teacherWeeklyLocked: false,
-            status: hasConfirmedWeekly ? 'confirmed' : 'unconfirmed'
-          }).catch(() => null);
-
           // Enroll transferred students into newClassCode FIRST (eliminating orphan window if a network error interrupts transfer),
-          // then close sourceClassCode safely via archiveOrCloseClassCore (which only detaches sourceClassCode and preserves newClassCode).
+          // then close sourceClassCode safely via archiveOrCloseClassCore ONLY when 100% of student transfers succeed.
           let transferredStudentCount = 0;
+          const failedStudentEmails = [];
           for (const stu of studentsToTransfer) {
             const stuCode = String(stu?.code || '').trim();
             const stuEmail = normalizeEmail(stu?.email || '');
@@ -31288,7 +31622,7 @@ export default {
               ),
               `__CLASS:${newClassCode}`
             ];
-            const patchRes = await supabaseRequest(env, `ktn_students?${stuFilter}`, {
+            let effectivePatchRes = await supabaseRequest(env, `ktn_students?${stuFilter}`, {
               method: 'PATCH',
               prefer: 'return=minimal',
               body: {
@@ -31299,8 +31633,8 @@ export default {
                 updated_at: nowIso
               }
             }).catch(() => ({ ok: false }));
-            if ((!patchRes || !patchRes.ok) && patchRes?.status === 400) {
-              await supabaseRequest(env, `ktn_students?${stuFilter}`, {
+            if ((!effectivePatchRes || !effectivePatchRes.ok) && effectivePatchRes?.status === 400) {
+              effectivePatchRes = await supabaseRequest(env, `ktn_students?${stuFilter}`, {
                 method: 'PATCH',
                 prefer: 'return=minimal',
                 body: {
@@ -31309,7 +31643,11 @@ export default {
                   has_live_class: true,
                   updated_at: nowIso
                 }
-              }).catch(() => null);
+              }).catch(() => ({ ok: false }));
+            }
+            if (!effectivePatchRes || !effectivePatchRes.ok) {
+              failedStudentEmails.push(stuEmail || stuCode);
+              continue;
             }
             if (stuCode && stuEmail) {
               await syncStudentClassEnrollments(env, {
@@ -31325,6 +31663,46 @@ export default {
             transferredStudentCount += 1;
           }
 
+          if (failedStudentEmails.length > 0) {
+            await upsertStructuredAlertRecord(env, {
+              id: `CLASS_ADVANCE_${newClassCode}`,
+              roomId: 'CLASS_ADVANCE_STATE',
+              senderEmail: session.email,
+              senderName: newClassCode,
+              senderRole: session.role || 'admin',
+              payload: {
+                sourceClassCode,
+                newClassCode,
+                newClassName,
+                startDate,
+                status: 'in_progress',
+                transferredStudentCount,
+                failedStudentEmails,
+                updatedAt: nowIso
+              },
+              reason: 'CLASS_ADVANCE_PARTIAL_FAILED'
+            }).catch(() => null);
+
+            invalidateActiveClassesCache();
+            invalidateTeacherAndRosterCaches(srcRow.teacher_email || '');
+
+            return jsonResponse({
+              ok: false,
+              partial: true,
+              error: 'PARTIAL_STUDENT_TRANSFER_FAILED',
+              sourceClassCode,
+              newClassCode,
+              newClassName,
+              startDate,
+              transferredStudentCount,
+              failedStudentEmails,
+              resumed: isResuming,
+              payrollPreserved: true,
+              ...(scheduleSyncWarning ? { scheduleSyncWarning } : {}),
+              message: `Đã chuyển ${transferredStudentCount} học viên sang ${newClassCode}, nhưng ${failedStudentEmails.length} học viên lỗi. Lớp cũ ${sourceClassCode} được giữ mở để tránh mất liên kết — vui lòng thử lại để hoàn tất.`
+            }, 207);
+          }
+
           // Close source class safely via core archival (preserves 100% teacher payroll & logs while detaching sourceClassCode)
           await archiveOrCloseClassCore(env, {
             session,
@@ -31335,6 +31713,24 @@ export default {
             notifyTeacher: false,
             ctx
           });
+
+          await upsertStructuredAlertRecord(env, {
+            id: `CLASS_ADVANCE_${newClassCode}`,
+            roomId: 'CLASS_ADVANCE_STATE',
+            senderEmail: session.email,
+            senderName: newClassCode,
+            senderRole: session.role || 'admin',
+            payload: {
+              sourceClassCode,
+              newClassCode,
+              newClassName,
+              startDate,
+              status: 'completed',
+              transferredStudentCount,
+              updatedAt: nowIso
+            },
+            reason: 'CLASS_ADVANCE_COMPLETED'
+          }).catch(() => null);
 
           if (srcRow.teacher_email) {
             await emitTargetedLifecycleNotification(env, {
@@ -31364,7 +31760,7 @@ export default {
             targetType: 'class',
             targetId: newClassCode,
             reason: `Lên lộ mới ${sourceClassCode} -> ${newClassCode} (Buổi 1 từ ${startDate}, chuyển ${transferredStudentCount} HS)`,
-            metadata: { sourceClassCode, newClassCode, newClassName, startDate, transferredStudentCount }
+            metadata: { sourceClassCode, newClassCode, newClassName, startDate, transferredStudentCount, resumed: isResuming }
           }).catch(() => null);
 
           invalidateActiveClassesCache();
@@ -31377,8 +31773,10 @@ export default {
             newClassName,
             startDate,
             transferredStudentCount,
+            ...(isResuming ? { resumed: true } : {}),
+            ...(scheduleSyncWarning ? { scheduleSyncWarning } : {}),
             payrollPreserved: true,
-            classItem: createRes.data?.[0] || { id: newClassCode, name: newClassName, active: true },
+            classItem: targetClassItem,
             message: `Đã lên lộ mới ${newClassCode} (${transferredStudentCount} học viên, Buổi 1 từ ${formatVnDateShort(startDate)}) và đóng lớp cũ ${sourceClassCode} an toàn.`
           });
         })
@@ -31535,22 +31933,31 @@ export default {
             ).catch(() => ({ ok: false, data: [] }));
             const rowsToRestore = (stuLookup?.ok && Array.isArray(stuLookup.data) ? stuLookup.data : []).filter((s) => {
               const st = String(s?.account_status || 'active').toLowerCase();
-              if (st === 'archived' || st === 'deleted' || st === 'suspended' || st === 'locked') return false;
+              if (['archived', 'deleted', 'suspended', 'locked', 'dropped', 'paused'].includes(st)) return false;
               const curPrimary = String(s?.class_code || '').trim().toUpperCase();
               const curEnrolled = extractStudentEnrolledClasses(s);
-              return !curPrimary && curEnrolled.length === 0;
+              return curPrimary !== classCode && !curEnrolled.includes(classCode);
             });
             for (const s of rowsToRestore) {
               const stuEmail = normalizeEmail(s.email || '');
               const stuCode = String(s.code || '').trim();
+              const curPrimary = String(s?.class_code || '').trim().toUpperCase();
+              const curEnrolled = extractStudentEnrolledClasses(s);
+              const nextPrimary = curPrimary || classCode;
+              const nextEnrolled = Array.from(new Set([...curEnrolled, nextPrimary, classCode].filter(Boolean)));
               const rawAliases = Array.isArray(s.aliases) ? s.aliases : [];
-              const nextAliases = Array.from(new Set([...rawAliases, `__class:${classCode}`]));
+              const nextAliases = Array.from(
+                new Set([
+                  ...rawAliases.filter((a) => typeof a === 'string' && a.trim().toUpperCase() !== `__CLASS:${classCode}`),
+                  `__class:${classCode}`
+                ])
+              );
               let pRes = await supabaseRequest(env, `ktn_students?email=eq.${encodeURIComponent(stuEmail)}`, {
                 method: 'PATCH',
                 prefer: 'return=minimal',
                 body: {
-                  class_code: classCode,
-                  enrolled_classes: [classCode],
+                  class_code: nextPrimary,
+                  enrolled_classes: nextEnrolled,
                   aliases: nextAliases,
                   has_live_class: true,
                   updated_at: nowIso
@@ -31561,7 +31968,7 @@ export default {
                   method: 'PATCH',
                   prefer: 'return=minimal',
                   body: {
-                    class_code: classCode,
+                    class_code: nextPrimary,
                     aliases: nextAliases,
                     has_live_class: true,
                     updated_at: nowIso
@@ -31573,8 +31980,8 @@ export default {
                 await syncStudentClassEnrollments(env, {
                   studentCode: stuCode,
                   studentEmail: stuEmail,
-                  primaryClassCode: classCode,
-                  enrolledClasses: [classCode],
+                  primaryClassCode: nextPrimary,
+                  enrolledClasses: nextEnrolled,
                   accountStatus: s.account_status || 'active',
                   actorEmail: session.email,
                   nowIso
@@ -32263,7 +32670,7 @@ export default {
           };
         } else if (!existingCls && session.role === 'admin') {
           // Admin có thể vừa tạo lớp mới vừa cài lịch
-          await supabaseRequest(env, 'ktn_classes', {
+          const inlineCreateRes = await supabaseRequest(env, 'ktn_classes', {
             method: 'POST',
             prefer: 'resolution=merge-duplicates',
             body: {
@@ -32278,6 +32685,14 @@ export default {
               updated_at: new Date().toISOString()
             }
           });
+          if (!inlineCreateRes || !inlineCreateRes.ok) {
+            return jsonResponse({
+              ok: false,
+              retryable: true,
+              error: 'SUPABASE_CLASS_UPSERT_FAILED',
+              message: 'Không thể tạo lớp mới khi lưu lịch học. Vui lòng thử lại.'
+            }, 502);
+          }
         }
 
         const isZaloHostInput = (rawUrl) => {
@@ -32678,9 +33093,10 @@ export default {
         ''
       ).trim();
 
+      const maxPageLimit = session.role === 'admin' ? 500 : 100;
       const requestedLimit = Number(url.searchParams.get('limit') || url.searchParams.get('pageSize') || 25);
       const pageLimit = Number.isFinite(requestedLimit) && requestedLimit > 0
-        ? Math.min(100, Math.max(1, Math.floor(requestedLimit)))
+        ? Math.min(maxPageLimit, Math.max(1, Math.floor(requestedLimit)))
         : 25;
       const rawOffset = url.searchParams.get('offset');
       const rawPage = Number(url.searchParams.get('page') || 1);
@@ -33437,6 +33853,27 @@ export default {
         );
 
         const tCode = String(existingTeaRow?.code || body.code || ('GV-KTN-' + Date.now().toString().slice(-4))).trim().toUpperCase();
+        if (tCode) {
+          const codeOwnerRes = await supabaseRequest(
+            env,
+            `ktn_teachers?code=ilike.${encodeURIComponent(tCode)}&select=code,email,aliases&limit=5`
+          ).catch(() => ({ ok: false, data: [] }));
+          const codeConflict = (codeOwnerRes?.ok && Array.isArray(codeOwnerRes.data) ? codeOwnerRes.data : []).find((r) => {
+            if (!r) return false;
+            const rEmail = normalizeEmail(r.email || '');
+            if (!rEmail || rEmail === tEmail) return false;
+            const rAliases = Array.isArray(r.aliases) ? r.aliases : [];
+            const isDeleted = rAliases.includes('__status:deleted') || rAliases.some(a => typeof a === 'string' && a.startsWith('__deleted_at:'));
+            return !isDeleted;
+          });
+          if (codeConflict) {
+            return jsonResponse({
+              ok: false,
+              error: 'TEACHER_CODE_EXISTS',
+              message: `Mã giáo viên ${tCode} đã được sử dụng bởi tài khoản ${normalizeEmail(codeConflict.email || '')}.`
+            }, 409);
+          }
+        }
         const tName = String(body.name || existingTeaRow?.name || tEmail.split('@')[0]).trim();
         const rawAssignedClassesInput = Array.isArray(body.assignedClasses)
           ? body.assignedClasses
@@ -33660,6 +34097,54 @@ export default {
             reason: !isActive ? 'TEACHER_DEACTIVATED_REVOKED' : 'TEACHER_PASSWORD_UPDATED_REVOKED',
             actorEmail: session.email
           }).catch(() => null);
+        }
+
+        if (!isActive && tEmail) {
+          const vnTodayYmd = getVnDateTimeParts(Date.now()).dateStr;
+          const openSubRes = await supabaseRequest(
+            env,
+            `ktn_dlp_alerts?room_id=eq.CLASS_TEACHING_ASSIGNMENT&sender_email=eq.${encodeURIComponent(tEmail)}&select=id,sender_email,sender_name,sender_role,blocked_content,reason,created_at&limit=200`
+          ).catch(() => ({ ok: false, data: [] }));
+          const subRows = openSubRes?.ok && Array.isArray(openSubRes.data) ? openSubRes.data : [];
+          for (const sRow of subRows) {
+            let parsed = null;
+            try {
+              parsed = typeof sRow?.blocked_content === 'string' ? JSON.parse(sRow.blocked_content) : sRow?.blocked_content;
+            } catch {
+              parsed = null;
+            }
+            if (!parsed || typeof parsed !== 'object') continue;
+            if (parsed.type !== 'substitute' || parsed.status !== 'assigned') continue;
+            if (normalizeEmail(parsed.assignedTeacherEmail || '') !== tEmail) continue;
+            const sessYmd = String(parsed.sessionDate || '').trim().slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(sessYmd) || sessYmd < vnTodayYmd) continue;
+            const reopenedAt = new Date().toISOString();
+            const reopened = {
+              ...parsed,
+              status: 'open',
+              assignedTeacherEmail: '',
+              assignedTeacherCode: '',
+              assignedTeacherName: '',
+              updatedBy: normalizeEmail(session.email),
+              updatedAt: reopenedAt
+            };
+            await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+              method: 'POST',
+              prefer: 'resolution=merge-duplicates,return=minimal',
+              body: {
+                id: sRow.id,
+                room_id: 'CLASS_TEACHING_ASSIGNMENT',
+                sender_email: reopened.originalTeacherEmail || reopened.createdBy || 'quanly@khongtunhi.com',
+                sender_name: sRow.sender_name || reopened.classCode || 'SUB',
+                sender_role: sRow.sender_role || 'admin',
+                blocked_content: JSON.stringify(reopened),
+                reason: sRow.reason || 'SUBSTITUTE_TEACHING_ASSIGNMENT',
+                resolved: false,
+                created_at: sRow.created_at || reopened.createdAt || reopenedAt
+              }
+            }).catch(() => null);
+          }
+          __ktnTeachingAssignmentsCache.clear();
         }
 
         // Thu hồi các lớp cũ từng gắn với tEmail hoặc tCode nhưng không còn nằm trong assignedClasses (hoặc khi giáo viên bị khóa active=false)
@@ -34597,6 +35082,8 @@ export default {
           const existingConvRow = Array.isArray(existingConvRes?.data) && existingConvRes.data[0] ? existingConvRes.data[0] : null;
           let convId = existingConvRow?.id || null;
           const nowIso = new Date().toISOString();
+          const slaDueAtIso = new Date(Date.now() + 15 * 60_000).toISOString();
+          const shouldAutoAssign = !existingConvRow || (existingConvRow.status === 'closed' && !existingConvRow.owner_email);
           const leadMetaPayload = {
             source: leadSource,
             course_label: courseLabel,
@@ -34616,6 +35103,7 @@ export default {
                 source_tag: enrichedSourceTag,
                 queued_at: nowIso,
                 last_customer_at: nowIso,
+                sla_due_at: slaDueAtIso,
                 lead_meta: leadMetaPayload
               }
             });
@@ -34636,14 +35124,20 @@ export default {
                     status: existingConvRow.owner_email ? 'open' : 'waiting',
                     outcome: null,
                     resolved_at: null,
-                    queued_at: nowIso
+                    queued_at: nowIso,
+                    sla_due_at: slaDueAtIso
                   }
-                : {})
+                : !existingConvRow.sla_due_at
+                  ? { sla_due_at: slaDueAtIso }
+                  : {})
             };
             await supabaseRequest(env, `ktn_consultations?id=eq.${encodeURIComponent(convId)}`, {
               method: 'PATCH',
               body: reopenPatch
-            }).catch(() => null);
+            }).catch((err) => {
+              console.error('[ktn-leads-crm-sync]', err?.message || err);
+              return null;
+            });
           }
           if (convId) {
             const leadMsgBody = leadSource === 'k12-giasu'
@@ -34658,7 +35152,19 @@ export default {
                 delivery: 'sent',
                 created_at: nowIso
               }
-            }).catch(() => null);
+            }).catch((err) => {
+              console.error('[ktn-leads-crm-sync]', err?.message || err);
+              return null;
+            });
+            if (shouldAutoAssign) {
+              await supabaseRequest(env, 'rpc/ktn_consultation_auto_assign', {
+                method: 'POST',
+                body: { p_id: convId }
+              }).catch((err) => {
+                console.error('[ktn-leads-crm-sync]', err?.message || err);
+                return null;
+              });
+            }
             crmSynced = true;
 
             const pushLeadWork = (async () => {
@@ -34702,7 +35208,9 @@ export default {
                     }
                   );
                 }
-              } catch {}
+              } catch (err) {
+                console.error('[ktn-leads-crm-sync]', err?.message || err);
+              }
             })();
             if (ctx && typeof ctx.waitUntil === 'function') {
               ctx.waitUntil(pushLeadWork);
@@ -34710,7 +35218,9 @@ export default {
               await pushLeadWork;
             }
           }
-        } catch {}
+        } catch (err) {
+          console.error('[ktn-leads-crm-sync]', err?.message || err);
+        }
       }
 
       if ((!contactRes || !contactRes.ok) && !crmSynced) {
@@ -34864,6 +35374,11 @@ export default {
         }
 
         const generatedOrderId = generateHighEntropyOrderId();
+        const requestedDurationModeRaw = String(body.durationMode || body.duration_mode || '').trim().toLowerCase();
+        const resolvedStudentDurationMode =
+          isRenewalOrder && requestedDurationModeRaw !== 'set_from_now'
+            ? 'extend_from_current'
+            : (requestedDurationModeRaw === 'extend_from_current' ? 'extend_from_current' : undefined);
         const orderMeta = {
           parent_name: parentName,
           contact_status: 'not_called',
@@ -34875,6 +35390,7 @@ export default {
           update_profile_phone: updateProfilePhone,
           ...(isRenewalOrder ? { is_renewal: true } : {}),
           ...(requestedDurationPreset ? { duration_preset: requestedDurationPreset } : {}),
+          ...(resolvedStudentDurationMode ? { duration_mode: resolvedStudentDurationMode } : {}),
           v2_managed: true
         };
 
@@ -35303,7 +35819,17 @@ export default {
         const parsedDurPreset = normalizeCourseDurationPreset(body.durationPreset ?? body.preset, null);
         if (parsedDurPreset && existingOrd.approval_status !== 'approved') {
           nextMeta.duration_preset = parsedDurPreset;
-          nextMeta.duration_mode = body.durationMode === 'extend_from_current' ? 'extend_from_current' : 'set_from_now';
+          const explicitMode = String(body.durationMode ?? body.duration_mode ?? '').trim().toLowerCase();
+          const fallbackMode =
+            prevMeta.duration_mode ||
+            prevMeta.durationMode ||
+            (existingOrd.is_renewal || existingOrd.isRenewal || prevMeta.is_renewal || prevMeta.isRenewal
+              ? 'extend_from_current'
+              : 'set_from_now');
+          nextMeta.duration_mode =
+            explicitMode === 'extend_from_current' || explicitMode === 'set_from_now'
+              ? explicitMode
+              : fallbackMode;
         }
       }
 
@@ -35311,6 +35837,22 @@ export default {
         patchPayload.approval_status = 'cancelled';
       } else if (body.restoreOrder === true && existingOrd.approval_status === 'cancelled') {
         patchPayload.approval_status = 'pending';
+      }
+
+      const wasApprovedOrProvisioned = Boolean(
+        existingOrd.approval_status === 'approved' ||
+        prevMeta.provisioning_status === 'synced' ||
+        prevMeta.provisioningStatus === 'synced' ||
+        existingOrd.provisioning_status === 'synced'
+      );
+      const isTransitioningToRevoke = Boolean(
+        wasApprovedOrProvisioned &&
+        (patchPayload.payment_status === 'refunded' || patchPayload.approval_status === 'cancelled')
+      );
+      if (isTransitioningToRevoke) {
+        nextMeta.provisioning_status = 'revoked';
+        nextMeta.revoked_at = nowIso;
+        nextMeta.revoked_by = session.email;
       }
 
       const nextCustomerNote = body.customerNote !== undefined ? String(body.customerNote).trim() : prevCustomerNote;
@@ -35338,9 +35880,53 @@ export default {
         }, 502);
       }
 
+      let revokedCourseIds = [];
+      if (isTransitioningToRevoke) {
+        const revokeEmail = normalizeEmail(patchPayload.student_email ?? existingOrd.student_email ?? '');
+        const targetCourseIds = resolveOrderCourseIds({ ...existingOrd, ...patchPayload });
+        if (revokeEmail && targetCourseIds.length > 0) {
+          try {
+            const otherOrdersRes = await supabaseRequest(
+              env,
+              `ktn_orders?student_email=eq.${encodeURIComponent(revokeEmail)}&payment_status=eq.paid&approval_status=neq.cancelled&select=order_id,course_id,payment_status,approval_status`
+            );
+            const otherActiveCourseIds = new Set();
+            if (otherOrdersRes?.ok && Array.isArray(otherOrdersRes.data)) {
+              for (const otherOrd of otherOrdersRes.data) {
+                if (!otherOrd || otherOrd.order_id === orderId) continue;
+                for (const cid of resolveOrderCourseIds(otherOrd)) {
+                  otherActiveCourseIds.add(cid);
+                }
+              }
+            }
+            const coursesToRemove = targetCourseIds.filter(cid => !otherActiveCourseIds.has(cid));
+            if (coursesToRemove.length > 0) {
+              revokedCourseIds = coursesToRemove;
+              if (typeof revokeStudentCoursesOnIzTeach === 'function') {
+                await revokeStudentCoursesOnIzTeach(env, {
+                  email: revokeEmail,
+                  cognitoUserId: existingOrd.assigned_user_id || undefined,
+                  removeCourseIds: coursesToRemove
+                }).catch(() => null);
+              }
+              if (typeof mergeAndUpsertStudentCourses === 'function') {
+                await mergeAndUpsertStudentCourses(env, {
+                  email: revokeEmail,
+                  removeCourseIds: coursesToRemove,
+                  actorEmail: session.email
+                }).catch(() => null);
+              }
+            }
+          } catch {
+            // Best-effort revocation; order refund/cancel patch already succeeded.
+          }
+        }
+      }
+
       return jsonResponse({
         ok: true,
         order: enrichOrderForResponse(patchRes.data[0]),
+        ...(revokedCourseIds.length > 0 ? { revokedCourseIds } : {}),
         message: 'Đã cập nhật thông tin đơn hàng thành công.'
       });
     }
@@ -36948,10 +37534,19 @@ export default {
       const homeworkId = String(body.homeworkId || '').trim();
 
       if (retryType === 'order_approve' || orderId) {
+        if (!orderId) {
+          return jsonResponse({
+            ok: false,
+            error: 'MISSING_ORDER_ID',
+            message: 'Thiếu mã đơn hàng orderId để kích hoạt lại.'
+          }, 400);
+        }
         const res = await approveAndProvisionOrder(env, {
           orderId,
           approvedBy: session.email,
-          operationId: body.operationId
+          operationId: body.operationId,
+          ...(body.durationPreset ? { durationPreset: body.durationPreset } : {}),
+          ...(body.durationMode ? { durationMode: body.durationMode } : {})
         });
         const { httpStatus, ...payload } = res;
         return jsonResponse(payload, httpStatus || (res.ok ? 200 : 502));
@@ -38381,8 +38976,12 @@ export default {
             baseFilterQs = `course_id=in.(${assignedCourses.map(c => encodeURIComponent(c)).join(',')})&`;
           }
         }
+      } else if (reqClass && reqCourseId) {
+        baseFilterQs = `class_code=eq.${encodeURIComponent(reqClass)}&course_id=eq.${encodeURIComponent(reqCourseId)}&`;
       } else if (reqClass) {
         baseFilterQs = `class_code=eq.${encodeURIComponent(reqClass)}&`;
+      } else if (reqCourseId) {
+        baseFilterQs = `course_id=eq.${encodeURIComponent(reqCourseId)}&`;
       }
 
       const fetchHomeworksQuery = async () => {
@@ -43370,6 +43969,12 @@ export default {
         reconciliationStatusFilter: reconciliationStatusParam,
         defaultWebStartDate: String(env.KTN_WEB_ATTENDANCE_START_DATE || '2026-12-10').trim()
       });
+      if (typeof mod.attachSignedProofUrls === 'function') {
+        const mediaSec = (() => { try { return getMediaSecret(env); } catch { return ''; } })();
+        if (mediaSec) {
+          await mod.attachSignedProofUrls(payload, mediaSec).catch(() => null);
+        }
+      }
 
       const rawAudits = auditRes?.ok && Array.isArray(auditRes.data) ? auditRes.data : [];
       const parsedAudits = [];
@@ -43562,6 +44167,44 @@ export default {
       });
     };
 
+    const timeToMinutesHHMM = (hhmm) => {
+      const m = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return NaN;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      if (!Number.isInteger(hh) || !Number.isInteger(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return NaN;
+      return hh * 60 + mm;
+    };
+
+    const addMinutesToTimeHHMM = (hhmm, deltaMinutes = 60) => {
+      const base = timeToMinutesHHMM(hhmm);
+      if (!Number.isFinite(base)) return '';
+      const tot = ((base + deltaMinutes) % 1440 + 1440) % 1440;
+      return `${String(Math.floor(tot / 60)).padStart(2, '0')}:${String(tot % 60).padStart(2, '0')}`;
+    };
+
+    const findTeacherAssignmentConflict = async (teacherEmail, sessionDate, startTime, endTime, excludeId = '') => {
+      const targetEmail = normalizeEmail(teacherEmail || '');
+      const targetDate = String(sessionDate || '').trim().slice(0, 10);
+      const startA = timeToMinutesHHMM(startTime);
+      const endA = timeToMinutesHHMM(endTime);
+      if (!targetEmail || !targetDate || !Number.isFinite(startA) || !Number.isFinite(endA) || endA <= startA) {
+        return null;
+      }
+      const allItems = await loadTeachingAssignmentsList().catch(() => []);
+      for (const it of allItems) {
+        if (!it || (excludeId && it.id === excludeId)) continue;
+        if (it.status !== 'assigned' && it.status !== 'approved') continue;
+        if (normalizeEmail(it.assignedTeacherEmail || '') !== targetEmail) continue;
+        if (String(it.sessionDate || '').trim().slice(0, 10) !== targetDate) continue;
+        const startB = timeToMinutesHHMM(it.startTime);
+        const endB = timeToMinutesHHMM(it.endTime);
+        if (!Number.isFinite(startB) || !Number.isFinite(endB)) continue;
+        if (startA < endB && startB < endA) return it;
+      }
+      return null;
+    };
+
     if (path === '/api/ktn/teacher/substitute-request' && request.method === 'POST') {
       const session = await extractSessionFromRequest(request, env);
       if (!session || (session.role !== 'teacher' && session.role !== 'admin')) {
@@ -43696,17 +44339,44 @@ export default {
       if (!existing) {
         return jsonResponse({ ok: false, message: 'Không tìm thấy yêu cầu dạy thay.' }, 404);
       }
+      if (existing.status === 'completed' || existing.status === 'cancelled') {
+        return jsonResponse({
+          ok: false,
+          error: 'INVALID_ASSIGNMENT_STATUS',
+          message: existing.status === 'completed'
+            ? 'Yêu cầu dạy thay đã hoàn thành, không thể phân công lại.'
+            : 'Yêu cầu dạy thay đã bị hủy, không thể phân công.'
+        }, 409);
+      }
       const subTeaRow = teaRes?.ok && Array.isArray(teaRes.data) ? teaRes.data[0] : null;
       if (!subTeaRow) {
         return jsonResponse({ ok: false, message: `Không tìm thấy giáo viên ${subEmail}.` }, 404);
       }
+      const subTeaStatus = String(subTeaRow.status || '').trim().toLowerCase();
+      if (subTeaRow.active === false || ['inactive', 'locked', 'suspended', 'disabled'].includes(subTeaStatus)) {
+        return jsonResponse({
+          ok: false,
+          error: 'TEACHER_INACTIVE',
+          message: `Giáo viên ${subTeaRow.name || subEmail} đang tạm khóa, không thể phân công dạy thay.`
+        }, 400);
+      }
       if (subEmail === existing.originalTeacherEmail) {
         return jsonResponse({ ok: false, message: 'Giáo viên dạy thay phải khác giáo viên đang báo bận.' }, 400);
+      }
+      const assignStart = normalizeTimeHHMM(existing.startTime || '', '');
+      const assignEnd = normalizeTimeHHMM(existing.endTime || '', addMinutesToTimeHHMM(assignStart, 60));
+      const assignConflict = await findTeacherAssignmentConflict(subEmail, existing.sessionDate, assignStart, assignEnd, existing.id);
+      if (assignConflict) {
+        return jsonResponse({
+          ok: false,
+          error: 'TEACHER_SCHEDULE_CONFLICT',
+          message: `Giáo viên ${subTeaRow.name || subEmail} đã có lịch dạy trùng giờ (${assignConflict.startTime}–${assignConflict.endTime}) ngày ${existing.sessionDate}.`
+        }, 409);
       }
       const nowIso = new Date().toISOString();
       const updated = {
         ...existing,
-        status: existing.status === 'completed' ? 'completed' : 'assigned',
+        status: 'assigned',
         assignedTeacherEmail: subEmail,
         assignedTeacherCode: String(subTeaRow.code || '').trim().toUpperCase(),
         assignedTeacherName: String(subTeaRow.name || subEmail).trim(),
@@ -43791,9 +44461,19 @@ export default {
       const trialLevelNote = String(body.trialLevelNote || body.note || '').trim();
       const sessionDate = String(body.sessionDate || '').trim();
       const startTime = normalizeTimeHHMM(body.startTime || '', '');
-      const endTime = normalizeTimeHHMM(body.endTime || '', startTime ? normalizeTimeHHMM(body.endTime || '', '20:30') : '');
+      const rawEndInput = String(body.endTime || '').trim();
+      const parsedEndTime = rawEndInput ? normalizeTimeHHMM(rawEndInput, '') : '';
       if (!subEmail || !trialStudentName || !/^\d{4}-\d{2}-\d{2}$/.test(sessionDate) || !startTime) {
         return jsonResponse({ ok: false, message: 'Vui lòng chọn giáo viên, tên học sinh học thử, ngày và giờ bắt đầu.' }, 400);
+      }
+      if (rawEndInput && !parsedEndTime) {
+        return jsonResponse({ ok: false, error: 'INVALID_TIME_RANGE', message: 'Giờ kết thúc không hợp lệ.' }, 400);
+      }
+      const resolvedEnd = parsedEndTime || addMinutesToTimeHHMM(startTime, 60);
+      const startMin = timeToMinutesHHMM(startTime);
+      const endMin = timeToMinutesHHMM(resolvedEnd);
+      if (!Number.isFinite(startMin) || !Number.isFinite(endMin) || endMin <= startMin) {
+        return jsonResponse({ ok: false, error: 'INVALID_TIME_RANGE', message: 'Giờ kết thúc phải sau giờ bắt đầu.' }, 400);
       }
       let cleanMeetingUrl = '';
       if (body.meetingUrl && String(body.meetingUrl).trim()) {
@@ -43805,17 +44485,28 @@ export default {
       }
       const teaRes = await supabaseRequest(
         env,
-        `ktn_teachers?email=eq.${encodeURIComponent(subEmail)}&select=code,email,name&limit=1`
+        `ktn_teachers?email=eq.${encodeURIComponent(subEmail)}&select=code,email,name,active,status&limit=1`
       );
       const teaRow = teaRes?.ok && Array.isArray(teaRes.data) ? teaRes.data[0] : null;
       if (!teaRow) {
         return jsonResponse({ ok: false, message: `Không tìm thấy giáo viên ${subEmail}.` }, 404);
       }
-      const resolvedEnd = endTime || (() => {
-        const [hh, mm] = startTime.split(':').map(Number);
-        const tot = (hh * 60 + mm + 60) % 1440;
-        return `${String(Math.floor(tot / 60)).padStart(2, '0')}:${String(tot % 60).padStart(2, '0')}`;
-      })();
+      const teaStatus = String(teaRow.status || '').trim().toLowerCase();
+      if (teaRow.active === false || ['inactive', 'locked', 'suspended', 'disabled'].includes(teaStatus)) {
+        return jsonResponse({
+          ok: false,
+          error: 'TEACHER_INACTIVE',
+          message: `Giáo viên ${teaRow.name || subEmail} đang tạm khóa, không thể giao lịch dạy thử.`
+        }, 400);
+      }
+      const trialConflict = await findTeacherAssignmentConflict(subEmail, sessionDate, startTime, resolvedEnd);
+      if (trialConflict) {
+        return jsonResponse({
+          ok: false,
+          error: 'TEACHER_SCHEDULE_CONFLICT',
+          message: `Giáo viên ${teaRow.name || subEmail} đã có lịch dạy trùng giờ (${trialConflict.startTime}–${trialConflict.endTime}) ngày ${sessionDate}.`
+        }, 409);
+      }
 
       const nowIso = new Date().toISOString();
       const record = {
@@ -43900,6 +44591,13 @@ export default {
       if (!existing) {
         return jsonResponse({ ok: false, message: 'Không tìm thấy lịch phân công.' }, 404);
       }
+      if (existing.status === 'completed') {
+        return jsonResponse({
+          ok: false,
+          error: 'ASSIGNMENT_ALREADY_COMPLETED',
+          message: 'Buổi dạy này đã hoàn thành/đã duyệt công nên không thể hủy.'
+        }, 409);
+      }
       const nowIso = new Date().toISOString();
       const updated = {
         ...existing,
@@ -43910,49 +44608,6 @@ export default {
       const saveRes = await saveTeachingAssignmentRecord(updated);
       if (!saveRes.ok) {
         return jsonResponse({ ok: false, message: 'Không thể hủy phân công.' }, 502);
-      }
-      if (
-        existing.type === 'substitute' &&
-        existing.status === 'completed' &&
-        existing.classCode &&
-        existing.sessionDate
-      ) {
-        const mergedList = await getMergedClassSessions(existing.classCode).catch(() => []);
-        const mirroredRow = mergedList.find(
-          (s) =>
-            String(s.session_date || s.sessionDate || '').trim() === existing.sessionDate &&
-            normalizeEmail(s.taught_by_email || s.taughtByEmail || '') === normalizeEmail(existing.assignedTeacherEmail || '')
-        );
-        if (mirroredRow) {
-          const mNum = Number(mirroredRow.session_num || mirroredRow.sessionNum || 1);
-          await saveClassSessionWithFallback({
-            id: mirroredRow.id || `${existing.classCode}-B${mNum}`,
-            class_code: existing.classCode,
-            session_num: mNum,
-            session_title: String(mirroredRow.session_title || `Buổi ${mNum}`),
-            exercises: Array.isArray(mirroredRow.exercises) ? mirroredRow.exercises : [],
-            session_date: existing.sessionDate,
-            status: 'scheduled',
-            postpone_reason: '',
-            makeup_date: '',
-            makeup_time: '',
-            taught_at: null,
-            taught_by_email: '',
-            teacher_code: '',
-            proof_image_url: '',
-            recording_url: sanitizeSafeExternalUrl(mirroredRow.recording_url || ''),
-            summary: String(mirroredRow.summary || ''),
-            updated_by: normalizeEmail(session.email),
-            updated_at: nowIso
-          }).catch(() => null);
-          await syncSessionAttendanceDate({
-            classCode: existing.classCode,
-            sessionNum: mNum,
-            nextDate: existing.sessionDate,
-            actorEmail: session.email,
-            nowIso
-          });
-        }
       }
       await appendSessionAuditLog({
         action: 'ASSIGNMENT_CANCELLED',
@@ -44424,6 +45079,13 @@ export default {
       if (!existing) {
         return jsonResponse({ ok: false, message: 'Không tìm thấy yêu cầu cần duyệt.' }, 404);
       }
+      if (existing.status !== 'pending_approval') {
+        return jsonResponse({
+          ok: false,
+          error: 'INVALID_ASSIGNMENT_STATUS',
+          message: 'Chỉ có thể duyệt hoặc từ chối yêu cầu đang ở trạng thái chờ duyệt.'
+        }, 409);
+      }
       const nowIso = new Date().toISOString();
       const nextStatus = decision === 'approve' ? 'completed' : 'rejected';
       const updated = {
@@ -44450,9 +45112,13 @@ export default {
         updated.sessionDate
       ) {
         const mergedList = await getMergedClassSessions(updated.classCode).catch(() => []);
-        const sameDateRow = mergedList.find(
-          (s) => String(s.session_date || s.sessionDate || '').trim() === updated.sessionDate
-        );
+        const targetSlotStart = normalizeTimeHHMM(existing.startTime || existing.start_time || '', '');
+        const sameDateRow = mergedList.find((s) => {
+          if (String(s.session_date || s.sessionDate || '').trim() !== updated.sessionDate) return false;
+          if (!targetSlotStart) return true;
+          const rowSlotStart = normalizeTimeHHMM(s.slot_start_time || s.slotStartTime || '', '');
+          return rowSlotStart === targetSlotStart;
+        });
         const maxExistingNum = mergedList.reduce(
           (mx, s) => Math.max(mx, Number(s.session_num || s.sessionNum || 0)),
           0
@@ -51600,10 +52266,12 @@ export default {
         actorEmail: session.email,
         actorName: session.name,
         actorRole: session.role,
+        actorTier: isOpsManagerSession(session) ? 'ops' : 'senior',
         action: pointsDelta >= 0 ? 'teacher_points_adjust' : 'teacher_points_revoke',
         targetType: 'teacher',
-        targetEmail: teacherEmail,
-        detail: { teacherId, pointsDelta, reason, monthKey: targetMonthKey }
+        targetId: teacherEmail,
+        reason,
+        metadata: { teacherId, pointsDelta, reason, monthKey: targetMonthKey }
       });
       await invalidateForumLeaderboardCache(ctx, [targetMonthKey]);
       return jsonResponse({
@@ -51707,6 +52375,29 @@ export default {
               skipSort: true
             })
           ]);
+          if (windowStartIso && Array.isArray(allAns) && allAns.length > 0) {
+            const loadedQIds = new Set(
+              (Array.isArray(allQs) ? allQs : []).map((q) => String(q?.id || '').trim()).filter(Boolean)
+            );
+            const missingQIds = Array.from(
+              new Set(
+                allAns
+                  .map((a) => String(a?.question_id || a?.questionId || '').trim())
+                  .filter((qid) => qid && !loadedQIds.has(qid))
+              )
+            );
+            if (missingQIds.length > 0) {
+              const extraQs = await loadAllForumQuestions(env, {
+                includeHidden: true,
+                ids: missingQIds,
+                select: 'id,status,created_at,claimed_at,claim_expires_at,answer_count',
+                skipSort: true
+              }).catch(() => []);
+              if (Array.isArray(extraQs) && extraQs.length > 0) {
+                allQs = [...(Array.isArray(allQs) ? allQs : []), ...extraQs];
+              }
+            }
+          }
         }
 
         const report = forumMod.buildForumCompetitionReport({
@@ -52466,13 +53157,23 @@ export default {
       if (!targetReq) {
         return jsonResponse({ ok: false, message: 'Không tìm thấy yêu cầu mở khóa học.' }, 404);
       }
-      if (targetReq.status === 'approved' && isApprove) {
+      const nextStatus = isApprove ? 'approved' : 'rejected';
+      if (targetReq.status === nextStatus) {
         return jsonResponse({
           ok: true,
           idempotentReplay: true,
           request: targetReq,
-          message: 'Yêu cầu này đã được phê duyệt trước đó.'
+          message: isApprove
+            ? 'Yêu cầu này đã được phê duyệt trước đó.'
+            : 'Yêu cầu này đã được từ chối trước đó.'
         });
+      }
+      if (targetReq.status !== 'pending') {
+        return jsonResponse({
+          ok: false,
+          error: 'INVALID_STATUS_TRANSITION',
+          message: `Không thể chuyển trạng thái yêu cầu từ "${targetReq.status}" sang "${nextStatus}".`
+        }, 409);
       }
 
       const nowIso = new Date().toISOString();
@@ -53488,14 +54189,14 @@ export default {
         }
         const lifeStatus = String(lifeMap.get(em)?.status || s?.account_status || s?.status || 'active').toLowerCase();
         if (lifeStatus === 'deleted') continue;
+        const createdMonth = getVnMonthKey(s?.created_at);
+        if (createdMonth === thisMonthKey) newStudentsThisMonth += 1;
+        else if (createdMonth === prevMonthKey) newStudentsPrevMonth += 1;
         if (lifeStatus === 'archived' || lifeStatus === 'suspended' || lifeStatus === 'locked') {
           inactiveOrArchivedCount += 1;
           continue;
         }
         activeStudentsCount += 1;
-        const createdMonth = getVnMonthKey(s?.created_at || s?.updated_at);
-        if (createdMonth === thisMonthKey) newStudentsThisMonth += 1;
-        else if (createdMonth === prevMonthKey) newStudentsPrevMonth += 1;
       }
 
       // Build 6-month series
@@ -53519,8 +54220,8 @@ export default {
         const amt = Math.max(0, Number(entry.amountPaid || 0));
         if (!amt) continue;
         liveClassesVnd += amt;
-        const mk = getVnMonthKey(entry.paidAt) || thisMonthKey;
-        const b = monthBuckets.get(mk);
+        const mk = getVnMonthKey(entry.paidAt);
+        const b = mk ? monthBuckets.get(mk) : null;
         if (b) {
           b.liveVnd += amt;
           b.totalVnd += amt;
@@ -53544,7 +54245,15 @@ export default {
           (ord.payment_status === 'paid' ||
             ord.payment_detailed_status === 'verified_paid');
         if (!isPaid) continue;
-        const amt = Math.max(0, Number(ord.payment_received_amount || ord.amount || 0));
+        const rawReceived = ord.payment_received_amount;
+        const amt = Math.max(
+          0,
+          Number(
+            rawReceived !== null && rawReceived !== undefined && rawReceived !== ''
+              ? rawReceived
+              : ord.amount || 0
+          )
+        );
         if (!amt) continue;
         const cid = String(ord.course_id || '').toUpperCase();
         const cname = String(ord.course_name || '').toLowerCase();
@@ -53559,8 +54268,8 @@ export default {
         } else {
           videoCoursesVnd += amt;
         }
-        const mk = getVnMonthKey(ord.payment_verified_at || ord.approved_at || ord.updated_at || ord.created_at) || thisMonthKey;
-        const b = monthBuckets.get(mk);
+        const mk = getVnMonthKey(ord.payment_verified_at || ord.approved_at || ord.updated_at || ord.created_at);
+        const b = mk ? monthBuckets.get(mk) : null;
         if (b) {
           if (isOneOnOne) b.oneOnOneVnd += amt;
           else b.videoVnd += amt;
@@ -53626,6 +54335,7 @@ export default {
           });
         }
       }
+      const nonOrderPendingCount = pendingApprovals.length;
       for (const ord of pendingOrdersList.slice(0, 10)) {
         pendingApprovals.push({
           id: ord.order_id,
@@ -53639,6 +54349,7 @@ export default {
           createdAt: ord.created_at
         });
       }
+      const pendingApprovalsCount = nonOrderPendingCount + pendingOrdersList.length;
       pendingApprovals.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
       const recentAuditLogs = [];
@@ -53682,6 +54393,7 @@ export default {
           }
         },
         pendingApprovals,
+        pendingApprovalsCount,
         recentAuditLogs,
         opsManagersCount: opsManagers.filter((m) => m.active !== false).length
       });

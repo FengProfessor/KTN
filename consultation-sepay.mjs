@@ -1038,11 +1038,19 @@ export async function resolveSepayReconciliation({
         .catch(() => null);
       const stuEmail = String(targetOrd.student_email || '').trim().toLowerCase();
       if (stuEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(stuEmail) && !SYNTHETIC_EMAIL_RE.test(stuEmail) && typeof deps?.approveAndProvisionOrder === 'function') {
+        const resolvedDurationMode =
+          targetOrd.duration_mode ||
+          meta?.duration_mode ||
+          meta?.durationMode ||
+          (targetOrd.is_renewal || meta?.is_renewal || meta?.isRenewal
+            ? 'extend_from_current'
+            : undefined);
         const provRes = await deps
           .approveAndProvisionOrder(env, {
             orderId: resolvedOrdId,
             approvedBy: actor.email,
             paymentStatusOverride: 'paid',
+            ...(resolvedDurationMode ? { durationMode: resolvedDurationMode } : {}),
             operationId: 'PROV-RECON-' + resolvedOrdId
           })
           .catch(() => null);

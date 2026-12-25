@@ -43,7 +43,7 @@ export const AdminBulkImportModal: React.FC<AdminBulkImportModalProps> = ({
 
   useEffect(() => {
     setBulkStudentsPage(1);
-  }, [bulkPreviewResult]);
+  }, [bulkPreviewResult?.students.length]);
 
   const bulkStudentsTotalPages = Math.max(
     1,
@@ -157,7 +157,7 @@ export const AdminBulkImportModal: React.FC<AdminBulkImportModalProps> = ({
                   <span>{tr('Tải dữ liệu mẫu của Trung tâm', 'Load Center Sample Data')}</span>
                 </button>
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50">
-                  <span>{tr('Chọn tệp', 'Choose file')}</span>
+                  <span>{tr('Chọn tệp (.csv/.tsv)', 'Choose file (.csv/.tsv)')}</span>
                   <input
                     type="file"
                     accept=".csv,.tsv,.txt"
@@ -318,7 +318,7 @@ export const AdminBulkImportModal: React.FC<AdminBulkImportModalProps> = ({
                 ))}
               </div>
 
-              <div className="max-h-72 overflow-y-auto rounded-xl border border-stone-200">
+              <div className="max-h-72 overflow-x-auto overflow-y-auto rounded-xl border border-stone-200">
                 {bulkPreviewTab === 'classes' && (
                   <table className="w-full text-left text-xs">
                     <thead className="sticky top-0 bg-stone-100 text-[11px] font-bold uppercase text-stone-600">

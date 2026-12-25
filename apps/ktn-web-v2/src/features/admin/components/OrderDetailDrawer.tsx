@@ -85,6 +85,7 @@ export interface OrderDetailDrawerProps {
     classCode?: string;
     studentEmail?: string;
     durationPreset?: CourseDurationPreset;
+    durationMode?: 'extend_from_current' | 'set_from_now';
   }) => Promise<unknown>;
   onOpenStudentProfile: (email: string) => void;
   onOpenConsultation?: (consultationId: string) => void;
@@ -753,7 +754,7 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
         </div>
 
         {/* Body Content */}
-        <div className="flex-1 space-y-3.5 overflow-y-auto p-3.5 sm:p-4">
+        <div className="flex-1 space-y-2.5 overflow-y-auto p-3 sm:p-3.5">
           {(actionError || localActionError) && (
             <div
               role="alert"
@@ -1128,7 +1129,7 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
           {/* SECTION 3: ĐỐI SOÁT & XÁC MINH THANH TOÁN */}
           <section
             data-testid="order-section-payment"
-            className="rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs"
+            className="rounded-2xl border border-stone-200 bg-white p-3 shadow-2xs"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2">
               <h3 className="flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wide text-stone-800">
@@ -1164,13 +1165,20 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
 
               const sepayTxRef = String(order.payment_tx_ref || '').trim();
               const hasValidSepayTxRef = /^sepay:\d{1,32}$/.test(sepayTxRef);
+              const canRetryViaSepay =
+                Boolean(order.consultation_id) &&
+                hasValidSepayTxRef &&
+                Boolean(onRetryPayment);
+              const lastSyncErrorText = String(
+                (order as KtnOrder & { lastSyncError?: string | null; last_sync_error?: string | null }).lastSyncError ||
+                  (order as KtnOrder & { lastSyncError?: string | null; last_sync_error?: string | null }).last_sync_error ||
+                  ''
+              ).trim();
 
               const showRetryBtn =
                 order.payment_status === 'paid' &&
                 (isPartialProvisioningFailure ||
-                  accountDetailedStatus === 'sync_error') &&
-                Boolean(order.consultation_id) &&
-                Boolean(onRetryPayment);
+                  accountDetailedStatus === 'sync_error');
 
               if (!paymentInfo && !showRetryBtn) return null;
 
@@ -1281,22 +1289,49 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
                   )}
 
                   {showRetryBtn && (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
+                      {lastSyncErrorText && (
+                        <p
+                          data-testid="order-last-sync-error"
+                          className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-medium text-red-800"
+                        >
+                          {tr('Lỗi đồng bộ gần nhất:', 'Last sync error:')} {lastSyncErrorText}
+                        </p>
+                      )}
                       <button
                         type="button"
                         data-testid="order-retry-payment-btn"
-                        disabled={retryingPayment || !hasValidSepayTxRef}
+                        disabled={retryingPayment || isApprovingOrder}
                         onClick={async () => {
-                          if (!hasValidSepayTxRef) return;
                           setLocalActionError(null);
                           onClearError();
                           setRetryingPayment(true);
                           try {
-                            await onRetryPayment!({
-                              consultationId: order.consultation_id!,
-                              orderId: order.order_id,
-                              transactionId: sepayTxRef,
-                            });
+                            if (canRetryViaSepay) {
+                              await onRetryPayment!({
+                                consultationId: order.consultation_id!,
+                                orderId: order.order_id,
+                                transactionId: sepayTxRef,
+                              });
+                            } else {
+                              const ordAny = order as KtnOrder & {
+                                is_renewal?: boolean;
+                                isRenewal?: boolean;
+                              };
+                              const retryDurationMode =
+                                order.duration_mode ||
+                                order.durationMode ||
+                                (ordAny.is_renewal || ordAny.isRenewal
+                                  ? 'extend_from_current'
+                                  : undefined);
+                              await onApproveOrder({
+                                orderId: order.order_id,
+                                classCode: selectedClassCode || undefined,
+                                studentEmail: effectiveEmail || undefined,
+                                durationPreset: selectedDurationPreset,
+                                ...(retryDurationMode ? { durationMode: retryDurationMode } : {}),
+                              });
+                            }
                           } catch (err) {
                             const msg =
                               err instanceof Error
@@ -1317,19 +1352,19 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
                         }}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <RefreshCw className={`h-3.5 w-3.5 ${retryingPayment ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`h-3.5 w-3.5 ${retryingPayment || isApprovingOrder ? 'animate-spin' : ''}`} />
                         <span>
                           {tr('Kích hoạt lại tự động', 'Retry auto-activation')}
                         </span>
                       </button>
-                      {!hasValidSepayTxRef && (
+                      {!canRetryViaSepay && (
                         <p
                           data-testid="order-retry-payment-hint"
                           className="text-[11px] font-medium text-amber-800"
                         >
                           {tr(
-                            'Đơn hàng chưa có mã giao dịch tự động hợp lệ. Vui lòng kiểm tra trong mục Kiểm tra chuyển khoản.',
-                            'This order lacks a valid auto-payment transfer ref. Please check the Bank Transfers tab.'
+                            'Đơn hàng không qua SePay tư vấn — nút này sẽ chạy lại đồng bộ cấp quyền khóa học trực tiếp.',
+                            'Non-SePay order — clicking retry re-runs course provisioning directly.'
                           )}
                         </p>
                       )}
@@ -1679,7 +1714,7 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
               {order.approval_status === 'approved' && (
                 <div
                   data-testid="order-post-activation-status"
-                  className={`space-y-2 rounded-xl border p-3 ${
+                  className={`space-y-1.5 rounded-xl border p-2.5 ${
                     isPartialProvisioningFailure ||
                     accountDetailedStatus === 'sync_error'
                       ? 'border-amber-300 bg-amber-50/70'
@@ -1715,6 +1750,23 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
                         : ''}
                     </span>
                   </div>
+                  {(isPartialProvisioningFailure || accountDetailedStatus === 'sync_error') &&
+                    (() => {
+                      const postSyncErr = String(
+                        (order as KtnOrder & { lastSyncError?: string | null; last_sync_error?: string | null }).lastSyncError ||
+                          (order as KtnOrder & { lastSyncError?: string | null; last_sync_error?: string | null }).last_sync_error ||
+                          ''
+                      ).trim();
+                      if (!postSyncErr) return null;
+                      return (
+                        <p
+                          data-testid="order-post-activation-sync-error"
+                          className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-800"
+                        >
+                          {tr('Lỗi đồng bộ:', 'Sync error:')} {postSyncErr}
+                        </p>
+                      );
+                    })()}
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <div className="rounded-lg bg-white p-2 border border-emerald-200">
                       <span className="text-[10px] font-bold uppercase text-stone-500">
@@ -2177,11 +2229,22 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
                   disabled={isApprovingOrder}
                   onClick={async () => {
                     try {
+                      const ordAny = order as KtnOrder & {
+                        is_renewal?: boolean;
+                        isRenewal?: boolean;
+                      };
+                      const resolvedDurationMode =
+                        order.duration_mode ||
+                        order.durationMode ||
+                        (ordAny.is_renewal || ordAny.isRenewal
+                          ? 'extend_from_current'
+                          : undefined);
                       await onApproveOrder({
                         orderId: order.order_id,
                         classCode: selectedClassCode || undefined,
                         studentEmail: effectiveEmail,
                         durationPreset: selectedDurationPreset,
+                        ...(resolvedDurationMode ? { durationMode: resolvedDurationMode } : {}),
                       });
                       setActivatedOrderSnapshotId(order.order_id);
                       setCopiedActivationHandoff(false);

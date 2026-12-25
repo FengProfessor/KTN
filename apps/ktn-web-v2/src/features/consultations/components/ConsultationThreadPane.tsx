@@ -787,7 +787,7 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                   ? tr('Ghi chú nội bộ...', 'Internal note...')
                   : tr('Nhập tin nhắn...', 'Type a reply...')
               }
-              className={`min-h-[42px] flex-1 resize-none rounded-xl border px-3 py-2 text-xs focus:outline-none ${
+              className={`min-h-[42px] flex-1 resize-none rounded-xl border px-3 py-2 text-base sm:text-xs focus:outline-none ${
                 composerMode === 'note'
                   ? 'border-amber-300 bg-amber-50/50 focus:border-amber-600'
                   : 'border-stone-300 bg-stone-50/50 focus:border-red-800 focus:bg-white'

@@ -244,6 +244,13 @@ export const TeacherParentMeetingsModal: React.FC<TeacherParentMeetingsModalProp
         variant: 'success',
       });
     },
+    onError: (err) => {
+      addToast({
+        title: tr('Chưa gửi được biên bản họp', 'Unable to submit meeting minutes'),
+        description: err instanceof Error ? err.message : undefined,
+        variant: 'error',
+      });
+    },
   });
 
   const rows = useMemo(() => {

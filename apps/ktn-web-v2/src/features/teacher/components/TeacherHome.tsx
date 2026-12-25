@@ -1529,74 +1529,75 @@ export const TeacherHome: React.FC = () => {
           ))}
         </div>
 
-        {/* All-Day / Flexible-Week Parent Meeting Schedule Row (Multi-Class Compact) */}
+        {/* All-Day / Flexible-Week Parent Meeting Schedule Row (Editorial Ledger) */}
         {hasAnyTeacherWeekPm && (
           <div
             data-testid="teacher-calendar-pm-allday-row"
-            className="border-b border-amber-200/80 bg-amber-50/35"
+            className="divide-y divide-stone-200 border-b border-stone-200 bg-stone-50/85"
           >
             {teacherFlexibleWeekPms.length > 0 && (
-              <div className="grid grid-cols-[56px_minmax(0,1fr)] border-b border-amber-200/60 last:border-b-0">
-                <div className="flex items-center justify-center border-r border-stone-200 px-1 py-1.5 text-center text-[9.5px] font-extrabold text-red-800">
+              <div className="grid grid-cols-[56px_minmax(0,1fr)] items-center">
+                <div className="flex h-full items-center justify-center border-r border-stone-200 px-1.5 py-2 text-center text-[11px] font-semibold text-stone-500">
                   {tr('Họp PH', 'Meet')}
                 </div>
-                <div className="p-1">
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-md border border-amber-300 bg-gradient-to-r from-amber-100/95 via-amber-50 to-amber-100/90 px-2.5 py-1 shadow-2xs">
-                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-red-950">
-                        <CalendarHeart className="h-3 w-3 shrink-0 text-red-800" />
-                        <span>
-                          {tr(
-                            `Tuần linh hoạt${teacherFlexibleWeekPms[0]?.rangeTxt ? ` (${teacherFlexibleWeekPms[0].rangeTxt})` : ''}${teacherFlexibleWeekPms.length > 1 ? ` · ${teacherFlexibleWeekPms.length} lớp` : ''}:`,
-                            `Flexible week${teacherFlexibleWeekPms.length > 1 ? ` (${teacherFlexibleWeekPms.length})` : ''}:`
-                          )}
-                        </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 tabular-nums">
+                      <CalendarDays className="h-3.5 w-3.5 shrink-0 text-stone-400" />
+                      <span>
+                        {tr(
+                          `Hẹn trong tuần${teacherFlexibleWeekPms[0]?.rangeTxt ? ` (${teacherFlexibleWeekPms[0].rangeTxt})` : ''}${teacherFlexibleWeekPms.length > 1 ? ` · ${teacherFlexibleWeekPms.length} lớp` : ''}:`,
+                          `Within week${teacherFlexibleWeekPms.length > 1 ? ` (${teacherFlexibleWeekPms.length})` : ''}:`
+                        )}
                       </span>
-                      {(expandWeekPmBar ? teacherFlexibleWeekPms : teacherFlexibleWeekPms.slice(0, 5)).map((pm) => (
-                        <button
-                          key={`tea-pm-week-${pm.classCode}-${pm.milestoneSession}`}
-                          type="button"
-                          data-testid={`teacher-calendar-pm-week-${pm.classCode}`}
-                          onClick={() => openPmHub(pm.classCode)}
-                          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-extrabold transition-colors ${
-                            pm.isOverdue
-                              ? 'border-rose-300 bg-rose-100 text-rose-950 hover:bg-rose-200'
-                              : 'border-amber-300 bg-white text-red-950 hover:bg-amber-100'
+                    </span>
+                    {(expandWeekPmBar ? teacherFlexibleWeekPms : teacherFlexibleWeekPms.slice(0, 5)).map((pm) => (
+                      <button
+                        key={`tea-pm-week-${pm.classCode}-${pm.milestoneSession}`}
+                        type="button"
+                        data-testid={`teacher-calendar-pm-week-${pm.classCode}`}
+                        onClick={() => openPmHub(pm.classCode)}
+                        className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-semibold leading-[1.45] tabular-nums transition-colors ${
+                          pm.isOverdue
+                            ? 'border-red-200 bg-red-50/60 text-red-900 hover:border-red-400 hover:bg-white'
+                            : 'border-stone-200 bg-white text-stone-800 hover:border-red-800 hover:text-red-800'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            pm.isOverdue ? 'bg-red-800' : 'bg-amber-600'
                           }`}
-                        >
-                          <span>{pm.classCode}</span>
-                          <span className="rounded bg-red-800/10 px-1 text-[8.5px] text-red-900">
-                            B{pm.milestoneSession}{pm.isOverdue ? ' · !' : ''}
-                          </span>
-                        </button>
-                      ))}
-                      {teacherFlexibleWeekPms.length > 5 && (
-                        <button
-                          type="button"
-                          onClick={() => setExpandWeekPmBar((v) => !v)}
-                          className="rounded border border-stone-300 bg-white px-1.5 py-0.5 text-[9.5px] font-extrabold text-stone-700 hover:bg-stone-100"
-                        >
-                          {expandWeekPmBar
-                            ? tr('Thu gọn', 'Less')
-                            : `+${teacherFlexibleWeekPms.length - 5} ${tr('lớp', 'more')}`}
-                        </button>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openPmHub(teacherFlexibleWeekPms[0]?.classCode)}
-                      className="shrink-0 text-[9.5px] font-extrabold text-red-800 hover:underline"
-                    >
-                      {tr('Quản lý / Biên bản →', 'Manage →')}
-                    </button>
+                        />
+                        <span>{pm.classCode}</span>
+                        <span className="text-stone-400">B{pm.milestoneSession}</span>
+                      </button>
+                    ))}
+                    {teacherFlexibleWeekPms.length > 5 && (
+                      <button
+                        type="button"
+                        onClick={() => setExpandWeekPmBar((v) => !v)}
+                        className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-stone-500 tabular-nums hover:text-stone-900"
+                      >
+                        {expandWeekPmBar
+                          ? tr('Thu gọn', 'Less')
+                          : `+${teacherFlexibleWeekPms.length - 5} ${tr('lớp', 'more')}`}
+                      </button>
+                    )}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => openPmHub(teacherFlexibleWeekPms[0]?.classCode)}
+                    className="ml-auto shrink-0 text-xs font-semibold text-red-800 hover:underline"
+                  >
+                    {tr('Biên bản →', 'Minutes →')}
+                  </button>
                 </div>
               </div>
             )}
             {hasFixedTeacherWeekPm && (
               <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))]">
-                <div className="flex items-center justify-center border-r border-stone-200 px-1 py-1.5 text-center text-[9.5px] font-extrabold text-red-800">
-                  {teacherFlexibleWeekPms.length > 0 ? tr('Ngày chốt', 'Pinned') : tr('Họp PH', 'Meet')}
+                <div className="flex items-center justify-center border-r border-stone-200 px-1.5 py-1.5 text-center text-[11px] font-semibold text-stone-500">
+                  {teacherFlexibleWeekPms.length > 0 ? tr('Ngày hẹn', 'Date') : tr('Họp PH', 'Meet')}
                 </div>
                 {weekDays.map((wd) => {
                   const dayPms = teacherPmByDate.get(wd.dateStr) || [];
@@ -1607,33 +1608,40 @@ export const TeacherHome: React.FC = () => {
                       key={`tea-pm-col-${wd.dateStr}`}
                       className="space-y-1 border-r border-stone-100 p-1 last:border-r-0"
                     >
-                      {shownPms.map((pm) => (
-                        <button
-                          key={`tea-pm-${pm.classCode}-${pm.milestoneSession}`}
-                          type="button"
-                          data-testid={`teacher-calendar-pm-${pm.classCode}-${wd.dateStr}`}
-                          onClick={() => openPmHub(pm.classCode)}
-                          className={`flex w-full items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 text-left text-[9.5px] font-extrabold shadow-2xs transition-colors ${
-                            pm.state === 'completed'
-                              ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-                              : pm.state === 'overdue'
-                                ? 'border-rose-300 bg-rose-100 text-rose-950 hover:bg-rose-200'
-                                : pm.state === 'today'
-                                  ? 'border-red-700 bg-red-800 text-white hover:bg-red-900'
-                                  : 'border-amber-300 bg-amber-100/90 text-red-950 hover:bg-amber-200'
-                          }`}
-                        >
-                          <span className="truncate">
-                            {pm.state === 'completed' ? '✓ ' : ''}{pm.classCode}
-                          </span>
-                          <span className="shrink-0 rounded bg-black/10 px-1 text-[8px]">B{pm.milestoneSession}</span>
-                        </button>
-                      ))}
+                      {shownPms.map((pm) => {
+                        const dotTone =
+                          pm.state === 'completed'
+                            ? 'bg-emerald-600'
+                            : pm.state === 'overdue' || pm.state === 'today'
+                              ? 'bg-red-800'
+                              : 'bg-stone-600';
+                        return (
+                          <button
+                            key={`tea-pm-${pm.classCode}-${pm.milestoneSession}`}
+                            type="button"
+                            data-testid={`teacher-calendar-pm-${pm.classCode}-${wd.dateStr}`}
+                            onClick={() => openPmHub(pm.classCode)}
+                            className={`flex w-full items-center justify-between gap-1 rounded border px-1.5 py-0.5 text-left text-[11px] font-semibold leading-[1.4] tabular-nums transition-colors ${
+                              pm.state === 'completed'
+                                ? 'border-stone-200 bg-stone-50 text-stone-500 hover:bg-white'
+                                : pm.state === 'overdue' || pm.state === 'today'
+                                  ? 'border-red-200 bg-red-50/50 text-red-950 hover:border-red-400 hover:bg-white'
+                                  : 'border-stone-300 bg-white text-stone-900 hover:border-stone-500'
+                            }`}
+                          >
+                            <span className="inline-flex min-w-0 items-center gap-1 truncate py-[0.1em] -my-[0.1em]">
+                              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotTone}`} />
+                              <span className="truncate">{pm.classCode}</span>
+                            </span>
+                            <span className="shrink-0 text-[10px] text-stone-400">B{pm.milestoneSession}</span>
+                          </button>
+                        );
+                      })}
                       {hiddenCount > 0 && (
                         <button
                           type="button"
                           onClick={() => setExpandDayPmCells(true)}
-                          className="w-full rounded border border-stone-300 bg-white px-1 py-0.5 text-center text-[9px] font-extrabold text-stone-700 hover:bg-stone-100"
+                          className="w-full rounded px-1 py-0.5 text-center text-[11px] font-semibold text-stone-500 tabular-nums hover:bg-white hover:text-stone-900"
                         >
                           +{hiddenCount} {tr('lớp', 'more')}
                         </button>
@@ -1903,24 +1911,28 @@ export const TeacherHome: React.FC = () => {
           {teacherFlexibleWeekPms.length > 0 && (
             <div
               data-testid="teacher-calendar-mobile-pm-week-group"
-              className="rounded-xl border border-l-4 border-amber-300 border-l-red-800 bg-amber-50/85 px-3 py-2 shadow-2xs space-y-1.5"
+              className={`space-y-2 rounded-xl border border-stone-200 border-l-[3px] bg-white p-3 shadow-2xs ${
+                teacherFlexibleWeekPms.some((p) => p.isOverdue)
+                  ? 'border-l-red-800'
+                  : 'border-l-amber-600'
+              }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-stone-900">
-                  <CalendarHeart className="h-3.5 w-3.5 shrink-0 text-red-800" />
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-stone-900 tabular-nums">
+                  <CalendarDays className="h-3.5 w-3.5 shrink-0 text-stone-500" />
                   <span>
                     {tr(
-                      `Tuần họp PH linh hoạt${teacherFlexibleWeekPms[0]?.rangeTxt ? ` (${teacherFlexibleWeekPms[0].rangeTxt})` : ''} · ${teacherFlexibleWeekPms.length} lớp`,
-                      `Flexible meeting week · ${teacherFlexibleWeekPms.length} classes`
+                      `Họp phụ huynh trong tuần${teacherFlexibleWeekPms[0]?.rangeTxt ? ` (${teacherFlexibleWeekPms[0].rangeTxt})` : ''} · ${teacherFlexibleWeekPms.length} lớp`,
+                      `Parent meetings this week · ${teacherFlexibleWeekPms.length} classes`
                     )}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => openPmHub(teacherFlexibleWeekPms[0]?.classCode)}
-                  className="shrink-0 rounded-lg bg-red-800 px-2 py-0.5 text-[10.5px] font-bold text-white"
+                  className="min-h-[34px] shrink-0 rounded-lg border border-stone-300 bg-stone-50 px-2.5 py-1 text-xs font-bold text-stone-900"
                 >
-                  {tr('Quản lý', 'Manage')}
+                  {tr('Xem tất cả', 'View all')}
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1930,14 +1942,19 @@ export const TeacherHome: React.FC = () => {
                     type="button"
                     data-testid={`teacher-calendar-mobile-pm-week-${pm.classCode}`}
                     onClick={() => openPmHub(pm.classCode)}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold ${
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums ${
                       pm.isOverdue
-                        ? 'border-rose-300 bg-rose-100 text-rose-950'
-                        : 'border-amber-300 bg-white text-stone-900'
+                        ? 'border-red-200 bg-red-50/60 text-red-950'
+                        : 'border-stone-200 bg-stone-50 text-stone-900'
                     }`}
                   >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        pm.isOverdue ? 'bg-red-800' : 'bg-amber-600'
+                      }`}
+                    />
                     <span>{pm.classCode}</span>
-                    <span className="text-[9.5px] text-red-800">B{pm.milestoneSession}</span>
+                    <span className="text-stone-400">Buổi {pm.milestoneSession}</span>
                   </button>
                 ))}
               </div>
@@ -1949,26 +1966,34 @@ export const TeacherHome: React.FC = () => {
               type="button"
               data-testid={`teacher-calendar-mobile-pm-${pm.classCode}`}
               onClick={() => openPmHub(pm.classCode)}
-              className={`flex w-full items-center justify-between gap-2 rounded-xl border border-l-4 px-3 py-2 text-left shadow-2xs ${
+              className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-stone-200 border-l-[3px] bg-white px-3 py-2.5 text-left shadow-2xs ${
                 pm.state === 'completed'
-                  ? 'border-emerald-200 border-l-emerald-700 bg-emerald-50/80 text-emerald-950'
-                  : pm.state === 'overdue'
-                    ? 'border-rose-300 border-l-rose-700 bg-rose-50/90 text-rose-950'
-                    : 'border-amber-300 border-l-red-800 bg-amber-50/85 text-stone-900'
+                  ? 'border-l-emerald-700 text-stone-700'
+                  : pm.state === 'overdue' || pm.state === 'today'
+                    ? 'border-l-red-800 text-stone-900'
+                    : 'border-l-stone-700 text-stone-900'
               }`}
             >
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold">
-                  <CalendarHeart className="h-3.5 w-3.5 shrink-0 text-red-800" />
-                  <span className="truncate">
+                <div className="flex items-center gap-2 text-xs font-bold tabular-nums">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      pm.state === 'completed'
+                        ? 'bg-emerald-600'
+                        : pm.state === 'overdue' || pm.state === 'today'
+                          ? 'bg-red-800'
+                          : 'bg-stone-600'
+                    }`}
+                  />
+                  <span className="truncate py-[0.15em] -my-[0.15em]">
                     {pm.state === 'completed'
-                      ? tr('✓ Đã gửi biên bản họp PH', '✓ Minutes sent')
-                      : tr('Trong ngày · Họp phụ huynh', 'All day · Parent meeting')}{' '}
-                    · {pm.classCode} (B{pm.milestoneSession})
+                      ? tr('Đã hoàn tất họp phụ huynh', 'Completed parent meeting')
+                      : tr('Họp phụ huynh', 'Parent meeting')}{' '}
+                    · {pm.classCode} (Buổi {pm.milestoneSession})
                   </span>
                 </div>
               </div>
-              <span className="shrink-0 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white">
+              <span className="shrink-0 rounded-lg border border-stone-300 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-800">
                 {pm.state === 'completed' ? tr('Xem', 'View') : tr('Biên bản', 'Minutes')}
               </span>
             </button>

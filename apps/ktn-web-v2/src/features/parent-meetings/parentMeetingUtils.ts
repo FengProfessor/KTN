@@ -296,11 +296,11 @@ export function buildDefaultParentMeetingSettingsClient(): ParentMeetingSettings
     morningReminderEnabled: true,
     overdueDays: 3,
     groupTemplate:
-      '📢 Thông báo sắp họp phụ huynh — Lớp {ten_lop} (mốc Buổi {buoi}/{tong_buoi}). Cô giáo sẽ trao đổi khung giờ cụ thể và gửi link phòng họp ngay trong nhóm lớp, mong quý phụ huynh sắp xếp tham gia ạ!',
+      'Tuần này lớp {ten_lop} có buổi họp phụ huynh (Buổi {buoi}/{tong_buoi}). Cô giáo sẽ nhắn giờ và link họp trực tiếp trong nhóm lớp để quý phụ huynh tiện sắp xếp ạ.',
     groupMorningTemplate:
-      '⏰ Nhắc lịch hôm nay ({ngay_hop}) — Lớp {ten_lop} có buổi họp phụ huynh trong ngày. Quý phụ huynh theo dõi tin nhắn nhóm lớp để vào đúng khung giờ đã hẹn với cô giáo nhé!',
+      'Hôm nay ({ngay_hop}) lớp {ten_lop} họp phụ huynh. Quý phụ huynh xem giờ và link họp cô giáo đã gửi trong nhóm lớp nhé.',
     teacherTemplate:
-      'Lớp {ten_lop} sắp đến kỳ họp phụ huynh (Buổi {buoi}/{tong_buoi}). Cô thống nhất giờ họp với phụ huynh qua buổi học/nhóm lớp, chốt Ngày họp trên hệ thống và gửi biên bản ngay trong ngày họp nhé.',
+      'Tuần này lớp {ten_lop} có buổi họp phụ huynh (Buổi {buoi}/{tong_buoi}). Cô chủ động hẹn giờ với phụ huynh trong tuần và gửi biên bản sau khi họp xong nhé.',
   };
 }
 
@@ -396,44 +396,44 @@ export function getParentMeetingStatusMeta(
     case 'pending_review':
       return {
         label: lang === 'en' ? 'Needs review' : 'Chờ duyệt',
-        badgeClass: 'border-amber-300 bg-amber-50 text-amber-900',
-        rowBorderClass: 'border-l-4 border-l-amber-400',
+        badgeClass: 'border-amber-200 bg-amber-50/70 text-amber-900',
+        rowBorderClass: 'border-l-[3px] border-l-amber-500',
       };
     case 'overdue':
       return {
-        label: lang === 'en' ? 'Overdue minutes' : 'Quá hạn nộp biên bản',
-        badgeClass: 'border-rose-300 bg-rose-50 text-rose-900',
-        rowBorderClass: 'border-l-4 border-l-rose-500',
+        label: lang === 'en' ? 'Minutes needed' : 'Cần cập nhật biên bản',
+        badgeClass: 'border-red-200 bg-red-50/70 text-red-900',
+        rowBorderClass: 'border-l-[3px] border-l-red-800',
       };
     case 'due':
       return {
-        label: lang === 'en' ? 'Due now' : 'Đến hạn – Chờ biên bản',
-        badgeClass: 'border-orange-300 bg-orange-50 text-orange-900',
-        rowBorderClass: 'border-l-4 border-l-orange-400',
+        label: lang === 'en' ? 'Awaiting minutes' : 'Chờ biên bản',
+        badgeClass: 'border-stone-300 bg-stone-50 text-stone-800',
+        rowBorderClass: 'border-l-[3px] border-l-amber-600',
       };
     case 'completed_all':
       return {
-        label: lang === 'en' ? 'Completed' : 'Đã nộp đủ biên bản',
-        badgeClass: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+        label: lang === 'en' ? 'Completed' : 'Đã hoàn tất',
+        badgeClass: 'border-emerald-200 bg-emerald-50/70 text-emerald-900',
         rowBorderClass: '',
       };
     case 'disabled':
       return {
         label: lang === 'en' ? 'Paused' : 'Đang tắt',
-        badgeClass: 'border-stone-200 bg-stone-100 text-stone-600',
+        badgeClass: 'border-stone-200 bg-stone-100 text-stone-500',
         rowBorderClass: '',
       };
     case 'no_milestones':
       return {
-        label: lang === 'en' ? 'No milestones' : 'Chưa đặt mốc',
-        badgeClass: 'border-stone-200 bg-stone-100 text-stone-600',
+        label: lang === 'en' ? 'No schedule' : 'Chưa đặt lịch',
+        badgeClass: 'border-stone-200 bg-stone-100 text-stone-500',
         rowBorderClass: '',
       };
     case 'upcoming':
     default:
       return {
-        label: lang === 'en' ? 'Upcoming' : 'Chưa đến hạn',
-        badgeClass: 'border-sky-200 bg-sky-50 text-sky-900',
+        label: lang === 'en' ? 'Upcoming' : 'Sắp đến lịch',
+        badgeClass: 'border-stone-200 bg-stone-50 text-stone-600',
         rowBorderClass: '',
       };
   }
@@ -463,17 +463,17 @@ export function getParentMeetingDetailedStatusMeta(
   if (cls.statusKey === 'due') {
     if (cls.isMeetingToday) {
       return {
-        label: lang === 'en' ? 'Meeting today' : 'Họp PH hôm nay',
-        badgeClass: 'border-red-300 bg-red-50 text-red-900',
-        rowBorderClass: 'border-l-4 border-l-red-600',
+        label: lang === 'en' ? 'Meeting today' : 'Họp hôm nay',
+        badgeClass: 'border-red-200 bg-red-50/70 text-red-900',
+        rowBorderClass: 'border-l-[3px] border-l-red-800',
       };
     }
     if (cls.scheduledDate) {
       const shortDate = formatVnDateDisplay(cls.scheduledDate).slice(0, 5);
       return {
-        label: lang === 'en' ? `Scheduled ${shortDate}` : `Ngày ${shortDate}`,
-        badgeClass: 'border-sky-300 bg-sky-50 text-sky-950',
-        rowBorderClass: 'border-l-4 border-l-sky-500',
+        label: lang === 'en' ? `Scheduled ${shortDate}` : `Đã hẹn ${shortDate}`,
+        badgeClass: 'border-stone-300 bg-stone-50 text-stone-900',
+        rowBorderClass: 'border-l-[3px] border-l-stone-700',
       };
     }
     const wk = formatVnWeekRangeShort(cls.flexibleWeekStart, cls.flexibleWeekEnd);
@@ -484,10 +484,10 @@ export function getParentMeetingDetailedStatusMeta(
             ? `Week ${wk}`
             : 'This week'
           : wk
-            ? `Trong tuần ${wk}`
-            : 'Linh hoạt trong tuần',
-      badgeClass: 'border-amber-300 bg-amber-50 text-amber-950',
-      rowBorderClass: 'border-l-4 border-l-amber-400',
+            ? `Hẹn trong tuần ${wk}`
+            : 'Hẹn trong tuần',
+      badgeClass: 'border-amber-200 bg-amber-50/70 text-amber-950',
+      rowBorderClass: 'border-l-[3px] border-l-amber-600',
     };
   }
   return getParentMeetingStatusMeta(cls.statusKey, lang);

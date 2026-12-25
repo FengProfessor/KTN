@@ -155,27 +155,44 @@ export const AdminParentMeetingsPanel: React.FC<AdminParentMeetingsPanelProps> =
 
   const filteredReportClasses = useMemo(() => {
     const normQ = normalizeVietnameseText(searchQuery);
-    return classesList.filter((cls) => {
-      if (trackFilter !== 'ALL' && cls.trackId !== trackFilter) return false;
-      if (
-        teacherFilter !== 'ALL' &&
-        String(cls.teacherEmail || '').trim().toLowerCase() !== teacherFilter
-      ) {
-        return false;
-      }
-      if (statusFilter === 'DUE_OR_OVERDUE') {
-        if (cls.statusKey !== 'due' && cls.statusKey !== 'overdue') return false;
-      } else if (statusFilter === 'HAS_FOLLOWUP') {
-        if (!cls.hasFollowUpNeed) return false;
-      } else if (statusFilter !== 'ALL' && cls.statusKey !== statusFilter) {
-        return false;
-      }
-      if (!normQ) return true;
-      const hay = normalizeVietnameseText(
-        `${cls.classCode} ${cls.className} ${cls.teacherName || ''} ${getClassTrackLabel(cls.trackId, 'vi')}`
+    const rankAdminPriority = (cls: ParentMeetingClassSummary): number => {
+      if (cls.statusKey === 'overdue') return 0;
+      if (cls.hasFollowUpNeed) return 1;
+      if (cls.statusKey === 'due' && cls.isMeetingToday) return 2;
+      if (cls.statusKey === 'due' && cls.scheduledDate) return 3;
+      if (cls.statusKey === 'due') return 4;
+      if (cls.statusKey === 'pending_review') return 5;
+      if (cls.statusKey === 'upcoming') return 6;
+      if (cls.statusKey === 'completed_all') return 7;
+      return 8;
+    };
+    return classesList
+      .filter((cls) => {
+        if (trackFilter !== 'ALL' && cls.trackId !== trackFilter) return false;
+        if (
+          teacherFilter !== 'ALL' &&
+          String(cls.teacherEmail || '').trim().toLowerCase() !== teacherFilter
+        ) {
+          return false;
+        }
+        if (statusFilter === 'DUE_OR_OVERDUE') {
+          if (cls.statusKey !== 'due' && cls.statusKey !== 'overdue') return false;
+        } else if (statusFilter === 'HAS_FOLLOWUP') {
+          if (!cls.hasFollowUpNeed) return false;
+        } else if (statusFilter !== 'ALL' && cls.statusKey !== statusFilter) {
+          return false;
+        }
+        if (!normQ) return true;
+        const hay = normalizeVietnameseText(
+          `${cls.classCode} ${cls.className} ${cls.teacherName || ''} ${getClassTrackLabel(cls.trackId, 'vi')}`
+        );
+        return hay.includes(normQ);
+      })
+      .sort(
+        (a, b) =>
+          rankAdminPriority(a) - rankAdminPriority(b) ||
+          a.classCode.localeCompare(b.classCode, 'vi')
       );
-      return hay.includes(normQ);
-    });
   }, [classesList, trackFilter, teacherFilter, statusFilter, searchQuery]);
 
   const selectedClass = useMemo(

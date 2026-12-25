@@ -646,7 +646,21 @@ describe('KTN Parent Meeting Reminder & Proof System', () => {
         harness.state.tables.ktn_messages.some((m: any) => m.id === 'AUTO-PM-P1-HSK2-01-B10')
       ).toBe(true);
 
-      // Next class day 2026-12-23 08:05 VN (meeting still not completed) -> dispatches Phase 2!
+      // Flexible-week mode (scheduledDate === null) on regular class day 2026-12-22 08:05 VN -> does NOT fire false-alarm Phase 2!
+      const cronFlexNoFalseAlarm = await runParentMeetingReminderCron(harness.env, deps, {
+        nowMs: vnTimeMs('2026-12-22', '08:05'),
+        fromCron: true,
+      });
+      expect(cronFlexNoFalseAlarm.phase2Dispatched).toBe(0);
+      expect(
+        harness.state.tables.ktn_messages.some((m: any) => m.id === 'AUTO-PM-P2-HSK2-01-B10')
+      ).toBe(false);
+
+      // Once teacher explicitly pins 2026-12-23 as the meeting day -> morning cron at 2026-12-23 08:05 VN dispatches Phase 2!
+      const hskEvRow = harness.state.tables.ktn_parent_meeting_events.find(
+        (e: any) => e.class_code === 'HSK2-01' && Number(e.milestone_session) === 10
+      );
+      if (hskEvRow) hskEvRow.scheduled_date = '2026-12-23';
       const cronMorning2 = await runParentMeetingReminderCron(harness.env, deps, {
         nowMs: vnTimeMs('2026-12-23', '08:05'),
         fromCron: true,

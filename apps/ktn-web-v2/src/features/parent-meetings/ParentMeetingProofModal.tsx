@@ -4,6 +4,7 @@ import {
   AlertCircle,
   Camera,
   Check,
+  ChevronDown,
   ClipboardPaste,
   FileText,
   Link2,
@@ -115,6 +116,12 @@ function isNeutralParentFeedbackText(text: string): boolean {
   ].includes(norm);
 }
 
+const CLASS_SUMMARY_STARTER_CHIPS = [
+  'Lớp học đều, nắm bài tốt',
+  'Phản xạ tốt, cần rèn thêm BTVN',
+  'Cần lưu ý chuyên cần & chữ Hán',
+] as const;
+
 export const ParentMeetingProofModal: React.FC<ParentMeetingProofModalProps> = ({
   open,
   target,
@@ -145,6 +152,7 @@ export const ParentMeetingProofModal: React.FC<ParentMeetingProofModalProps> = (
   const [existingMinutesFileUrl, setExistingMinutesFileUrl] = useState('');
   const [existingMinutesFileName, setExistingMinutesFileName] = useState('');
 
+  const [showOptionalExtras, setShowOptionalExtras] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [pasteHint, setPasteHint] = useState('');
@@ -178,12 +186,19 @@ export const ParentMeetingProofModal: React.FC<ParentMeetingProofModalProps> = (
   useEffect(() => {
     if (!identityKey || !target) return;
     const initMd = target.initialMinutesData || null;
+    const rawInitDate = String(target.initialHeldDate || '').trim().slice(0, 10);
+    const safeInitDate =
+      role === 'teacher' && /^\d{4}-\d{2}-\d{2}$/.test(rawInitDate) && rawInitDate > vnTodayStr
+        ? vnTodayStr
+        : rawInitDate || vnTodayStr;
+    const initRec = String(target.initialRecordingUrl || '').trim();
+    const initDocUrl = String(initMd?.minutesFileUrl || '').trim();
     setSelectedFile(null);
     setImageSource(null);
     setIsDragging(false);
     setPreviewObjectUrl('');
-    setHeldDate(String(target.initialHeldDate || vnTodayStr).trim().slice(0, 10));
-    setRecordingUrl(String(target.initialRecordingUrl || '').trim());
+    setHeldDate(safeInitDate);
+    setRecordingUrl(initRec);
     setClassSummary(String(initMd?.classSummary || target.initialNote || '').trim());
     setParentFeedback(String(initMd?.parentFeedback || '').trim());
     setHasFollowUpNeed(Boolean(initMd?.hasFollowUpNeed));
@@ -199,8 +214,9 @@ export const ParentMeetingProofModal: React.FC<ParentMeetingProofModalProps> = (
       initMd && initMd.attendedCount > 0 ? String(initMd.attendedCount) : ''
     );
     setMinutesDocFile(null);
-    setExistingMinutesFileUrl(String(initMd?.minutesFileUrl || '').trim());
+    setExistingMinutesFileUrl(initDocUrl);
     setExistingMinutesFileName(String(initMd?.minutesFileName || '').trim());
+    setShowOptionalExtras(Boolean(initRec || initDocUrl));
     setSubmitting(false);
     setErrorMsg('');
     setPasteHint('');
@@ -504,229 +520,253 @@ export const ParentMeetingProofModal: React.FC<ParentMeetingProofModalProps> = (
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
     >
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-stone-200 bg-white shadow-2xl sm:rounded-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-stone-100 bg-stone-50/80 px-4 py-3.5">
+      <div className="flex max-h-[92svh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-stone-200 bg-white shadow-2xl sm:rounded-2xl">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <FileText className="h-4 w-4 text-red-800" />
-              <h3 className="font-display text-sm font-extrabold text-stone-900 sm:text-base">
+              <FileText className="h-4 w-4 text-stone-600" />
+              <h3 className="font-display text-sm font-extrabold leading-[1.4] text-stone-900 sm:text-base">
                 {mode === 'edit'
                   ? tr('Cập nhật biên bản họp phụ huynh', 'Edit parent meeting minutes')
-                  : tr('Gửi biên bản họp phụ huynh về Trung tâm', 'Submit parent meeting minutes')}
+                  : tr('Biên bản họp phụ huynh', 'Parent meeting minutes')}
               </h3>
             </div>
-            <p className="mt-0.5 text-xs font-semibold text-stone-600">
+            <p className="mt-0.5 text-xs font-semibold text-stone-500 tabular-nums">
               {target.classCode}
               {target.className && target.className !== target.classCode
-                ? ` — ${target.className}`
+                ? ` · ${target.className}`
                 : ''}{' '}
-              · {tr(`Mốc Buổi ${target.milestoneSession}`, `Session ${target.milestoneSession}`)}
+              · {tr(`Buổi ${target.milestoneSession}`, `Session ${target.milestoneSession}`)}
             </p>
           </div>
           <button
             type="button"
             disabled={submitting}
             onClick={onClose}
-            className="rounded-lg p-1 text-stone-400 hover:bg-stone-200/70 hover:text-stone-700"
+            aria-label={tr('Đóng', 'Close')}
+            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700 sm:min-h-[32px] sm:min-w-[32px]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3.5 p-4 text-xs">
-          {/* 1. Ngày họp */}
-          <div>
-            <label className="mb-1 block font-bold text-stone-700">
-              {tr('1. Ngày diễn ra buổi họp *', '1. Meeting date *')}
-            </label>
-            <CalendarDatePicker
-              testId="pm-proof-held-date"
-              ariaLabel={tr('Ngày đã họp phụ huynh', 'Meeting date')}
-              value={heldDate}
-              onChange={(v) => {
-                setHeldDate(v);
-                setErrorMsg('');
-              }}
-            />
-            {isFutureDateBlocked && (
-              <p className="mt-1 text-[11px] font-semibold text-rose-700">
-                {tr('Không thể chọn ngày họp ở tương lai.', 'You cannot pick a future meeting date.')}
-              </p>
-            )}
-          </div>
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden text-xs">
+          <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
+            {/* 1. Ngày họp */}
+            <div>
+              <label className="mb-1 block font-bold text-stone-700">
+                {tr('1. Ngày họp *', '1. Meeting date *')}
+              </label>
+              <CalendarDatePicker
+                testId="pm-proof-held-date"
+                ariaLabel={tr('Ngày đã họp phụ huynh', 'Meeting date')}
+                value={heldDate}
+                onChange={(v) => {
+                  setHeldDate(v);
+                  setErrorMsg('');
+                }}
+              />
+              {isFutureDateBlocked && (
+                <p className="mt-1 text-xs font-semibold text-red-700">
+                  {tr('Không thể chọn ngày họp ở tương lai.', 'You cannot pick a future meeting date.')}
+                </p>
+              )}
+            </div>
 
-          {/* 2. Điểm danh phụ huynh tham dự */}
-          <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-bold text-stone-800">
-                <Users className="h-3.5 w-3.5 text-red-800" />
-                <span>{tr('2. Phụ huynh tham dự', '2. Parent attendance')}</span>
+            {/* 2. Điểm danh phụ huynh tham gia */}
+            <div className="rounded-xl border border-stone-200 bg-stone-50/60 p-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-bold text-stone-800">
+                  <Users className="h-3.5 w-3.5 text-stone-600" />
+                  <span>{tr('2. Phụ huynh tham gia', '2. Parent attendance')}</span>
+                  {classStudents.length > 0 && (
+                    <span
+                      data-testid="pm-attendance-ratio-badge"
+                      className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-900 tabular-nums"
+                    >
+                      {classStudents.length - absentStudents.length}/{classStudents.length} PH
+                    </span>
+                  )}
+                </div>
+
                 {classStudents.length > 0 && (
-                  <span
-                    data-testid="pm-attendance-ratio-badge"
-                    className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-900"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (absentStudents.length === 0) {
+                        setAttendedEmails([]);
+                      } else {
+                        setAttendedEmails(classStudents.map((s) => s.email.toLowerCase()));
+                      }
+                    }}
+                    className="min-h-[32px] rounded-md px-2 text-xs font-semibold text-stone-600 hover:bg-stone-100 hover:text-stone-900 sm:min-h-[26px]"
                   >
-                    {classStudents.length - absentStudents.length}/{classStudents.length} PH
-                  </span>
+                    {absentStudents.length === 0
+                      ? tr('Bỏ chọn tất cả', 'Clear all')
+                      : tr('Chọn đủ cả lớp', 'Select all')}
+                  </button>
                 )}
               </div>
 
-              {classStudents.length > 0 && (
+              {classStudents.length > 0 ? (
+                <div className="mt-2 space-y-1.5">
+                  <div className="grid max-h-36 grid-cols-1 gap-1 overflow-y-auto pr-1 sm:grid-cols-2">
+                    {classStudents.map((stu) => {
+                      const checked = attendedSet.has(stu.email.toLowerCase());
+                      return (
+                        <label
+                          key={stu.email}
+                          className={`flex min-h-[38px] cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 transition-colors sm:min-h-[32px] ${
+                            checked
+                              ? 'border-stone-300 bg-white text-stone-900'
+                              : 'border-stone-200 bg-stone-50 text-stone-500'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleStudentAttended(stu.email)}
+                            className="h-4 w-4 rounded accent-red-800"
+                          />
+                          <span className="truncate py-[0.15em] -my-[0.15em] font-semibold">{stu.name}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {absentStudents.length > 0 && (
+                    <p className="text-xs text-stone-600">
+                      {tr('Vắng:', 'Absent:')} {absentStudents.map((s) => s.name).join(', ')}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="text-xs text-stone-600">
+                    {tr('Số phụ huynh tham gia:', 'Parents attended:')}
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={200}
+                    value={manualAttendedCount}
+                    onChange={(e) => setManualAttendedCount(e.target.value)}
+                    placeholder="VD: 6"
+                    className="min-h-[38px] w-24 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-base font-semibold text-stone-900 tabular-nums focus:border-stone-700 focus:outline-none sm:min-h-[32px] sm:text-xs"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* 3. Nội dung đã trao đổi / Tình hình học tập */}
+            <div>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                <label className="font-bold text-stone-700">
+                  {isTeacherNewMinutes
+                    ? tr('3. Nội dung đã trao đổi *', '3. Discussion summary *')
+                    : tr('3. Nội dung đã trao đổi', '3. Discussion summary')}
+                </label>
+                <div className="flex flex-wrap items-center gap-1">
+                  {CLASS_SUMMARY_STARTER_CHIPS.map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => {
+                        setErrorMsg('');
+                        setClassSummary((prev) => {
+                          const clean = prev.trim();
+                          if (!clean) return chip;
+                          if (clean.includes(chip)) return prev;
+                          return `${clean}; ${chip}`;
+                        });
+                      }}
+                      className="min-h-[30px] rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] font-medium text-stone-700 hover:border-stone-400 hover:bg-white sm:min-h-[26px]"
+                    >
+                      + {chip}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <textarea
+                rows={2}
+                data-testid="pm-minutes-class-summary"
+                value={classSummary}
+                onChange={(e) => {
+                  setClassSummary(e.target.value);
+                  setErrorMsg('');
+                }}
+                placeholder={tr(
+                  'Tiến độ học của lớp, điểm mạnh và bé cần hỗ trợ thêm ở nhà...',
+                  'Overall class progress, strengths, and any student needing extra practice...'
+                )}
+                className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base leading-[1.45] text-stone-900 placeholder:text-stone-400 focus:border-stone-700 focus:outline-none sm:text-xs"
+              />
+            </div>
+
+            {/* 4. Ý kiến phụ huynh & đề xuất hỗ trợ */}
+            <div>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                <label className="font-bold text-stone-700">
+                  {isTeacherNewMinutes
+                    ? tr('4. Ý kiến phụ huynh / Đề xuất gửi Trung tâm *', '4. Parent feedback / Support needed *')
+                    : tr('4. Ý kiến phụ huynh / Đề xuất gửi Trung tâm', '4. Parent feedback / Support needed')}
+                </label>
                 <button
                   type="button"
-                  onClick={() => {
-                    if (absentStudents.length === 0) {
-                      setAttendedEmails([]);
-                    } else {
-                      setAttendedEmails(classStudents.map((s) => s.email.toLowerCase()));
-                    }
-                  }}
-                  className="rounded-lg border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
+                  data-testid="pm-minutes-no-issue-chip"
+                  onClick={handleSelectNoIssueChip}
+                  className="min-h-[32px] rounded-md border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-xs font-semibold text-stone-700 hover:border-stone-400 hover:bg-white sm:min-h-[26px]"
                 >
-                  {absentStudents.length === 0
-                    ? tr('Bỏ chọn tất cả', 'Clear all')
-                    : tr('Chọn đủ cả lớp', 'Select all')}
+                  {tr('+ Không có đề xuất thêm', '+ No extra requests')}
                 </button>
-              )}
-            </div>
-
-            {classStudents.length > 0 ? (
-              <div className="mt-2 space-y-2">
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  {classStudents.map((stu) => {
-                    const checked = attendedSet.has(stu.email.toLowerCase());
-                    return (
-                      <label
-                        key={stu.email}
-                        className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 transition-colors ${
-                          checked
-                            ? 'border-emerald-300 bg-emerald-50/70 text-stone-900'
-                            : 'border-stone-200 bg-white text-stone-500'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleStudentAttended(stu.email)}
-                          className="h-3.5 w-3.5 rounded accent-red-800"
-                        />
-                        <span className="truncate font-semibold">{stu.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-                {absentStudents.length > 0 && (
-                  <p className="text-[11px] font-medium text-amber-900">
-                    {tr('Vắng mặt:', 'Absent:')} {absentStudents.map((s) => s.name).join(', ')}
-                  </p>
+              </div>
+              <textarea
+                rows={2}
+                data-testid="pm-minutes-parent-feedback"
+                value={parentFeedback}
+                onChange={(e) => handleParentFeedbackChange(e.target.value)}
+                placeholder={tr(
+                  'Ý kiến phụ huynh hoặc đề xuất cần Trung tâm tư vấn lộ trình, hỗ trợ kèm bù...',
+                  'Parent questions, next-course counseling, or makeup support requests...'
                 )}
-              </div>
-            ) : (
-              <div className="mt-2 flex items-center gap-2">
-                <span className="text-[11px] text-stone-600">
-                  {tr('Số phụ huynh tham gia:', 'Parents attended:')}
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  max={200}
-                  value={manualAttendedCount}
-                  onChange={(e) => setManualAttendedCount(e.target.value)}
-                  placeholder="VD: 6"
-                  className="w-24 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-900 focus:border-red-800 focus:outline-none"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* 3. Tóm tắt tình hình học tập của lớp */}
-          <div>
-            <label className="mb-1 block font-bold text-stone-700">
-              {isTeacherNewMinutes
-                ? tr('3. Tóm tắt tình hình học tập của lớp *', '3. Class learning summary *')
-                : tr('3. Tóm tắt tình hình học tập của lớp', '3. Class learning summary')}
-            </label>
-            <textarea
-              rows={2}
-              data-testid="pm-minutes-class-summary"
-              value={classSummary}
-              onChange={(e) => {
-                setClassSummary(e.target.value);
-                setErrorMsg('');
-              }}
-              placeholder={tr(
-                'VD: Các con nắm vững từ vựng & phản xạ nghe nói tốt; riêng bé Minh cần rèn thêm chữ Hán và nộp BTVN đúng hạn...',
-                'e.g. Overall vocabulary and speaking progress is solid; 1 student needs extra Hanzi practice...'
-              )}
-              className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-stone-900 focus:border-red-800 focus:outline-none"
-            />
-          </div>
-
-          {/* 4. Ý kiến phụ huynh & đề xuất cần Trung tâm hỗ trợ */}
-          <div>
-            <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
-              <label className="font-bold text-stone-700">
-                {isTeacherNewMinutes
-                  ? tr('4. Ý kiến phụ huynh / Đề xuất gửi Trung tâm *', '4. Parent feedback / Center support needed *')
-                  : tr('4. Ý kiến phụ huynh / Đề xuất gửi Trung tâm', '4. Parent feedback / Center support needed')}
-              </label>
-              <button
-                type="button"
-                data-testid="pm-minutes-no-issue-chip"
-                onClick={handleSelectNoIssueChip}
-                className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
-              >
-                {tr('+ Không có đề xuất thêm', '+ No extra requests')}
-              </button>
-            </div>
-            <textarea
-              rows={2}
-              data-testid="pm-minutes-parent-feedback"
-              value={parentFeedback}
-              onChange={(e) => handleParentFeedbackChange(e.target.value)}
-              placeholder={tr(
-                'VD: Phụ huynh hài lòng, mong Trung tâm tư vấn lộ trình lên khóa HSK 2 / hỗ trợ kèm bù cho bé vắng...',
-                'e.g. Parents asked about advancing to next course / schedule adjustments...'
-              )}
-              className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs text-stone-900 focus:border-red-800 focus:outline-none"
-            />
-            <label className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-stone-700">
-              <input
-                type="checkbox"
-                data-testid="pm-minutes-followup-checkbox"
-                checked={hasFollowUpNeed}
-                onChange={(e) => {
-                  setHasFollowUpNeed(e.target.checked);
-                  setFollowUpTouched(true);
-                }}
-                className="h-3.5 w-3.5 rounded accent-red-800"
+                className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base leading-[1.45] text-stone-900 placeholder:text-stone-400 focus:border-stone-700 focus:outline-none sm:text-xs"
               />
-              <span className={hasFollowUpNeed ? 'text-red-800 font-bold' : ''}>
-                {tr(
-                  'Đánh dấu có kiến nghị cần Quản lý Trung tâm xem & hỗ trợ',
-                  'Flag for Center Admin follow-up'
-                )}
-              </span>
-            </label>
-          </div>
-
-          {/* 5. Ảnh minh chứng buổi họp */}
-          <div>
-            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-              <label className="font-bold text-stone-700">
-                {isTeacherNewMinutes
-                  ? tr('5. Ảnh chụp buổi họp phụ huynh *', '5. Meeting screenshot / photo *')
-                  : tr('5. Ảnh chụp buổi họp (tùy chọn với Quản lý)', '5. Meeting photo (optional for Admin)')}
+              <label className="mt-1.5 flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-medium text-stone-700 sm:min-h-[28px]">
+                <input
+                  type="checkbox"
+                  data-testid="pm-minutes-followup-checkbox"
+                  checked={hasFollowUpNeed}
+                  onChange={(e) => {
+                    setHasFollowUpNeed(e.target.checked);
+                    setFollowUpTouched(true);
+                  }}
+                  className="h-4 w-4 rounded accent-red-800"
+                />
+                <span className={hasFollowUpNeed ? 'font-bold text-red-800' : ''}>
+                  {tr(
+                    'Có ý kiến phụ huynh cần Quản lý Trung tâm xem & hỗ trợ',
+                    'Needs Center Admin follow-up'
+                  )}
+                </span>
               </label>
-              <button
-                type="button"
-                onClick={() => void handlePasteFromClipboardButton()}
-                className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
-              >
-                <ClipboardPaste className="h-3 w-3" />
-                <span>{tr('Dán ảnh (Ctrl+V)', 'Paste image (Ctrl+V)')}</span>
-              </button>
             </div>
+
+            {/* 5. Ảnh chụp buổi họp */}
+            <div>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label className="font-bold text-stone-700">
+                  {isTeacherNewMinutes
+                    ? tr('5. Ảnh chụp buổi họp *', '5. Meeting screenshot / photo *')
+                    : tr('5. Ảnh chụp buổi họp (tùy chọn với Quản lý)', '5. Meeting photo (optional for Admin)')}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => void handlePasteFromClipboardButton()}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50 sm:min-h-[28px]"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5" />
+                  <span>{tr('Dán ảnh (Ctrl+V)', 'Paste image (Ctrl+V)')}</span>
+                </button>
+              </div>
 
             {pasteHint && (
               <p className="mb-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
@@ -822,90 +862,124 @@ export const ParentMeetingProofModal: React.FC<ParentMeetingProofModalProps> = (
             )}
           </div>
 
-          {/* 6. Tệp biên bản & Link video (tùy chọn) */}
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-stone-200 bg-stone-50/50 p-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 flex items-center gap-1.5 font-bold text-stone-700">
-                <Paperclip className="h-3.5 w-3.5 text-stone-500" />
-                <span>{tr('Tệp biên bản (PDF/Word, tùy chọn)', 'Minutes file (optional)')}</span>
-              </label>
-              <input
-                ref={minutesDocInputRef}
-                type="file"
-                accept=".pdf,.doc,.docx,.xlsx,.xls,image/*"
-                data-testid="pm-minutes-doc-input"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] || null;
-                  setMinutesDocFile(f);
-                  setErrorMsg('');
-                }}
-                className="hidden"
-              />
-              {minutesDocFile || existingMinutesFileUrl ? (
-                <div className="flex items-center justify-between gap-1.5 rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-[11px]">
-                  <span className="truncate font-semibold text-stone-800">
-                    {minutesDocFile?.name || existingMinutesFileName || tr('Tệp biên bản đã đính kèm', 'Attached file')}
+            {/* 6. Tệp biên bản & Link video (tùy chọn — thu gọn mặc định) */}
+            <div className="rounded-xl border border-stone-200 bg-stone-50/50">
+              <button
+                type="button"
+                onClick={() => setShowOptionalExtras((v) => !v)}
+                className="flex min-h-[38px] w-full items-center justify-between px-3 py-2 text-left text-xs font-semibold text-stone-700 hover:text-stone-900 sm:min-h-[32px]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Paperclip className="h-3.5 w-3.5 text-stone-500" />
+                  <span>
+                    {tr(
+                      'Đính kèm tệp biên bản hoặc link video buổi họp (không bắt buộc)',
+                      'Attach minutes file or meeting video link (optional)'
+                    )}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMinutesDocFile(null);
-                      setExistingMinutesFileUrl('');
-                      setExistingMinutesFileName('');
-                      if (minutesDocInputRef.current) minutesDocInputRef.current.value = '';
-                    }}
-                    className="shrink-0 font-bold text-rose-700 hover:underline"
-                  >
-                    {tr('Bỏ', 'Remove')}
-                  </button>
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-stone-400 transition-transform duration-200 ${
+                    showOptionalExtras ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              <div
+                className={`grid transition-[grid-template-rows] duration-200 ease-out ${
+                  showOptionalExtras ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="grid grid-cols-1 gap-3 border-t border-stone-200 p-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 flex items-center gap-1.5 font-semibold text-stone-700">
+                        <Paperclip className="h-3.5 w-3.5 text-stone-500" />
+                        <span>{tr('Tệp biên bản (PDF / Word / Excel)', 'Minutes file')}</span>
+                      </label>
+                      <input
+                        ref={minutesDocInputRef}
+                        type="file"
+                        accept=".pdf,.doc,.docx,.xlsx,.xls,image/*"
+                        data-testid="pm-minutes-doc-input"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0] || null;
+                          setMinutesDocFile(f);
+                          setErrorMsg('');
+                        }}
+                        className="hidden"
+                      />
+                      {minutesDocFile || existingMinutesFileUrl ? (
+                        <div className="flex min-h-[38px] items-center justify-between gap-1.5 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs sm:min-h-[34px]">
+                          <span className="truncate font-semibold text-stone-800">
+                            {minutesDocFile?.name ||
+                              existingMinutesFileName ||
+                              tr('Tệp biên bản đã đính kèm', 'Attached file')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMinutesDocFile(null);
+                              setExistingMinutesFileUrl('');
+                              setExistingMinutesFileName('');
+                              if (minutesDocInputRef.current) minutesDocInputRef.current.value = '';
+                            }}
+                            className="shrink-0 font-bold text-red-700 hover:underline"
+                          >
+                            {tr('Bỏ', 'Remove')}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => minutesDocInputRef.current?.click()}
+                          className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 sm:min-h-[34px]"
+                        >
+                          <Upload className="h-3.5 w-3.5 text-stone-600" />
+                          <span>{tr('Chọn tệp biên bản...', 'Attach file...')}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="mb-1 flex items-center gap-1.5 font-semibold text-stone-700">
+                        <Link2 className="h-3.5 w-3.5 text-stone-500" />
+                        <span>{tr('Link video buổi họp', 'Meeting video link')}</span>
+                      </label>
+                      <input
+                        type="url"
+                        data-testid="pm-proof-recording-input"
+                        value={recordingUrl}
+                        onChange={(e) => {
+                          setRecordingUrl(e.target.value);
+                          setErrorMsg('');
+                        }}
+                        placeholder="drive.google.com/..."
+                        className="min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-base font-medium text-stone-900 focus:border-stone-700 focus:outline-none sm:min-h-[34px] sm:text-xs"
+                      />
+                    </div>
+                  </div>
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => minutesDocInputRef.current?.click()}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
-                >
-                  <Upload className="h-3.5 w-3.5 text-red-800" />
-                  <span>{tr('Chọn tệp biên bản...', 'Attach file...')}</span>
-                </button>
-              )}
+              </div>
             </div>
 
-            <div>
-              <label className="mb-1 flex items-center gap-1.5 font-bold text-stone-700">
-                <Link2 className="h-3.5 w-3.5 text-stone-500" />
-                <span>{tr('Link video record (tùy chọn)', 'Meeting video link (optional)')}</span>
-              </label>
-              <input
-                type="url"
-                data-testid="pm-proof-recording-input"
-                value={recordingUrl}
-                onChange={(e) => {
-                  setRecordingUrl(e.target.value);
-                  setErrorMsg('');
-                }}
-                placeholder="drive.google.com/..."
-                className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-900 focus:border-red-800 focus:outline-none"
-              />
-            </div>
+            {errorMsg && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50/80 px-3 py-2 text-xs font-semibold text-red-800"
+              >
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
           </div>
 
-          {errorMsg && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800"
-            >
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-3">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-stone-200 bg-stone-50/80 px-4 py-2.5">
             <button
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="min-h-[38px] rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50"
+              className="min-h-[42px] rounded-lg border border-stone-300 bg-white px-4 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100 sm:min-h-[36px]"
             >
               {tr('Hủy', 'Cancel')}
             </button>
@@ -913,7 +987,7 @@ export const ParentMeetingProofModal: React.FC<ParentMeetingProofModalProps> = (
               type="submit"
               disabled={submitting || isFutureDateBlocked}
               data-testid="pm-proof-submit-btn"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-red-800 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-red-900 disabled:opacity-60"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-red-800 px-4 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-red-900 disabled:opacity-60 sm:min-h-[36px]"
             >
               {submitting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -923,7 +997,7 @@ export const ParentMeetingProofModal: React.FC<ParentMeetingProofModalProps> = (
               <span>
                 {mode === 'edit'
                   ? tr('Lưu biên bản', 'Save minutes')
-                  : tr('Gửi biên bản về Trung tâm', 'Submit minutes')}
+                  : tr('Gửi biên bản', 'Submit minutes')}
               </span>
             </button>
           </div>

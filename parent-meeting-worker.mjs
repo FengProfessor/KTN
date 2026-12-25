@@ -9,16 +9,19 @@ export const PARENT_MEETING_DLP_ROOM_ID = 'PARENT_MEETING_STATE';
 export const PARENT_MEETING_CRON_MARKER_ROOM_ID = 'CLASS_REMINDER_LOG';
 
 export const DEFAULT_GROUP_TEMPLATE =
-  '📢 Tuần họp phụ huynh Lớp {ten_lop} (Buổi {buoi}/{tong_buoi}). Giờ & link họp trong tuần cô giáo sẽ nhắn trong nhóm lớp ạ!';
+  'Tuần này lớp {ten_lop} có buổi họp phụ huynh (Buổi {buoi}/{tong_buoi}). Cô giáo sẽ nhắn giờ và link họp trực tiếp trong nhóm lớp để quý phụ huynh tiện sắp xếp ạ.';
 
 export const DEFAULT_GROUP_MORNING_TEMPLATE =
-  '⏰ Hôm nay ({ngay_hop}) Lớp {ten_lop} họp phụ huynh. Quý phụ huynh xem nhóm lớp để vào đúng giờ hẹn nhé!';
+  'Hôm nay ({ngay_hop}) lớp {ten_lop} họp phụ huynh. Quý phụ huynh xem giờ và link họp cô giáo đã gửi trong nhóm lớp nhé.';
 
 export const DEFAULT_TEACHER_TEMPLATE =
-  'Lớp {ten_lop} bước vào tuần họp PH (Buổi {buoi}/{tong_buoi}). Cô hẹn phụ huynh linh hoạt trong tuần và gửi biên bản trước khi hết tuần nhé.';
+  'Tuần này lớp {ten_lop} có buổi họp phụ huynh (Buổi {buoi}/{tong_buoi}). Cô chủ động hẹn giờ với phụ huynh trong tuần và gửi biên bản sau khi họp xong nhé.';
 
 export const DEFAULT_TEACHER_EVENING_TEMPLATE =
-  '⚠️ Lớp {ma_lop} họp PH hôm nay ({ngay_hop}) chưa có biên bản. Cô gửi biên bản sau khi họp xong nhé.';
+  'Hôm nay ({ngay_hop}) lớp {ma_lop} có lịch họp phụ huynh. Khi họp xong, cô gửi biên bản trên hệ thống nhé.';
+
+export const DEFAULT_TEACHER_EVENING_FLEX_TEMPLATE =
+  'Tuần này lớp {ma_lop} (Buổi {buoi}/{tong_buoi}) có lịch họp phụ huynh. Nếu đã họp xong, cô gửi biên bản trên hệ thống nhé.';
 
 export const DEFAULT_NO_FOLLOWUP_FEEDBACK =
   'Phụ huynh đồng thuận, không có đề xuất thêm';
@@ -1528,7 +1531,7 @@ async function dispatchReminderPhase({
   const groupText = renderParentMeetingTemplate(groupRawTemplate, vars);
   const teacherText = renderParentMeetingTemplate(
     phase === 2
-      ? `Hôm nay (${formatYmdToVnDisplay(effectiveMeetingDate)}) lớp ${cls?.name || classCode} có buổi họp phụ huynh (Buổi ${milestoneSession}). Cô lưu ý trao đổi theo giờ đã hẹn trong nhóm và gửi biên bản ngay trong ngày nhé.`
+      ? `Hôm nay (${formatYmdToVnDisplay(effectiveMeetingDate)}) lớp ${cls?.name || classCode} có buổi họp phụ huynh (Buổi ${milestoneSession}). Khi họp xong, cô gửi biên bản trên hệ thống nhé.`
       : settings.teacherTemplate || DEFAULT_TEACHER_TEMPLATE,
     vars
   );
@@ -1539,7 +1542,7 @@ async function dispatchReminderPhase({
     chatResult = await deps.postSystemMessageToClassChat(env, {
       classCode,
       senderEmail: 'system@khongtunhi.com',
-      senderName: 'Nhắc họp phụ huynh KTN',
+      senderName: 'Học Viện Khổng Tử Nhí',
       senderRole: 'teacher',
       clientMessageId: `AUTO-PM-P${phase}-${classCode}-B${milestoneSession}`,
       content: groupText
@@ -1551,12 +1554,12 @@ async function dispatchReminderPhase({
   if (studentEmails.length > 0 && typeof deps?.emitBatchTargetedLifecycleNotifications === 'function') {
     const title =
       phase === 2
-        ? `Nhắc hôm nay họp phụ huynh · ${classCode}`
-        : `Thông báo sắp họp phụ huynh · ${classCode}`;
+        ? `Hôm nay họp phụ huynh · ${classCode}`
+        : `Tuần họp phụ huynh · ${classCode}`;
     const body =
       phase === 2
-        ? `Hôm nay (${formatYmdToVnDisplay(effectiveMeetingDate)}) lớp có buổi họp phụ huynh (Buổi ${milestoneSession}). Quý phụ huynh mở nhóm lớp để xem giờ & link cô hẹn nhé.`
-        : `Lớp sắp đến mốc Buổi ${milestoneSession}. Cô giáo sẽ trao đổi khung giờ cụ thể và gửi link họp ngay trong nhóm lớp.`;
+        ? `Hôm nay (${formatYmdToVnDisplay(effectiveMeetingDate)}) lớp có buổi họp phụ huynh (Buổi ${milestoneSession}). Xem giờ và link họp trong nhóm lớp nhé.`
+        : `Lớp bước vào tuần họp phụ huynh (Buổi ${milestoneSession}). Giờ và link họp cô giáo sẽ nhắn trong nhóm lớp.`;
     studentPushRes = await deps.emitBatchTargetedLifecycleNotifications(env, {
       recipientEmails: studentEmails,
       recipientRole: 'student',
@@ -1568,7 +1571,7 @@ async function dispatchReminderPhase({
       title,
       body,
       actionUrl: `/custom-page/so-lien-lac-test#/chat?room=${encodeURIComponent(`class:${classCode}`)}`,
-      actionLabel: 'Mở nhóm lớp',
+      actionLabel: 'Xem nhóm lớp',
       buildEventId: (em) => `PM_STU_P${phase}_${classCode}_B${milestoneSession}_${em}`,
       meta: { milestoneSession, phase },
       ctx
@@ -1589,11 +1592,11 @@ async function dispatchReminderPhase({
         classCode,
         title:
           phase === 2
-            ? `Nhắc hôm nay họp phụ huynh · ${classCode} (Buổi ${milestoneSession})`
-            : `Đến kỳ họp phụ huynh · ${classCode} (Buổi ${milestoneSession})`,
+            ? `Hôm nay họp phụ huynh · ${classCode} (Buổi ${milestoneSession})`
+            : `Tuần họp phụ huynh · ${classCode} (Buổi ${milestoneSession})`,
         body: teacherText,
         actionUrl: `/custom-page/so-lien-lac-test#/teacher/classes?class=${encodeURIComponent(classCode)}&meetings=1`,
-        actionLabel: 'Mở họp phụ huynh',
+        actionLabel: 'Xem lịch họp',
         allowSelfPush: true,
         meta: { milestoneSession, phase },
         ctx
@@ -1846,39 +1849,20 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
           );
           if (dueEvents.length === 0) continue;
 
-          // Ưu tiên event có scheduledDate === todayYmd; nếu không có thì xét event ứng với current_lesson hôm nay
-          let targetEv = dueEvents.find((e) => e.scheduledDate === todayYmd) || null;
-          if (!targetEv) {
-            const curLesson = Math.floor(Number(cls?.current_lesson || 0));
-            if (!isMilestoneSession(cfg, curLesson)) continue;
-            const candidate = dueEvents.find(
-              (e) => e.milestoneSession === curLesson && !e.scheduledDate && e.phase1Status === 'sent'
-            );
-            if (!candidate) continue;
-            const sched = scheduleMap.get(cc);
-            if (!sched || sched.status !== 'confirmed') continue;
-            if (taughtTodaySet.has(cc)) continue;
-            const upcoming =
-              typeof deps?.computeUpcomingClassSessions === 'function'
-                ? deps.computeUpcomingClassSessions(sched, nowMs, 3)
-                : [];
-            const todaySess = upcoming.find(
-              (s) => s && !s.isCancelled && String(s.date || '') === todayYmd
-            );
-            if (!todaySess) continue;
-            const minsUntilStart = (Number(todaySess.startEpochMs) - nowMs) / 60000;
-            if (minsUntilStart <= 35) continue;
-            targetEv = candidate;
-          }
-
+          // CHỈ gửi Nhịp 2 ("Hôm nay họp phụ huynh") cho phụ huynh khi giáo viên đã chọn ngày cố định trùng hôm nay.
+          // Lớp đang để chế độ Linh hoạt trong tuần (scheduledDate === null) không báo nhầm ngày dạy thường thành ngày họp.
+          const targetEv = dueEvents.find((e) => e.scheduledDate === todayYmd) || null;
           if (!targetEv) continue;
-          // Không gửi Nhịp 2 trùng ngày nếu Nhịp 1 vừa phát cùng buổi sáng hôm nay (trừ khi GV chủ động chốt ngày họp hôm nay khác ngày gửi Nhịp 1)
-          if (
-            targetEv.phase1SentAt &&
-            getVnDateParts(targetEv.phase1SentAt).dateStr === todayYmd &&
-            !targetEv.scheduledDate
-          ) {
-            continue;
+
+          const sched = scheduleMap.get(cc);
+          if (sched && sched.status === 'confirmed' && !taughtTodaySet.has(cc) && typeof deps?.computeUpcomingClassSessions === 'function') {
+            const upcoming = deps.computeUpcomingClassSessions(sched, nowMs, 3);
+            const todaySess = Array.isArray(upcoming)
+              ? upcoming.find((s) => s && !s.isCancelled && String(s.date || '') === todayYmd)
+              : null;
+            if (todaySess && (Number(todaySess.startEpochMs) - nowMs) / 60000 <= 35) {
+              continue;
+            }
           }
 
           if (queuedDispatched + phase2Dispatched >= maxDispatchesPerTick) {
@@ -1991,14 +1975,21 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
           break;
         }
 
-        const eveBody = renderParentMeetingTemplate(DEFAULT_TEACHER_EVENING_TEMPLATE, {
-          classCode: cc,
-          className: cls?.name || cc,
-          sessionNum: targetEv.milestoneSession,
-          totalLessons: cls?.total_lessons ?? null,
-          teacherName: teacherName || 'Cô giáo',
-          scheduledDate: targetEv.scheduledDate || todayYmd
-        });
+        const isPinnedEvening = Boolean(targetEv.scheduledDate && targetEv.scheduledDate === todayYmd);
+        const eveBody = renderParentMeetingTemplate(
+          isPinnedEvening ? DEFAULT_TEACHER_EVENING_TEMPLATE : DEFAULT_TEACHER_EVENING_FLEX_TEMPLATE,
+          {
+            classCode: cc,
+            className: cls?.name || cc,
+            sessionNum: targetEv.milestoneSession,
+            totalLessons: cls?.total_lessons ?? null,
+            teacherName: teacherName || 'Cô giáo',
+            scheduledDate: targetEv.scheduledDate || todayYmd
+          }
+        );
+        const eveTitle = isPinnedEvening
+          ? `Biên bản họp phụ huynh · ${cc} (Buổi ${targetEv.milestoneSession})`
+          : `Nhắc nhẹ cuối tuần · ${cc} (Buổi ${targetEv.milestoneSession})`;
 
         if (typeof deps?.emitTargetedLifecycleNotification === 'function') {
           for (const tEm of teacherEmails) {
@@ -2010,10 +2001,10 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
               recipientRole: 'teacher',
               senderEmail: 'system@khongtunhi.com',
               classCode: cc,
-              title: `Nhắc gửi biên bản họp PH hôm nay · ${cc} (Buổi ${targetEv.milestoneSession})`,
+              title: eveTitle,
               body: eveBody,
               actionUrl: `/custom-page/so-lien-lac-test#/teacher/classes?class=${encodeURIComponent(cc)}&meetings=1`,
-              actionLabel: 'Gửi biên bản ngay',
+              actionLabel: 'Gửi biên bản',
               allowSelfPush: true,
               meta: { milestoneSession: targetEv.milestoneSession, eveningReminder: true },
               ctx: options?.ctx || null
@@ -2835,7 +2826,8 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     }
 
     const nowIso = new Date(nowMs).toISOString();
-    const dateChanged = existing?.scheduledDate !== scheduledDate;
+    const prevDate = existing?.scheduledDate || null;
+    const dateChanged = prevDate !== scheduledDate;
     const saveRes = await upsertParentMeetingEvent(env, deps, {
       ...(existing || {}),
       classCode,
@@ -2843,6 +2835,7 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       status: 'due',
       phase1Status: existing?.phase1Status || 'sent',
       phase1SentAt: existing?.phase1SentAt || nowIso,
+      phase2SentAt: dateChanged ? null : existing?.phase2SentAt || null,
       scheduledDate,
       scheduledByEmail: session.email,
       scheduledAt: nowIso,
@@ -2858,24 +2851,45 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       }, 502);
     }
 
-    const shouldNotifyChat = Boolean(scheduledDate) && body?.notifyClassChat !== false && dateChanged;
+    const shouldNotifyChat =
+      dateChanged &&
+      ((Boolean(scheduledDate) && body?.notifyClassChat !== false) ||
+        (!scheduledDate && Boolean(prevDate) && body?.notifyClassChat !== false));
     let chatNotified = false;
     if (shouldNotifyChat) {
-      const vnDate = formatYmdToVnDisplay(scheduledDate);
+      const clsDisplay = cls.name || classCode;
+      const vnDate = scheduledDate ? formatYmdToVnDisplay(scheduledDate) : '';
+      const prevVnDate = prevDate ? formatYmdToVnDisplay(prevDate) : '';
+      const revTag = `${scheduledDate || 'FLEX'}-${Math.floor(nowMs / 1000)}`;
       const { studentEmails } = resolveClassRecipients(cls, roster);
-      const msgText = `📅 Lịch họp phụ huynh Lớp ${cls.name || classCode} (Buổi ${milestoneSession}): Ngày ${vnDate}. Giờ & link họp cô giáo sẽ nhắn trong nhóm nhé!`;
-      if (typeof deps?.postSystemMessageToClassChat === 'function') {
+      let msgText = '';
+      let pushTitle = '';
+      let pushBody = '';
+      if (!scheduledDate && prevDate) {
+        msgText = `Cập nhật lịch họp phụ huynh lớp ${clsDisplay} (Buổi ${milestoneSession}): thay đổi lịch ngày ${prevVnDate} sang hẹn linh hoạt trong tuần. Cô giáo sẽ nhắn lại khung giờ mới trong nhóm lớp ạ.`;
+        pushTitle = `Cập nhật lịch họp · ${classCode}`;
+        pushBody = `Cô giáo sẽ nhắn lại ngày giờ họp phụ huynh mới của lớp ${clsDisplay} trong nhóm lớp.`;
+      } else if (prevDate && scheduledDate) {
+        msgText = `Cập nhật lịch họp phụ huynh lớp ${clsDisplay} (Buổi ${milestoneSession}): chuyển từ ngày ${prevVnDate} sang ngày ${vnDate}. Giờ và link họp cô giáo sẽ nhắn trong nhóm lớp ạ.`;
+        pushTitle = `Đổi lịch họp phụ huynh · ${classCode}`;
+        pushBody = `Lớp ${clsDisplay} chuyển lịch họp sang ngày ${vnDate}. Xem giờ mới trong nhóm lớp.`;
+      } else if (scheduledDate) {
+        msgText = `Lịch họp phụ huynh lớp ${clsDisplay} (Buổi ${milestoneSession}): ngày ${vnDate}. Giờ và link họp cô giáo sẽ nhắn trong nhóm lớp nhé.`;
+        pushTitle = `Họp phụ huynh ${vnDate} · ${classCode}`;
+        pushBody = `Lớp ${clsDisplay} (Buổi ${milestoneSession}) họp ngày ${vnDate}. Xem giờ và link trong nhóm lớp.`;
+      }
+      if (msgText && typeof deps?.postSystemMessageToClassChat === 'function') {
         const cRes = await deps.postSystemMessageToClassChat(env, {
           classCode,
           senderEmail: session.email || 'system@khongtunhi.com',
-          senderName: session.name || 'Nhắc họp phụ huynh KTN',
+          senderName: session.name || 'Học Viện Khổng Tử Nhí',
           senderRole: session.role === 'teacher' ? 'teacher' : 'admin',
-          clientMessageId: `AUTO-PM-SCHED-${classCode}-B${milestoneSession}-${scheduledDate}`,
+          clientMessageId: `AUTO-PM-SCHED-${classCode}-B${milestoneSession}-${revTag}`,
           content: msgText
         }).catch(() => ({ ok: false }));
         chatNotified = Boolean(cRes?.ok);
       }
-      if (studentEmails.length > 0 && typeof deps?.emitBatchTargetedLifecycleNotifications === 'function') {
+      if (pushTitle && studentEmails.length > 0 && typeof deps?.emitBatchTargetedLifecycleNotifications === 'function') {
         await deps.emitBatchTargetedLifecycleNotifications(env, {
           recipientEmails: studentEmails,
           recipientRole: 'student',
@@ -2884,11 +2898,11 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
           eventType: 'parent_meeting_reminder',
           classCode,
           roomId: `class:${classCode}`,
-          title: `Họp phụ huynh ${vnDate} · ${classCode}`,
-          body: `Lớp ${cls.name || classCode} (Buổi ${milestoneSession}) họp ngày ${vnDate}. Xem giờ & link trong nhóm lớp.`,          
+          title: pushTitle,
+          body: pushBody,
           actionUrl: `/custom-page/so-lien-lac-test#/chat?room=${encodeURIComponent(`class:${classCode}`)}`,
-          actionLabel: 'Mở nhóm lớp',
-          buildEventId: (em) => `PM_STU_SCHED_${classCode}_B${milestoneSession}_${scheduledDate}_${em}`,
+          actionLabel: 'Xem nhóm lớp',
+          buildEventId: (em) => `PM_STU_SCHED_${classCode}_B${milestoneSession}_${revTag}_${em}`,
           meta: { milestoneSession, scheduledDate },
           ctx
         }).catch(() => null);
@@ -3277,8 +3291,8 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
           recipientRole: 'admin',
           senderEmail: session.email,
           classCode,
-          title: `📋 Biên bản họp phụ huynh · ${classCode} (Buổi ${milestoneSession})`,
-          body: `GV ${session.name || session.email} đã gửi biên bản họp ngày ${vnHeld}${attSummary}${followUpBadge}${fallbackNoteSuffix}.`,
+          title: `Biên bản họp phụ huynh · ${classCode} (Buổi ${milestoneSession})`,
+          body: `Giáo viên ${session.name || session.email} đã gửi biên bản họp ngày ${vnHeld}${attSummary}${followUpBadge}${fallbackNoteSuffix}.`,
           actionUrl: `/custom-page/so-lien-lac-test#/admin/classes?view=parent-meetings&class=${encodeURIComponent(classCode)}`,
           actionLabel: 'Xem biên bản',
           allowSelfPush: false,
@@ -3350,20 +3364,14 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     }
 
     const customMsg = String(body?.message || '').trim();
-    const fallbackBody = renderParentMeetingTemplate(settings.teacherTemplate, {
-      classCode,
-      className: cls?.name || classCode,
-      sessionNum: milestoneSession,
-      totalLessons: cls?.total_lessons ?? null,
-      teacherName: teacherName || 'Cô giáo'
-    });
+    const fallbackBody = `Lớp ${cls?.name || classCode} (Buổi ${milestoneSession}) đang chờ biên bản họp phụ huynh. Cô cập nhật khi thuận tiện nhé.`;
     const nudgeBody = customMsg || fallbackBody;
     const nowIso = new Date(nowMs).toISOString();
 
     let sentCount = 0;
     if (typeof deps?.emitTargetedLifecycleNotification === 'function') {
       for (const tEm of teacherEmails) {
-        const res = await deps.emitTargetedLifecycleNotification(env, {
+        const res = await deps.emitTargetedLifecycleNotification(env, { 
           eventId: `PM_NUDGE_${classCode}_B${milestoneSession}_${tEm}_${nowMs}`,
           type: 'parent_meeting_teacher_reminder',
           eventType: 'parent_meeting_teacher_reminder',
@@ -3371,10 +3379,10 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
           recipientRole: 'teacher',
           senderEmail: session.email,
           classCode,
-          title: `Quản lý nhắc họp phụ huynh · ${classCode} (Buổi ${milestoneSession})`,
+          title: `Nhắc nhẹ họp phụ huynh · ${classCode} (Buổi ${milestoneSession})`,
           body: nudgeBody,
           actionUrl: `/custom-page/so-lien-lac-test#/teacher/classes?class=${encodeURIComponent(classCode)}&meetings=1`,
-          actionLabel: 'Mở họp phụ huynh',
+          actionLabel: 'Gửi biên bản',
           allowSelfPush: true,
           meta: { milestoneSession, manualNudge: true },
           ctx

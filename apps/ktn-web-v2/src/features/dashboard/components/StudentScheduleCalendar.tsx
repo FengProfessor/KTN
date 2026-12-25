@@ -885,60 +885,57 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
         {hasAnyWeekPm && (
           <div
             data-testid="student-calendar-pm-allday-row"
-            className="border-b border-amber-200/80 bg-amber-50/40"
+            className="divide-y divide-stone-200 border-b border-stone-200 bg-stone-50/85"
           >
             {flexibleWeekMeetings.length > 0 && (() => {
               const firstM = flexibleWeekMeetings[0];
               const rangeTxt = `${formatVnShortDate(firstM?.weekStartYmd || weekDays[0]?.dateStr)}–${formatVnShortDate(firstM?.weekEndYmd || weekDays[weekDays.length - 1]?.dateStr)}`;
               return (
-                <div className="grid grid-cols-[52px_minmax(0,1fr)] border-b border-amber-200/60 last:border-b-0">
-                  <div className="flex items-center justify-center border-r border-stone-200 px-1 py-1.5 text-center text-[9.5px] font-extrabold text-red-800">
+                <div className="grid grid-cols-[52px_minmax(0,1fr)] items-center">
+                  <div className="flex h-full items-center justify-center border-r border-stone-200 px-1 py-2 text-center text-[11px] font-semibold text-stone-500">
                     {tr('Họp PH', 'Meet')}
                   </div>
-                  <div className="p-1">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-md border border-amber-300 bg-gradient-to-r from-amber-100/95 via-amber-50 to-amber-100/90 px-2.5 py-1 shadow-2xs">
-                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-red-950">
-                          <CalendarHeart className="h-3 w-3 shrink-0 text-red-800" />
-                          <span>
-                            {tr(
-                              `Tuần họp linh hoạt (${rangeTxt}):`,
-                              `Flexible meeting week (${rangeTxt}):`
-                            )}
-                          </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 tabular-nums">
+                        <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-stone-400" />
+                        <span>
+                          {tr(
+                            `Họp phụ huynh · Trong tuần ${rangeTxt}:`,
+                            `Parent meeting · Week ${rangeTxt}:`
+                          )}
                         </span>
-                        {flexibleWeekMeetings.map((m) => (
-                          <button
-                            key={`pm-stu-week-${m.classCode}`}
-                            type="button"
-                            data-testid={`student-calendar-pm-week-${m.classCode}`}
-                            onClick={() => navigate(`/chat?room=${encodeURIComponent(`class:${m.classCode}`)}`)}
-                            title={tr(
-                              `Tuần họp phụ huynh ${m.className} (Buổi ${m.milestoneSession}) — Nhấn mở nhóm lớp`,
-                              `Parent meeting week ${m.className} — Open class chat`
-                            )}
-                            className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white px-2 py-0.5 text-[10px] font-extrabold text-red-950 transition-colors hover:bg-amber-100"
-                          >
-                            <span>{m.classCode}</span>
-                            <span className="rounded bg-red-800/10 px-1 text-[8.5px] text-red-900">
-                              B{m.milestoneSession}
-                            </span>
-                            <MessageSquare className="h-2.5 w-2.5 text-red-800" />
-                          </button>
-                        ))}
-                      </div>
-                      <span className="hidden text-[9.5px] font-semibold text-stone-600 lg:inline">
-                        {tr('Xem giờ hẹn trong nhóm lớp', 'Check time in class chat')}
                       </span>
+                      {flexibleWeekMeetings.map((m) => (
+                        <button
+                          key={`pm-stu-week-${m.classCode}`}
+                          type="button"
+                          data-testid={`student-calendar-pm-week-${m.classCode}`}
+                          onClick={() => navigate(`/chat?room=${encodeURIComponent(`class:${m.classCode}`)}`)}
+                          title={tr(
+                            `Họp phụ huynh lớp ${m.className} (Buổi ${m.milestoneSession}) — Mở nhóm lớp`,
+                            `Parent meeting ${m.className} — Open class chat`
+                          )}
+                          className="inline-flex items-center gap-1.5 rounded border border-stone-200 bg-white px-2 py-0.5 text-[11px] font-semibold leading-[1.45] text-stone-800 tabular-nums transition-colors hover:border-red-800 hover:text-red-800"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+                          <span>{m.classCode}</span>
+                          <span className="text-stone-400">Buổi {m.milestoneSession}</span>
+                          <MessageSquare className="h-3 w-3 text-stone-400" />
+                        </button>
+                      ))}
                     </div>
+                    <span className="hidden text-xs text-stone-500 lg:inline">
+                      {tr('Xem giờ và link họp trong nhóm lớp', 'Check exact time & link in class chat')}
+                    </span>
                   </div>
                 </div>
               );
             })()}
             {hasFixedDayWeekPm && (
               <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))]">
-                <div className="flex items-center justify-center border-r border-stone-200 px-1 py-1.5 text-center text-[9.5px] font-extrabold text-red-800">
-                  {flexibleWeekMeetings.length > 0 ? tr('Ngày chốt', 'Pinned') : tr('Họp PH', 'Meet')}
+                <div className="flex items-center justify-center border-r border-stone-200 px-1 py-1.5 text-center text-[11px] font-semibold text-stone-500">
+                  {flexibleWeekMeetings.length > 0 ? tr('Ngày hẹn', 'Date') : tr('Họp PH', 'Meet')}
                 </div>
                 {weekDays.map((wd) => {
                   const dayMeetings = pmByDate.get(wd.dateStr) || [];
@@ -956,24 +953,31 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
                           data-testid={`student-calendar-pm-${m.classCode}-${wd.dateStr}`}
                           onClick={() => navigate(`/chat?room=${encodeURIComponent(`class:${m.classCode}`)}`)}
                           title={tr(
-                            `Họp phụ huynh ${m.className} (Buổi ${m.milestoneSession}) — Nhấn để mở nhóm lớp`,
+                            `Họp phụ huynh lớp ${m.className} (Buổi ${m.milestoneSession}) — Mở nhóm lớp`,
                             `Parent meeting ${m.className} — Open class chat`
                           )}
-                          className={`flex w-full items-center justify-between gap-1 rounded-md border px-1.5 py-0.5 text-left text-[9.5px] font-extrabold shadow-2xs transition-colors ${
+                          className={`flex w-full items-center justify-between gap-1 rounded border px-1.5 py-0.5 text-left text-[11px] font-semibold leading-[1.4] tabular-nums transition-colors ${
                             wd.isToday
-                              ? 'border-red-700 bg-red-800 text-white hover:bg-red-900'
-                              : 'border-amber-300 bg-amber-100/90 text-red-950 hover:bg-amber-200'
+                              ? 'border-red-200 bg-red-50/60 text-red-950 hover:border-red-400 hover:bg-white'
+                              : 'border-stone-300 bg-white text-stone-900 hover:border-stone-500'
                           }`}
                         >
-                          <span className="truncate">{m.classCode}</span>
-                          <span className="shrink-0 rounded bg-black/10 px-1 text-[8px]">B{m.milestoneSession}</span>
+                          <span className="inline-flex min-w-0 items-center gap-1 truncate py-[0.1em] -my-[0.1em]">
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                wd.isToday ? 'bg-red-800' : 'bg-stone-600'
+                              }`}
+                            />
+                            <span className="truncate">{m.classCode}</span>
+                          </span>
+                          <span className="shrink-0 text-[10px] text-stone-400">B{m.milestoneSession}</span>
                         </button>
                       ))}
                       {hiddenCount > 0 && (
                         <button
                           type="button"
                           onClick={() => setExpandStuDayPm(true)}
-                          className="w-full rounded border border-stone-300 bg-white px-1 py-0.5 text-center text-[9px] font-extrabold text-stone-700 hover:bg-stone-100"
+                          className="w-full rounded px-1 py-0.5 text-center text-[11px] font-semibold text-stone-500 tabular-nums hover:bg-white hover:text-stone-900"
                         >
                           +{hiddenCount} {tr('lớp', 'more')}
                         </button>
@@ -1257,15 +1261,20 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
             return (
               <div
                 data-testid="student-calendar-mobile-pm-week-group"
-                className="rounded-xl border border-l-4 border-amber-300 border-l-red-800 bg-amber-50/85 px-3 py-2 shadow-2xs space-y-1.5"
+                className="space-y-2 rounded-xl border border-stone-200 border-l-[3px] border-l-amber-600 bg-white p-3 shadow-2xs"
               >
-                <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-red-900">
-                  <CalendarHeart className="h-3.5 w-3.5 shrink-0" />
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-stone-900 tabular-nums">
+                  <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-stone-500" />
                   <span>
-                    {tr(
-                      `Tuần họp PH linh hoạt (${rangeTxt}) · ${flexibleWeekMeetings.length} lớp`,
-                      `Flexible meeting week (${rangeTxt}) · ${flexibleWeekMeetings.length}`
-                    )}
+                    {flexibleWeekMeetings.length === 1
+                      ? tr(
+                          `Họp phụ huynh · Trong tuần ${rangeTxt}`,
+                          `Parent meeting · Week ${rangeTxt}`
+                        )
+                      : tr(
+                          `Họp phụ huynh trong tuần (${rangeTxt}) · ${flexibleWeekMeetings.length} lớp`,
+                          `Parent meetings (${rangeTxt}) · ${flexibleWeekMeetings.length}`
+                        )}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1275,10 +1284,11 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
                       type="button"
                       data-testid={`student-calendar-mobile-pm-week-${m.classCode}`}
                       onClick={() => navigate(`/chat?room=${encodeURIComponent(`class:${m.classCode}`)}`)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-red-950"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-900 tabular-nums"
                     >
-                      <span>{m.classCode} (B{m.milestoneSession})</span>
-                      <MessageSquare className="h-3 w-3 text-red-800" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+                      <span>{m.classCode} · Buổi {m.milestoneSession}</span>
+                      <MessageSquare className="h-3.5 w-3.5 text-stone-500" />
                     </button>
                   ))}
                 </div>
@@ -1289,26 +1299,26 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
             <div
               key={`stu-mob-pm-${m.classCode}`}
               data-testid={`student-calendar-mobile-pm-${m.classCode}`}
-              className="flex items-center justify-between gap-2 rounded-xl border border-l-4 border-amber-300 border-l-red-800 bg-amber-50/85 px-3 py-2 shadow-2xs"
+              className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 border-l-[3px] border-l-red-800 bg-white px-3 py-2.5 shadow-2xs"
             >
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-red-900">
-                  <CalendarHeart className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">
-                    {tr('Trong ngày · Họp phụ huynh', 'All day · Parent meeting')} · {m.classCode} (B{m.milestoneSession})
+                <div className="flex items-center gap-2 text-xs font-extrabold text-stone-900 tabular-nums">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-red-800" />
+                  <span className="truncate py-[0.15em] -my-[0.15em]">
+                    {tr('Họp phụ huynh', 'Parent meeting')} · {m.classCode} (Buổi {m.milestoneSession})
                   </span>
                 </div>
-                <p className="truncate text-[10.5px] text-stone-600">
-                  {tr('Giờ & link cụ thể xem trong nhóm lớp', 'Check class chat for exact time & link')}
+                <p className="truncate text-xs text-stone-500">
+                  {tr('Xem giờ và link họp trong nhóm lớp', 'Check exact time & link in class chat')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => navigate(`/chat?room=${encodeURIComponent(`class:${m.classCode}`)}`)}
-                className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg bg-red-800 px-3 py-1 text-xs font-bold text-white hover:bg-red-900"
               >
-                <MessageSquare className="h-3 w-3" />
-                <span>{tr('Nhóm lớp', 'Chat')}</span>
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span>{tr('Xem nhóm lớp', 'Chat')}</span>
               </button>
             </div>
           ))}

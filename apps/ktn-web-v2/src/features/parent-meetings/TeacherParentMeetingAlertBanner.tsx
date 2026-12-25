@@ -1,11 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CalendarHeart, Layers } from 'lucide-react';
+import { CalendarDays, ChevronRight } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { ktnApi } from '@/services/api/ktnApiClient';
-import { formatVnDateDisplay, type ParentMeetingClassSummary } from './parentMeetingUtils';
+import {
+  formatVnDateDisplay,
+  formatVnWeekRangeShort,
+  type ParentMeetingClassSummary,
+} from './parentMeetingUtils';
 import { TeacherParentMeetingsModal } from './TeacherParentMeetingsModal';
 
 export interface TeacherParentMeetingAlertBannerProps {
@@ -63,8 +67,8 @@ export const TeacherParentMeetingAlertBanner: React.FC<TeacherParentMeetingAlert
   if (dueClasses.length === 0) return null;
 
   const overdueCount = dueClasses.filter((c) => c.statusKey === 'overdue').length;
-  const visibleChips = dueClasses.slice(0, 3);
-  const remainingCount = Math.max(0, dueClasses.length - visibleChips.length);
+  const todayCount = dueClasses.filter((c) => c.isMeetingToday).length;
+  const isUrgent = overdueCount > 0 || todayCount > 0;
 
   const handleOpen = (code?: string | null) => {
     if (onOpenClassModal) {
@@ -75,96 +79,164 @@ export const TeacherParentMeetingAlertBanner: React.FC<TeacherParentMeetingAlert
     setModalOpen(true);
   };
 
+  if (dueClasses.length === 1) {
+    const only = dueClasses[0];
+    const shortSched = only.scheduledDate ? formatVnDateDisplay(only.scheduledDate).slice(0, 5) : '';
+    const wkRange = formatVnWeekRangeShort(only.flexibleWeekStart, only.flexibleWeekEnd);
+    const sessionNum = only.activeDueEvent?.milestoneSession;
+    const statusText =
+      only.statusKey === 'overdue'
+        ? tr('cần cập nhật biên bản', 'needs minutes')
+        : only.isMeetingToday
+          ? tr('họp phụ huynh hôm nay', 'meeting today')
+          : shortSched
+            ? tr(`đã hẹn ngày ${shortSched}`, `scheduled ${shortSched}`)
+            : wkRange
+              ? tr(`họp phụ huynh trong tuần ${wkRange}`, `meeting week ${wkRange}`)
+              : tr('có lịch họp phụ huynh tuần này', 'parent meeting this week');
+
+    return (
+      <>
+        <div
+          data-testid="teacher-pm-alert-banner"
+          className={`flex flex-col gap-2 rounded-xl border border-stone-200 border-l-[3px] bg-white px-3.5 py-2 shadow-2xs sm:flex-row sm:items-center sm:justify-between ${
+            isUrgent ? 'border-l-red-800' : 'border-l-amber-600'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-2 text-xs leading-[1.45]">
+            <span
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                isUrgent ? 'bg-red-800' : 'bg-amber-600'
+              }`}
+            />
+            <span className="truncate py-[0.15em] -my-[0.15em] text-stone-800 tabular-nums">
+              <strong className="font-extrabold text-stone-900">
+                {tr(`Lớp ${only.classCode}`, only.classCode)}
+              </strong>
+              {sessionNum ? ` (${tr(`Buổi ${sessionNum}`, `S${sessionNum}`)})` : ''} · {statusText}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            data-testid="teacher-pm-banner-manage-all-btn"
+            onClick={() => handleOpen(only.classCode)}
+            className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1 rounded-lg px-3 text-xs font-bold transition-colors sm:min-h-[30px] ${
+              isUrgent
+                ? 'bg-red-800 text-white hover:bg-red-900'
+                : 'border border-stone-300 bg-stone-50 text-stone-900 hover:border-red-800 hover:bg-white hover:text-red-800'
+            }`}
+          >
+            <span>{tr('Lịch & Biên bản', 'Schedule & Minutes')}</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        {!onOpenClassModal && (
+          <TeacherParentMeetingsModal
+            open={modalOpen}
+            summary={only}
+            allClasses={allClasses}
+            initialClassCode={modalClassCode}
+            onClose={() => setModalOpen(false)}
+          />
+        )}
+      </>
+    );
+  }
+
+  const visibleChips = dueClasses.slice(0, 3);
+  const remainingCount = Math.max(0, dueClasses.length - visibleChips.length);
+
   return (
     <>
       <div
         data-testid="teacher-pm-alert-banner"
-        className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 shadow-2xs ${
-          overdueCount > 0
-            ? 'border-rose-300 bg-rose-50/85'
-            : 'border-amber-300 bg-amber-50/85'
+        className={`flex flex-col gap-2 rounded-xl border border-stone-200 border-l-[3px] bg-white px-3.5 py-2 shadow-2xs sm:flex-row sm:items-center sm:justify-between ${
+          isUrgent ? 'border-l-red-800' : 'border-l-amber-600'
         }`}
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-          {overdueCount > 0 ? (
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-700" />
-          ) : (
-            <CalendarHeart className="h-3.5 w-3.5 shrink-0 text-red-800" />
-          )}
-          <span className="font-extrabold text-stone-900">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs leading-[1.45]">
+          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-stone-500" />
+          <span className="font-extrabold text-stone-900 tabular-nums">
             {overdueCount > 0
               ? tr(
-                  `Họp PH (${dueClasses.length} lớp · ${overdueCount} quá hạn):`,
-                  `Parent meetings (${dueClasses.length} · ${overdueCount} overdue):`
+                  `${dueClasses.length} lớp có lịch họp phụ huynh (${overdueCount} chờ biên bản):`,
+                  `${dueClasses.length} parent meetings (${overdueCount} awaiting minutes):`
                 )
               : tr(
-                  `Họp PH tuần này (${dueClasses.length} lớp):`,
-                  `Parent meetings (${dueClasses.length}):`
+                  `${dueClasses.length} lớp có lịch họp phụ huynh tuần này:`,
+                  `${dueClasses.length} parent meetings this week:`
                 )}
           </span>
 
-          {visibleChips.map((cls) => {
-            const shortSched = cls.scheduledDate
-              ? formatVnDateDisplay(cls.scheduledDate).slice(0, 5)
-              : '';
-            const chipTag =
-              cls.statusKey === 'overdue'
-                ? tr('Quá hạn', 'Overdue')
-                : cls.isMeetingToday
-                  ? tr('Hôm nay', 'Today')
-                  : shortSched
-                    ? shortSched
-                    : cls.activeDueEvent
-                      ? `B${cls.activeDueEvent.milestoneSession}`
-                      : '';
-            return (
-              <button
-                key={cls.classCode}
-                type="button"
-                data-testid={`teacher-pm-banner-chip-${cls.classCode}`}
-                onClick={() => handleOpen(cls.classCode)}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors ${
-                  cls.statusKey === 'overdue'
-                    ? 'border-rose-300 bg-rose-100 text-rose-950 hover:bg-rose-200'
-                    : cls.isMeetingToday
-                      ? 'border-red-300 bg-red-800 text-white hover:bg-red-900'
-                      : cls.scheduledDate
-                        ? 'border-sky-300 bg-white text-sky-950 hover:bg-sky-50'
-                        : 'border-amber-300 bg-white text-stone-900 hover:bg-amber-100'
-                }`}
-              >
-                <span>
-                  {cls.classCode}
-                  {chipTag ? ` · ${chipTag}` : ''}
-                </span>
-              </button>
-            );
-          })}
+          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap">
+            {visibleChips.map((cls) => {
+              const shortSched = cls.scheduledDate
+                ? formatVnDateDisplay(cls.scheduledDate).slice(0, 5)
+                : '';
+              const chipTag =
+                cls.statusKey === 'overdue'
+                  ? tr('Chờ biên bản', 'Minutes')
+                  : cls.isMeetingToday
+                    ? tr('Hôm nay', 'Today')
+                    : shortSched
+                      ? shortSched
+                      : cls.activeDueEvent
+                        ? tr(`Buổi ${cls.activeDueEvent.milestoneSession}`, `S${cls.activeDueEvent.milestoneSession}`)
+                        : '';
+              const dotClass =
+                cls.statusKey === 'overdue' || cls.isMeetingToday
+                  ? 'bg-red-800'
+                  : cls.scheduledDate
+                    ? 'bg-stone-600'
+                    : 'bg-amber-600';
+              return (
+                <button
+                  key={cls.classCode}
+                  type="button"
+                  data-testid={`teacher-pm-banner-chip-${cls.classCode}`}
+                  onClick={() => handleOpen(cls.classCode)}
+                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors sm:min-h-[28px] ${
+                    cls.statusKey === 'overdue' || cls.isMeetingToday
+                      ? 'border-red-200 bg-red-50/50 text-red-950 hover:border-red-400 hover:bg-white'
+                      : 'border-stone-200 bg-stone-50 text-stone-800 hover:border-stone-400 hover:bg-white'
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`} />
+                  <span>
+                    {cls.classCode}
+                    {chipTag ? ` · ${chipTag}` : ''}
+                  </span>
+                </button>
+              );
+            })}
 
-          {remainingCount > 0 && (
-            <button
-              type="button"
-              data-testid="teacher-pm-banner-more-btn"
-              onClick={() => handleOpen(visibleChips[0]?.classCode)}
-              className="rounded-lg border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-extrabold text-stone-700 hover:bg-stone-100"
-            >
-              +{remainingCount} {tr('lớp khác', 'more')}
-            </button>
-          )}
+            {remainingCount > 0 && (
+              <button
+                type="button"
+                data-testid="teacher-pm-banner-more-btn"
+                onClick={() => handleOpen(visibleChips[0]?.classCode)}
+                className="inline-flex min-h-[36px] shrink-0 items-center rounded-md px-1.5 text-xs font-semibold text-stone-500 tabular-nums hover:text-stone-900 sm:min-h-[28px]"
+              >
+                +{remainingCount} {tr('lớp khác', 'more')}
+              </button>
+            )}
+          </div>
         </div>
 
         <button
           type="button"
           data-testid="teacher-pm-banner-manage-all-btn"
           onClick={() => handleOpen(dueClasses[0]?.classCode)}
-          className="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900"
+          className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1 rounded-lg px-3 text-xs font-bold tabular-nums transition-colors sm:min-h-[30px] ${
+            isUrgent
+              ? 'bg-red-800 text-white hover:bg-red-900'
+              : 'border border-stone-300 bg-white text-stone-900 hover:border-red-800 hover:text-red-800'
+          }`}
         >
-          <Layers className="h-3 w-3" />
-          <span>
-            {dueClasses.length > 1
-              ? tr(`Quản lý ${dueClasses.length} lớp`, `Manage ${dueClasses.length}`)
-              : tr('Lịch & Biên bản', 'Manage')}
-          </span>
+          <span>{tr(`Xem ${dueClasses.length} lớp`, `View ${dueClasses.length}`)}</span>
+          <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </div>
 

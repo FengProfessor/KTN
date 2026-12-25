@@ -182,7 +182,7 @@ export const BlogMediaLibraryModal: React.FC<BlogMediaLibraryModalProps> = ({
                   className="rounded-xl border border-stone-200 bg-white overflow-hidden flex flex-col"
                 >
                   <div className="aspect-[16/10] bg-stone-100 overflow-hidden">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={resolveUploadedMediaUrl(item.fileUrl)}
                       alt={item.altText || item.fileName}
                       className="w-full h-full object-cover"

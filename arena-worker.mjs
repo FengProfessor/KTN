@@ -980,7 +980,14 @@ export async function handleArenaRequest(request, env, ctx, deps) {
     }
 
     const cacheKey = `${period}:${scope}:${track}:${scope === 'class' ? classCode : '*'}:${window.startIso}`;
-    const bypassCache = url.searchParams.get('nocache') === '1';
+    const bypassRequester = url.searchParams.get('nocache') === '1'
+      ? await deps.extractSessionFromRequest(request, env).catch(() => null)
+      : null;
+    const bypassCache = Boolean(
+      url.searchParams.get('nocache') === '1' &&
+      bypassRequester &&
+      (bypassRequester.role === 'admin' || bypassRequester.role === 'teacher')
+    );
     const cached = !bypassCache ? LEADERBOARD_EDGE_CACHE.get(cacheKey) : null;
     const edgeCacheKey = !bypassCache ? buildArenaEdgeCacheKey(env, cacheKey) : null;
     let baseRows = null;
@@ -1849,13 +1856,40 @@ export async function handleArenaRequest(request, env, ctx, deps) {
       if (env?.KTN_ARENA_MATCH) {
         try {
           const stub = env.KTN_ARENA_MATCH.get(env.KTN_ARENA_MATCH.idFromName(m.id));
-          await stub.fetch(`${DO_BASE}/join`, {
+          const joinPayload = {
+            startedAt: nowIso,
+            player2: { email, name: displayName, mmr: myMmr, score: 0, wordsCrushed: 0, bestCombo: 0, accuracy: 100, done: false },
+          };
+          const doJoinRes = await stub.fetch(`${DO_BASE}/join`, {
             method: 'POST',
-            body: JSON.stringify({
-              startedAt: nowIso,
-              player2: { email, name: displayName, mmr: myMmr, score: 0, wordsCrushed: 0, bestCombo: 0, accuracy: 100, done: false },
-            }),
+            body: JSON.stringify(joinPayload),
           });
+          if (doJoinRes && doJoinRes.status === 404) {
+            await stub.fetch(`${DO_BASE}/init`, {
+              method: 'POST',
+              body: JSON.stringify({
+                matchId: m.id,
+                roomCode,
+                difficulty: m.difficulty || 'easy',
+                levelId: m.level_id || 'hsk1',
+                boardSeed: m.board_seed || '',
+                durationSec,
+                status: 'active',
+                startedAt: nowIso,
+                player1: {
+                  email: String(m.player1_email || '').toLowerCase(),
+                  name: m.player1_name || 'Người chơi 1',
+                  mmr: Number(m.player1_mmr || 1000),
+                  score: Number(m.player1_score || 0),
+                  wordsCrushed: Number(m.player1_words || 0),
+                  bestCombo: Number(m.player1_combo || 0),
+                  accuracy: Number(m.player1_accuracy || 100),
+                  done: false,
+                },
+                player2: joinPayload.player2,
+              }),
+            });
+          }
         } catch {
           // ignore DO join errors
         }

@@ -363,16 +363,39 @@ function sanitizeBearerHeaderToken(rawToken) {
   return clean;
 }
 
+function checkInMemoryConsultationFallbackLimit(key, maxReqs = 30, windowMs = 60_000) {
+  if (!globalThis.__ktnConsultFallbackBuckets) {
+    globalThis.__ktnConsultFallbackBuckets = new Map();
+  }
+  const buckets = globalThis.__ktnConsultFallbackBuckets;
+  const nowMs = Date.now();
+  const cleanKey = String(key || 'local').slice(0, 120);
+  const recent = (buckets.get(cleanKey) || []).filter((ts) => ts > nowMs - windowMs);
+  if (recent.length >= maxReqs) {
+    buckets.set(cleanKey, recent);
+    return false;
+  }
+  recent.push(nowMs);
+  if (buckets.has(cleanKey)) buckets.delete(cleanKey);
+  buckets.set(cleanKey, recent);
+  while (buckets.size > 2000) {
+    const oldest = buckets.keys().next().value;
+    if (oldest === undefined) break;
+    buckets.delete(oldest);
+  }
+  return true;
+}
+
 async function safeCheckConsultationLimit(env, key) {
   if (!env?.KTN_CONSULTATION_LIMIT || typeof env.KTN_CONSULTATION_LIMIT.limit !== 'function') {
-    return true;
+    return checkInMemoryConsultationFallbackLimit(key);
   }
   try {
     const res = await env.KTN_CONSULTATION_LIMIT.limit({ key: String(key || 'local') });
     return res ? res.success !== false : true;
   } catch (err) {
     console.warn('[Consultation] Rate limiter binding degraded, failing open:', err?.message || err);
-    return true;
+    return checkInMemoryConsultationFallbackLimit(key);
   }
 }
 
@@ -1241,7 +1264,7 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
           const ko = item.ktn_orders || {};
           const rawNote = String(ko.note || '');
           let meta = {};
-          const marker = rawNote.match(/<!--KTN_META:(.*?)-->/s);
+          const marker = rawNote.match(/<!--KTN_(?:ORDER_)?META:(.*?)-->/s);
           if (marker) {
             try { meta = JSON.parse(marker[1]); } catch {}
           }

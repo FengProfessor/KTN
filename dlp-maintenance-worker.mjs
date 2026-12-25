@@ -12,9 +12,16 @@ export const EPHEMERAL_DLP_RETENTION_RULES = [
     retentionDays: 90,
     extraFilter: 'id=not.like.REVOKED_BEFORE_*&id=not.like.REVOKED_EMAIL_*',
   },
-  { prefix: 'PROVISIONING_JOB', match: 'prefix_or_eq', retentionDays: 30 },
+  { prefix: 'PROVISIONING_JOB', match: 'prefix_or_eq', retentionDays: 60 },
   { prefix: 'CLASS_CREATE_IDEMPOTENCY', match: 'prefix_or_eq', retentionDays: 30 },
   { prefix: 'CLASS_REMINDER_LOG', match: 'prefix_or_eq', retentionDays: 8 },
+];
+
+export const EXTENDED_DLP_RETENTION_RULES = [
+  { prefix: 'FORUM_SLA_REMINDER_LOG', match: 'prefix_or_eq', retentionDays: 30 },
+  { prefix: 'KTN_LIFECYCLE_NOTIFICATION', match: 'prefix_or_eq', retentionDays: 45 },
+  { prefix: 'TEACHER_COMPLETION_REMINDER', match: 'prefix_or_eq', retentionDays: 60 },
+  { prefix: 'WD_TRAFFIC_DAILY', match: 'prefix_or_eq', retentionDays: 120 },
 ];
 
 export const PROTECTED_DLP_PREFIXES = new Set([
@@ -28,21 +35,29 @@ export const PROTECTED_DLP_PREFIXES = new Set([
   'STUDENT_LIFECYCLE',
   'CLASS_TEACHING_ASSIGNMENT',
   'WATCHDOG_CONFIG',
+  'CLASS_SESSION_AUDIT',
+  'ATTENDANCE_LOG',
+  'PARENT_MEETING_STATE',
+  'TUITION_CYCLE_ARCHIVE',
+  'APPROVAL_QUEUE',
 ]);
 
 /**
  * Deletes expired rows for strictly ephemeral operational namespaces from `ktn_dlp_alerts`.
  * Never touches protected configuration, directory, or credential records.
  */
-export async function pruneEphemeralDlpState(env, supabaseRequest, nowMs = Date.now()) {
+export async function pruneEphemeralDlpState(env, supabaseRequest, nowMs = Date.now(), options = {}) {
   const summary = {
     ok: true,
     ranAt: new Date(nowMs).toISOString(),
     prunedByPrefix: {},
     errors: [],
   };
+  const rules = options?.includeExtended
+    ? [...EPHEMERAL_DLP_RETENTION_RULES, ...EXTENDED_DLP_RETENTION_RULES]
+    : EPHEMERAL_DLP_RETENTION_RULES;
 
-  for (const rule of EPHEMERAL_DLP_RETENTION_RULES) {
+  for (const rule of rules) {
     if (PROTECTED_DLP_PREFIXES.has(rule.prefix)) continue;
     const cutoffIso = new Date(nowMs - rule.retentionDays * 86400_000).toISOString();
     let filter = `or=(room_id.eq.${encodeURIComponent(rule.prefix)},room_id.like.${encodeURIComponent(

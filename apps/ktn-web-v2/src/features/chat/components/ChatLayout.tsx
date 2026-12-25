@@ -432,7 +432,7 @@ export const ChatLayout: React.FC = () => {
     refetch: refetchReadReceipts,
   } = useRoomReadReceipts(resolvedRoomId, {
     enabled: Boolean(resolvedRoomId),
-    refetchInterval: inspectedSeenMessage ? 5000 : 15000,
+    refetchInterval: !docVisible ? false : inspectedSeenMessage ? 5000 : 45000,
   });
 
   const activeInspectedSeenMessage = useMemo(() => {

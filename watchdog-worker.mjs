@@ -1253,10 +1253,24 @@ export async function recordWatchdogEvent(env, deps, rawEvent = {}, options = {}
     Boolean(config?.botToken && config?.ownerChatId);
 
   if (canAlertNow) {
+    const isUnauthGuestClient =
+      curSource === 'client' &&
+      (rawEvent?.verifiedSession === false || ((!group.roleBucket || group.roleBucket === 'guest') && !actorEmail));
+    if (!globalThis.__ktnGuestTelegramAlertTimestamps) {
+      globalThis.__ktnGuestTelegramAlertTimestamps = [];
+    }
+    globalThis.__ktnGuestTelegramAlertTimestamps = globalThis.__ktnGuestTelegramAlertTimestamps.filter(
+      (ts) => ts > nowMs - 10 * 60_000
+    );
+    const guestBudgetAllowed =
+      !isUnauthGuestClient || globalThis.__ktnGuestTelegramAlertTimestamps.length < 5;
     const lastAlertMs = group.lastAlertedAt ? Date.parse(group.lastAlertedAt) : 0;
     const cooldownMs = Number(config.cooldownMs || WATCHDOG_COOLDOWN_MS);
     const reopenedAfterResolve = existing?.status === 'resolved';
-    if (!lastAlertMs || reopenedAfterResolve || nowMs - lastAlertMs >= cooldownMs) {
+    if (guestBudgetAllowed && (!lastAlertMs || reopenedAfterResolve || nowMs - lastAlertMs >= cooldownMs)) {
+      if (isUnauthGuestClient) {
+        globalThis.__ktnGuestTelegramAlertTimestamps.push(nowMs);
+      }
       const sendRes = await sendTelegramAlertForGroup(env, deps, config, group, {
         isFlushSummary: Boolean(!reopenedAfterResolve && lastAlertMs && group.sinceLastAlertCount > 1),
       }).catch(() => ({ ok: false }));
@@ -2249,11 +2263,12 @@ async function handleTelegramWebhook(request, env, deps) {
   if (!config.botToken) {
     return deps.jsonResponse({ ok: false, error: 'BOT_NOT_CONFIGURED' }, 404);
   }
-  if (config.webhookSecret) {
-    const incomingSecret = String(request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '');
-    if (!constantTimeEqual(incomingSecret, config.webhookSecret)) {
-      return deps.jsonResponse({ ok: false, error: 'INVALID_TELEGRAM_SECRET' }, 403);
-    }
+  if (!config.webhookSecret || String(config.webhookSecret).trim().length < 12) {
+    return deps.jsonResponse({ ok: false, error: 'TELEGRAM_WEBHOOK_SECRET_REQUIRED' }, 503);
+  }
+  const incomingSecret = String(request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '');
+  if (!constantTimeEqual(incomingSecret, config.webhookSecret)) {
+    return deps.jsonResponse({ ok: false, error: 'INVALID_TELEGRAM_SECRET' }, 403);
   }
 
   const update = await request.json().catch(() => null);
@@ -2670,8 +2685,13 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
       return deps.jsonResponse({ ok: true, ignored: true, reason: 'RATE_LIMITED' }, 202);
     }
     bucket.push(nowMs);
-    if (ingestRateBuckets.size > 2000) ingestRateBuckets.clear();
+    if (ingestRateBuckets.has(clientIp)) ingestRateBuckets.delete(clientIp);
     ingestRateBuckets.set(clientIp, bucket);
+    while (ingestRateBuckets.size > 2000) {
+      const oldestIp = ingestRateBuckets.keys().next().value;
+      if (oldestIp === undefined) break;
+      ingestRateBuckets.delete(oldestIp);
+    }
 
     const rawText = await request.text().catch(() => '');
     if (!rawText || rawText.length > 12_288) {
@@ -2697,9 +2717,10 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
     const res = await recordWatchdogEvent(env, deps, {
       kind: String(body?.kind || 'client_error'),
       source: 'client',
+      verifiedSession: Boolean(session?.email),
       role: session?.role || body?.role || 'guest',
-      adminTier: session?.adminTier || body?.adminTier,
-      actorEmail: session?.email || body?.actorEmail || '',
+      adminTier: session?.adminTier || (session?.role ? body?.adminTier : undefined),
+      actorEmail: session?.email || '',
       actorName: session?.name || '',
       screenPath: String(body?.screenPath || ''),
       screenLabel: String(body?.screenLabel || ''),

@@ -24,13 +24,24 @@ function parseArgs(argv) {
 }
 
 function redactSecrets(text) {
-  return String(text || '')
+  let out = String(text || '')
     .replace(/AIza[0-9A-Za-z_-]{8,}/g, '[redacted-key]')
     .replace(/ya29\.[0-9A-Za-z_.-]{8,}/g, '[redacted-oauth]')
     .replace(/1\/\/[0-9A-Za-z_.-]{8,}/g, '[redacted-refresh]')
     .replace(/gh[pousr]_[0-9A-Za-z_]{8,}/g, '[redacted-gh]')
-    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')
-    .slice(0, 1200);
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]');
+  for (const envName of [
+    'KTN_AUTOFIX_SECRET',
+    'CLOUDFLARE_API_TOKEN',
+    'IZTEACH_ADMIN_PASSWORD',
+    'SUPABASE_SERVICE_ROLE_KEY',
+  ]) {
+    const val = String(process.env[envName] || '').trim();
+    if (val && val.length >= 6) {
+      out = out.split(val).join(`[redacted-${envName.toLowerCase()}]`);
+    }
+  }
+  return out.slice(0, 1200);
 }
 
 function runCmd(cmd, args, opts = {}) {

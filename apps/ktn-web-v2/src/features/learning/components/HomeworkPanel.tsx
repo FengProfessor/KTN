@@ -1874,7 +1874,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
 
                   {att.isImage && (
                     <div className="flex flex-wrap items-end gap-2">
-                      <img
+                      <img loading="lazy" decoding="async"
                         data-testid={attIdx === 0 ? 'homework-submitted-image-preview' : undefined}
                         src={att.resolvedUrl}
                         alt={att.title}
@@ -2237,7 +2237,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       {fileItem.mimeType.startsWith('image/') && fileItem.previewUrl ? (
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={fileItem.previewUrl}
                           alt={fileItem.name}
                           onClick={() =>

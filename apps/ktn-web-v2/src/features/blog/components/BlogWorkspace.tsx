@@ -551,6 +551,8 @@ export const BlogWorkspace: React.FC<{ standaloneBasePath?: string }> = ({
                       <div className="flex min-w-0 flex-1 items-start gap-3">
                         {post.coverImageUrl ? (
                           <img
+                        loading="lazy"
+                        decoding="async"
                             src={post.coverImageUrl}
                             alt={post.coverImageAlt || post.title}
                             className="hidden h-14 w-20 shrink-0 rounded-lg border border-gray-200 object-cover sm:block"

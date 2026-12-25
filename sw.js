@@ -552,6 +552,13 @@ function resolveSwColdOpenUrl(data) {
     ) {
       const targetRoom = roomId || (classCode ? ('class:' + classCode) : (courseId ? ('course:' + courseId) : ''));
       route = targetRoom ? ('/chat?room=' + encodeURIComponent(targetRoom)) : '/chat';
+    } else if (
+      type.indexOf('arena_') === 0 ||
+      type.indexOf('pvp_') === 0 ||
+      type === 'word_crush_invite'
+    ) {
+      const rawArenaCode = String(data.roomCode || data.room_code || '').replace(/\D/g, '').slice(0, 4);
+      route = rawArenaCode.length === 4 ? ('/games?tab=pvp&roomCode=' + rawArenaCode) : '/games?tab=pvp';
     } else {
       route = '/notifications';
     }

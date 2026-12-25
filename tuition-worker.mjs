@@ -2481,7 +2481,7 @@ async function autoResolvePendingTuitionProposals(
     }).catch(() => ({ ok: false }));
 
     if (!saveRes?.ok) {
-      await deps.supabaseRequest(env, `ktn_dlp_alerts?id=eq.${encodeURIComponent(rowId)}`, {
+      await deps.supabaseRequest(env, `ktn_dlp_alerts?id=eq.${encodeURIComponent(rowId)}&resolved=eq.false`, {
         method: 'PATCH',
         prefer: 'return=minimal',
         body: {

@@ -535,7 +535,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v3.14.25'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.27'
 };
 
 // ============================================================================
@@ -557,6 +557,26 @@ const __ktnActiveTeachersCache = new Map();
 const __ktnTokenNotRevokedCache = new Map();
 const __ktnLegacyChatReadCache = new Map();
 const __ktnLegacyRoomReadStateCache = new Map();
+const __ktnSingleFlightLoaders = new Map();
+
+function runSingleFlightLoader(flightKey, factory) {
+  if (!flightKey) return factory();
+  const existing = __ktnSingleFlightLoaders.get(flightKey);
+  if (existing) return existing;
+  const p = Promise.resolve()
+    .then(() => factory())
+    .finally(() => {
+      if (__ktnSingleFlightLoaders.get(flightKey) === p) {
+        __ktnSingleFlightLoaders.delete(flightKey);
+      }
+    });
+  __ktnSingleFlightLoaders.set(flightKey, p);
+  return p;
+}
+
+function sanitizePostgrestFilterToken(raw) {
+  return String(raw ?? '').replace(/[\\%_*,()".]/g, '').trim();
+}
 
 function setBoundedCache(map, key, val, maxSize = 400) {
   if (!map || !key) return;
@@ -1158,7 +1178,7 @@ function invalidateHotReadCachesForMutation(path, ctx = null) {
       ctx
     );
   } else if (p.startsWith('/api/ktn/tuition') || p.startsWith('/api/ktn/orders') || p.startsWith('/api/ktn/sepay')) {
-    bumpHotReadNamespaces(['tuition_overview'], ctx);
+    bumpHotReadNamespaces(['tuition_overview', 'executive_overview'], ctx);
   } else if (
     p.startsWith('/api/ktn/homework') ||
     p.startsWith('/api/ktn/homeworks') ||
@@ -1566,10 +1586,15 @@ async function enforceEndpointRateLimit(request, env, options = {}) {
     return jsonResponse({ ok: false, error: errorCode, message }, 429);
   }
   recent.push(now);
-  if (globalThis.__ktnEndpointRateBuckets.size > 4000) {
-    globalThis.__ktnEndpointRateBuckets.clear();
+  if (globalThis.__ktnEndpointRateBuckets.has(bucketKey)) {
+    globalThis.__ktnEndpointRateBuckets.delete(bucketKey);
   }
   globalThis.__ktnEndpointRateBuckets.set(bucketKey, recent);
+  while (globalThis.__ktnEndpointRateBuckets.size > 4000) {
+    const oldestBucket = globalThis.__ktnEndpointRateBuckets.keys().next().value;
+    if (oldestBucket === undefined) break;
+    globalThis.__ktnEndpointRateBuckets.delete(oldestBucket);
+  }
   return null;
 }
 
@@ -2107,6 +2132,13 @@ function resolveSwColdOpenUrl(data) {
     ) {
       const targetRoom = roomId || (classCode ? ('class:' + classCode) : (courseId ? ('course:' + courseId) : ''));
       route = targetRoom ? ('/chat?room=' + encodeURIComponent(targetRoom)) : '/chat';
+    } else if (
+      type.indexOf('arena_') === 0 ||
+      type.indexOf('pvp_') === 0 ||
+      type === 'word_crush_invite'
+    ) {
+      const rawArenaCode = String(data.roomCode || data.room_code || '').replace(/\\D/g, '').slice(0, 4);
+      route = rawArenaCode.length === 4 ? ('/games?tab=pvp&roomCode=' + rawArenaCode) : '/games?tab=pvp';
     } else {
       route = '/notifications';
     }
@@ -3620,8 +3652,22 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
     }
 
     dayResults.sort((a, b) => a.startTime.localeCompare(b.startTime) || (a.isMakeup ? 1 : 0) - (b.isMakeup ? 1 : 0));
-    let remainingTaughtToConsume = taughtCountByDate ? (taughtCountByDate.get(dateStr) || 0) : 0;
+    const dateTaughtEntry = taughtCountByDate ? taughtCountByDate.get(dateStr) : null;
+    const exactTaughtSlots =
+      dateTaughtEntry && typeof dateTaughtEntry === 'object' && dateTaughtEntry.slots instanceof Set
+        ? new Set(dateTaughtEntry.slots)
+        : null;
+    let remainingTaughtToConsume =
+      typeof dateTaughtEntry === 'number'
+        ? dateTaughtEntry
+        : dateTaughtEntry && typeof dateTaughtEntry === 'object'
+          ? Math.max(0, Number(dateTaughtEntry.unslottedCount || 0))
+          : 0;
     for (const item of dayResults) {
+      if (!item.isCancelled && exactTaughtSlots && item.startTime && exactTaughtSlots.has(item.startTime)) {
+        exactTaughtSlots.delete(item.startTime);
+        continue;
+      }
       if (!item.isCancelled && remainingTaughtToConsume > 0) {
         remainingTaughtToConsume -= 1;
         continue;
@@ -5838,10 +5884,17 @@ async function runClassScheduleReminders(env, options = {}) {
     return primaryRes;
   };
   const fetchTaughtSessions = async () => {
-    const q = filterClassCode
-      ? `ktn_class_sessions?class_code=eq.${encodeURIComponent(filterClassCode)}&status=eq.taught&select=class_code,session_date,status`
-      : 'ktn_class_sessions?status=eq.taught&select=class_code,session_date,status';
-    return fetchAllSupabaseRows(env, q, { pageSize: 1000, maxPages: 5 }).catch(() => ({ ok: false, data: [] }));
+    const qWithSlot = filterClassCode
+      ? `ktn_class_sessions?class_code=eq.${encodeURIComponent(filterClassCode)}&status=eq.taught&select=class_code,session_date,slot_start_time,status`
+      : 'ktn_class_sessions?status=eq.taught&select=class_code,session_date,slot_start_time,status';
+    const r = await fetchAllSupabaseRows(env, qWithSlot, { pageSize: 1000, maxPages: 5 }).catch(() => ({ ok: false, status: 500, data: [] }));
+    if (r && !r.ok && r.status === 400) {
+      const qFallback = filterClassCode
+        ? `ktn_class_sessions?class_code=eq.${encodeURIComponent(filterClassCode)}&status=eq.taught&select=class_code,session_date,status`
+        : 'ktn_class_sessions?status=eq.taught&select=class_code,session_date,status';
+      return fetchAllSupabaseRows(env, qFallback, { pageSize: 1000, maxPages: 5 }).catch(() => ({ ok: false, data: [] }));
+    }
+    return r;
   };
   const [clsRes, allStuRes, allTeaRes, stuLifecycleMap, recentReminderLogRes, taughtSessRes, teachingAssignRes, taMod] = await Promise.all([
     supabaseRequest(
@@ -5873,10 +5926,17 @@ async function runClassScheduleReminders(env, options = {}) {
     for (const sr of taughtSessRes.data) {
       const cc = String(sr?.class_code || '').trim().toUpperCase();
       const sd = String(sr?.session_date || '').trim();
+      const slotHm = normalizeTimeHHMM(sr?.slot_start_time || '', '');
       if (cc && /^\d{4}-\d{2}-\d{2}$/.test(sd)) {
         if (!taughtDatesByClass.has(cc)) taughtDatesByClass.set(cc, new Map());
         const byDate = taughtDatesByClass.get(cc);
-        byDate.set(sd, (byDate.get(sd) || 0) + 1);
+        let entry = byDate.get(sd);
+        if (!entry || typeof entry !== 'object') {
+          entry = { slots: new Set(), unslottedCount: typeof entry === 'number' ? entry : 0 };
+          byDate.set(sd, entry);
+        }
+        if (slotHm) entry.slots.add(slotHm);
+        else entry.unslottedCount += 1;
       }
     }
   }
@@ -6474,8 +6534,12 @@ function getRoleTargetPage(role) {
 // ============================================================================
 const hmacKeyPromiseCache = new Map();
 
-async function getHmacKey(secret) {
-  const effectiveSecret = secret || 'ktn-default-change-me-in-production-env';
+async function getHmacKey(secret, env = null) {
+  const clean = String(secret || '').trim();
+  if (!clean && (env?.KTN_STRICT_SECRETS === 'true' || (env && isRealProdSupabaseUrl(env)))) {
+    throw new Error('MISSING_PRODUCTION_SESSION_SECRET');
+  }
+  const effectiveSecret = clean || KTN_LEGACY_DEFAULT_SECRET;
   let cached = hmacKeyPromiseCache.get(effectiveSecret);
   if (!cached) {
     const enc = new TextEncoder();
@@ -6539,7 +6603,7 @@ const MAX_SESSION_ABS_TTL_MS = 90 * 86400 * 1000;
 
 async function signSessionToken(payload, secret) {
   const nowMs = Date.now();
-  const jti = payload.jti || ('sess_' + nowMs + '_' + Math.random().toString(36).slice(2, 10));
+  const jti = payload.jti || ('sess_' + nowMs + '_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12));
   const authTime = resolveTokenAuthTimeMs(payload, jti) || nowMs;
   const rawCourses = Array.isArray(payload.onlineCourses) ? payload.onlineCourses : [];
   const exp = Math.min(nowMs + 30 * 86400 * 1000, authTime + MAX_SESSION_ABS_TTL_MS);
@@ -6870,7 +6934,12 @@ async function revokeSessionTokenServerSide(env, rawToken, jti) {
 // BẢO VỆ NỘI DUNG CẤP ĐỘ 1: CHỮ KÝ MEDIA NGẮN HẠN, MÃ HÓA HLS AES-128 & GIỚI HẠN 3 THIẾT BỊ
 // ============================================================================
 function getMediaSecret(env) {
-  return String(env?.KTN_MEDIA_SECRET || env?.KTN_SESSION_SECRET || 'ktn-media-guard-default-secret');
+  const secret = String(env?.KTN_MEDIA_SECRET || env?.KTN_SESSION_SECRET || '').trim();
+  if (secret) return secret;
+  if (env?.KTN_STRICT_SECRETS === 'true' || isRealProdSupabaseUrl(env)) {
+    throw new Error('MISSING_PRODUCTION_MEDIA_SECRET');
+  }
+  return KTN_LEGACY_MEDIA_SECRET;
 }
 
 function toCryptoBytes(input) {
@@ -7196,6 +7265,139 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
     );
   }
 
+  const contentType =
+    String(payload.ct || request.headers.get('content-type') || 'application/octet-stream')
+      .split(';')[0]
+      .trim()
+      .toLowerCase() || 'application/octet-stream';
+
+  const RELAY_BLOCKED_KEY_RE = /\.(html?|xhtml|xht|shtml|mhtml|svgz?|xml|xslt?|js|mjs|cjs|php|exe|bat|cmd|sh)(\?|$)/i;
+  const RELAY_BLOCKED_MIME_RE = /^(text\/(html|javascript|xml|xsl|xslt|x-php|x-shellscript)|application\/(xhtml\+xml|xml|javascript|x-javascript|ecmascript|x-httpd-php|x-msdownload)|image\/svg\+xml)$/i;
+  if (RELAY_BLOCKED_KEY_RE.test(primaryKey) || RELAY_BLOCKED_MIME_RE.test(contentType)) {
+    return jsonResponse({ ok: false, error: 'DANGEROUS_FILE_TYPE', message: 'Định dạng tệp script/HTML/SVG không được phép tải lên.' }, 400);
+  }
+
+  const hasRelayActiveMarkup = (u8) => {
+    if (!u8 || u8.byteLength === 0) return false;
+    const sample = new TextDecoder('utf-8', { fatal: false })
+      .decode(u8.subarray(0, Math.min(512, u8.byteLength)))
+      .replace(/^[\uFEFF\s\x00]+/, '')
+      .toLowerCase();
+    return (
+      sample.startsWith('<!doctype html') ||
+      sample.startsWith('<html') ||
+      sample.startsWith('<script') ||
+      sample.startsWith('<svg') ||
+      (sample.startsWith('<?xml') && (sample.includes('<svg') || sample.includes('<html') || sample.includes('xhtml')))
+    );
+  };
+
+  // Stream directly to R2 or single-target S3 when declaredLen > 4 MiB to prevent 95 MiB V8 RAM OOM
+  const STREAM_RELAY_THRESHOLD = 4 * 1024 * 1024;
+  if (
+    request.body &&
+    Number.isFinite(declaredLen) &&
+    declaredLen > STREAM_RELAY_THRESHOLD
+  ) {
+    let streamedBytes = 0;
+    let headerChecked = false;
+    const guardedStream = typeof TransformStream === 'function'
+      ? request.body.pipeThrough(
+          new TransformStream({
+            transform(chunk, controller) {
+              const u8 = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
+              if (!headerChecked && u8.byteLength > 0) {
+                headerChecked = true;
+                if (hasRelayActiveMarkup(u8)) {
+                  controller.error(new Error('DANGEROUS_MAGIC_BYTES'));
+                  return;
+                }
+              }
+              streamedBytes += u8.byteLength;
+              if (streamedBytes > maxBytes) {
+                controller.error(new Error('FILE_TOO_LARGE'));
+                return;
+              }
+              controller.enqueue(chunk);
+            }
+          })
+        )
+      : request.body;
+
+    if (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function') {
+      const r2Key = primaryKey.replace(/^resource\//, '');
+      try {
+        await env.KTN_MEDIA_R2.put(r2Key, guardedStream, {
+          httpMetadata: { contentType },
+          customMetadata: {
+            owner: String(payload.u || ''),
+            scope: String(payload.sc || 'homeworks'),
+            uploadedAt: new Date().toISOString()
+          }
+        });
+      } catch (e) {
+        const em = String(e?.message || '');
+        if (em.includes('DANGEROUS_MAGIC_BYTES')) return jsonResponse({ ok: false, error: 'DANGEROUS_FILE_TYPE', message: 'Nội dung tệp chứa mã HTML/SVG không an toàn.' }, 400);
+        if (em.includes('FILE_TOO_LARGE')) return jsonResponse({ ok: false, error: 'FILE_TOO_LARGE', maxBytes, message: 'Dung lượng tệp vượt quá giới hạn cho phép.' }, 413);
+        throw e;
+      }
+      const publicBase = String(env.KTN_MEDIA_R2_PUBLIC_BASE || '').trim().replace(/\/+$/, '');
+      const r2Url = publicBase ? `${publicBase}/${r2Key}` : `${requestUrlObj.origin}/api/ktn/media/r2/${r2Key}`;
+      return jsonResponse({
+        ok: true,
+        storage: 'r2',
+        s3Key: r2Key,
+        fileUrl: r2Url,
+        publicUrl: r2Url,
+        cdnUrl: r2Url,
+        size: streamedBytes || declaredLen,
+        contentType
+      });
+    }
+
+    if (payload.m !== 'sb') {
+      const vendorIdStream = env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID;
+      const candidateKeysStream = buildFallbackS3CandidateKeys(primaryKey, vendorIdStream);
+      for (const candidateKey of candidateKeysStream) {
+        const presignRes = await fetchIzTeachSignedPutUrl(env, candidateKey, contentType);
+        if (!presignRes.ok || !presignRes.signedUrl) continue;
+        const putTarget = presignRes.signedUrl.startsWith('/')
+          ? `${requestUrlObj.origin}${presignRes.signedUrl}`
+          : presignRes.signedUrl;
+        try {
+          const putRes = await fetch(putTarget, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': presignRes.fileType,
+              'Content-Length': String(declaredLen)
+            },
+            body: guardedStream,
+            duplex: 'half'
+          });
+          if (putRes && putRes.ok) {
+            const finalCdnUrl = `${CDN_LOGO.split('/resource/')[0]}/${candidateKey}`;
+            return jsonResponse({
+              ok: true,
+              storage: 's3',
+              s3Key: candidateKey,
+              fileUrl: finalCdnUrl,
+              publicUrl: finalCdnUrl,
+              cdnUrl: finalCdnUrl,
+              size: streamedBytes || declaredLen,
+              contentType: presignRes.fileType
+            });
+          }
+        } catch (e) {
+          const em = String(e?.message || '');
+          if (em.includes('DANGEROUS_MAGIC_BYTES')) return jsonResponse({ ok: false, error: 'DANGEROUS_FILE_TYPE', message: 'Nội dung tệp chứa mã HTML/SVG không an toàn.' }, 400);
+          if (em.includes('FILE_TOO_LARGE')) return jsonResponse({ ok: false, error: 'FILE_TOO_LARGE', maxBytes, message: 'Dung lượng tệp vượt quá giới hạn cho phép.' }, 413);
+        }
+        break;
+      }
+      return jsonResponse({ ok: false, error: 'STREAM_UPLOAD_FAILED', message: 'Không thể truyền luồng tệp lớn lên kho lưu trữ.' }, 502);
+    }
+  }
+
   const bodyBuf = await request.arrayBuffer();
   if (!bodyBuf || bodyBuf.byteLength <= 0) {
     return jsonResponse({ ok: false, error: 'EMPTY_FILE', message: 'Tệp tải lên bị rỗng (0 byte).' }, 400);
@@ -7211,12 +7413,9 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
       413
     );
   }
-
-  const contentType =
-    String(payload.ct || request.headers.get('content-type') || 'application/octet-stream')
-      .split(';')[0]
-      .trim()
-      .toLowerCase() || 'application/octet-stream';
+  if (hasRelayActiveMarkup(new Uint8Array(bodyBuf))) {
+    return jsonResponse({ ok: false, error: 'DANGEROUS_FILE_TYPE', message: 'Nội dung tệp chứa mã HTML/SVG không được phép tải lên.' }, 400);
+  }
 
   // Optional R2 fallback if KTN_MEDIA_R2 binding is active
   if (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function') {
@@ -8129,15 +8328,23 @@ async function revalidateAdvisorSession(verified, env) {
   }
   const isManager = advRow.role === 'manager';
   const syncedRole = isManager ? 'admin' : 'advisor';
+  const nextSess = {
+    ...verified,
+    role: syncedRole,
+    roles: [syncedRole],
+    advisorRole: isManager ? 'manager' : 'advisor',
+    ...(advRow.name ? { name: String(advRow.name).trim() } : {})
+  };
+  if (isManager) {
+    if (!SENIOR_ADMIN_EMAIL_SET.has(normalizedEmail)) {
+      nextSess.adminTier = 'ops';
+    }
+  } else {
+    delete nextSess.adminTier;
+  }
   return {
     ok: true,
-    session: {
-      ...verified,
-      role: syncedRole,
-      roles: [syncedRole],
-      advisorRole: isManager ? 'manager' : 'advisor',
-      ...(advRow.name ? { name: String(advRow.name).trim() } : {})
-    }
+    session: nextSess
   };
 }
 
@@ -8220,7 +8427,7 @@ async function revalidateStaffSession(verified, env) {
   if (verified.role === 'writer') {
     return revalidateWriterSession(verified, env);
   }
-  if (verified.adminTier === 'ops' && verified.role === 'admin') {
+  if (verified.adminTier === 'ops' && !verified.advisorRole && verified.role === 'admin') {
     const cleanEmail = normalizeEmail(verified.email || '');
     if (!cleanEmail) {
       return {
@@ -10366,7 +10573,18 @@ async function fetchAllKtnStudents(env, selectCols = '*', orderClause = 'updated
     if (cached && Date.now() < cached.expiresAt && Array.isArray(cached.res?.data)) {
       return { ...cached.res, data: cached.res.data.slice() };
     }
+    return runSingleFlightLoader(`students:${stuCacheKey}`, async () => {
+      const recheck = __ktnAllStudentsCache.get(stuCacheKey);
+      if (recheck && Date.now() < recheck.expiresAt && Array.isArray(recheck.res?.data)) {
+        return { ...recheck.res, data: recheck.res.data.slice() };
+      }
+      return _fetchAllKtnStudentsUncoalesced(env, selectCols, safeOrder, stuCacheKey);
+    }).then((r) => (r && Array.isArray(r.data) ? { ...r, data: r.data.slice() } : r));
   }
+  return _fetchAllKtnStudentsUncoalesced(env, selectCols, safeOrder, '');
+}
+
+async function _fetchAllKtnStudentsUncoalesced(env, selectCols, safeOrder, stuCacheKey) {
   const pageSize = 1000;
   const maxPages = 20;
   let offset = 0;
@@ -11190,6 +11408,24 @@ async function provisionStudentOnIzTeach(env, order) {
   }
 
   if (hasExplicitDurationTarget && targetCourseIds.length > 0) {
+    const sbExistingLimitByCourse = new Map();
+    if (requestedMode === 'extend_from_current' && email) {
+      const sbStuRes = await supabaseRequest(
+        env,
+        `ktn_students?email=eq.${encodeURIComponent(email)}&select=online_courses&limit=1`
+      ).catch(() => ({ ok: false, data: [] }));
+      const sbStuRow = sbStuRes?.ok && Array.isArray(sbStuRes.data) ? sbStuRes.data[0] : null;
+      if (Array.isArray(sbStuRow?.online_courses)) {
+        for (const oc of sbStuRow.online_courses) {
+          const ocId = String(oc?.courseId || oc?.id || '').trim();
+          const ocYmd = extractCalendarDateFromLimitTime(oc?.limitTime || oc?.expiresAt || null);
+          if (ocId && ocYmd) {
+            const prev = sbExistingLimitByCourse.get(ocId);
+            if (!prev || ocYmd > prev) sbExistingLimitByCourse.set(ocId, ocYmd);
+          }
+        }
+      }
+    }
     const coursesToApplyDuration = Array.isArray(order.durationCourseIds) && order.durationCourseIds.length > 0
       ? order.durationCourseIds.map(id => String(id || '').trim()).filter(Boolean)
       : (order.replaceCourses === true && !order.applyDurationToAllTargetCourses
@@ -11198,6 +11434,10 @@ async function provisionStudentOnIzTeach(env, order) {
 
     for (const cid of coursesToApplyDuration) {
       const existingEnt = courseEntitlementsMap[cid] || null;
+      const izYmd = extractCalendarDateFromLimitTime(existingEnt?.limitTime || null);
+      const sbYmd = sbExistingLimitByCourse.get(cid) || null;
+      const bestExistingLimit =
+        izYmd && sbYmd ? (sbYmd > izYmd ? sbYmd : izYmd) : (izYmd || sbYmd || existingEnt?.limitTime || null);
       let targetLimit = null;
       if (order.targetLimitTimeByCourse && order.targetLimitTimeByCourse[cid] !== undefined) {
         targetLimit = extractCalendarDateFromLimitTime(order.targetLimitTimeByCourse[cid]);
@@ -11207,7 +11447,7 @@ async function provisionStudentOnIzTeach(env, order) {
         const calc = computeTargetLimitTimeForCourse({
           preset: requestedPreset,
           mode: requestedMode,
-          currentLimitTime: existingEnt?.limitTime || null,
+          currentLimitTime: bestExistingLimit,
           nowMs: effectiveNowMs
         });
         if (!calc.ok) {
@@ -12595,16 +12835,14 @@ async function runWithProvisioningLock(lockKey, taskFn) {
   const nextPromise = new Promise((resolve) => {
     releaseLock = resolve;
   });
-  globalThis.__ktnProvisioningLocksMap.set(
-    key,
-    prevPromise.then(() => nextPromise, () => nextPromise)
-  );
+  const chainedPromise = prevPromise.then(() => nextPromise, () => nextPromise);
+  globalThis.__ktnProvisioningLocksMap.set(key, chainedPromise);
   await prevPromise.catch(() => {});
   try {
     return await taskFn();
   } finally {
     releaseLock();
-    if (globalThis.__ktnProvisioningLocksMap.get(key) === nextPromise) {
+    if (globalThis.__ktnProvisioningLocksMap.get(key) === chainedPromise) {
       globalThis.__ktnProvisioningLocksMap.delete(key);
     }
   }
@@ -16075,7 +16313,15 @@ async function loadAllStudentLifecycleStates(env) {
     if (cached && Date.now() < cached.expiresAt) {
       return new Map(cached.map);
     }
+    const shared = await runSingleFlightLoader(`stu_life:${sbCacheKey}`, () =>
+      _loadAllStudentLifecycleStatesUncoalesced(env, sbCacheKey)
+    );
+    return new Map(shared);
   }
+  return _loadAllStudentLifecycleStatesUncoalesced(env, '');
+}
+
+async function _loadAllStudentLifecycleStatesUncoalesced(env, sbCacheKey) {
   const map = new Map();
   const res = await fetchAllSupabaseRows(
     env,
@@ -19547,12 +19793,48 @@ function isGiaSuDirectEdgePath(normPath) {
   return normPath === '/gia-su' || normPath === '/custom-page/gia-su';
 }
 
+const ktnPublicNoCacheRefreshCooldown = new Map();
+const ktnRequestNoCacheMemo = new WeakMap();
+const PUBLIC_NOCACHE_COOLDOWN_MS = 30_000;
+
 function isRequestNoCache(request, url) {
-  if (url?.searchParams?.get('__ktn_nocache') === '1') return true;
+  if (request && typeof request === 'object' && ktnRequestNoCacheMemo.has(request)) {
+    return ktnRequestNoCacheMemo.get(request);
+  }
+  const explicitParam = url?.searchParams?.get('__ktn_nocache') === '1';
   const cc = String(
     request?.headers?.get?.('Cache-Control') || request?.headers?.get?.('cache-control') || ''
   ).toLowerCase();
-  return cc.includes('no-cache') || cc.includes('no-store') || cc.includes('max-age=0');
+  const wantsNoCache =
+    explicitParam || cc.includes('no-cache') || cc.includes('no-store') || cc.includes('max-age=0');
+  if (!wantsNoCache) return false;
+
+  const hasStaffAuthHint =
+    Boolean(request?.headers?.get?.('Authorization')) ||
+    Boolean(request?.headers?.get?.('X-KTN-Webhook-Secret')) ||
+    Boolean(request?.headers?.get?.('X-Watchdog-Autofix-Secret')) ||
+    /(?:^|;\s*)ktn_webapp_token=/.test(request?.headers?.get?.('Cookie') || '');
+  if (hasStaffAuthHint) return true;
+
+  // Unauthenticated callers: ignore browser reload Cache-Control headers completely,
+  // and rate-limit explicit ?__ktn_nocache=1 cache-refresh to at most 1 rebuild / 30s per path
+  // to prevent cache-busting DoS against upstream izTeach APIs.
+  if (!explicitParam) return false;
+  const pathKey = String(url?.pathname || '/').toLowerCase();
+  const now = Date.now();
+  const lastRefreshAt = ktnPublicNoCacheRefreshCooldown.get(pathKey) || 0;
+  if (now - lastRefreshAt < PUBLIC_NOCACHE_COOLDOWN_MS) {
+    return false;
+  }
+  if (ktnPublicNoCacheRefreshCooldown.size > 128) {
+    const oldestKey = ktnPublicNoCacheRefreshCooldown.keys().next().value;
+    if (oldestKey !== undefined) ktnPublicNoCacheRefreshCooldown.delete(oldestKey);
+  }
+  ktnPublicNoCacheRefreshCooldown.set(pathKey, now);
+  if (request && typeof request === 'object') {
+    ktnRequestNoCacheMemo.set(request, true);
+  }
+  return true;
 }
 
 function isCacheablePublicCustomPage(target, url) {
@@ -20166,6 +20448,38 @@ async function handleKtnOriginWithFailover(request, env, url) {
   }
 
   const isEnHome = isEnHomepagePath(url.pathname);
+  const isRootHomeCandidate =
+    request.method === 'GET' &&
+    (url.pathname === '/' || url.pathname === '/index.html' || isEnHome) &&
+    !request.headers.get('Authorization') &&
+    !/(?:^|;\s*)ktn_webapp_token=/.test(request.headers.get('Cookie') || '');
+  const homeEdgeCacheKey =
+    isRootHomeCandidate &&
+    isCacheablePublicCustomPage({ isSoLienLac: false }, url) &&
+    typeof caches !== 'undefined' &&
+    caches?.default
+      ? new Request(`${url.origin}${isEnHome ? '/en' : '/'}_ktn_home_v1`, { method: 'GET' })
+      : null;
+  if (homeEdgeCacheKey && !isRequestNoCache(request, url)) {
+    const cachedHome = await caches.default.match(homeEdgeCacheKey).catch(() => null);
+    if (cachedHome) {
+      const hitEtag = cachedHome.headers.get('ETag');
+      const inm = request.headers.get('If-None-Match');
+      if (hitEtag && inm && inm.trim() === hitEtag.trim()) {
+        return new Response(null, {
+          status: 304,
+          headers: {
+            ETag: hitEtag,
+            'Cache-Control': 'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
+            'X-KTN-Homepage-Cache': 'EDGE-304'
+          }
+        });
+      }
+      const hitHdrs = new Headers(cachedHome.headers);
+      hitHdrs.set('X-KTN-Homepage-Cache', 'EDGE-HIT');
+      return new Response(cachedHome.body, { status: cachedHome.status, headers: hitHdrs });
+    }
+  }
   const now = Date.now();
   const bypassCircuit = isRequestNoCache(request, url);
   if (bypassCircuit || now >= vercelOriginPausedUntilMs) {
@@ -20313,12 +20627,20 @@ async function handleKtnOriginWithFailover(request, env, url) {
               }
             });
           }
-          return rewriter.transform(
+          if (homeEdgeCacheKey && originRes.status === 200) {
+            injectHeaders.set('Cache-Control', 'public, max-age=60, s-maxage=120, stale-while-revalidate=300');
+          }
+          const rewrittenRes = rewriter.transform(
             new Response(originRes.body, {
               status: originRes.status,
               headers: injectHeaders
             })
           );
+          if (homeEdgeCacheKey && originRes.status === 200 && typeof caches !== 'undefined' && caches?.default) {
+            const toStore = rewrittenRes.clone();
+            caches.default.put(homeEdgeCacheKey, toStore).catch(() => null);
+          }
+          return rewrittenRes;
         }
         let rawHtml = await originRes.text();
         if (isViRootHome) {
@@ -20348,10 +20670,18 @@ async function handleKtnOriginWithFailover(request, env, url) {
         if (shouldInjectBridge) {
           rawHtml = injectIzTeachBridgeIfNeeded(rawHtml, path);
         }
-        return new Response(rawHtml, {
+        if (homeEdgeCacheKey && originRes.status === 200) {
+          injectHeaders.set('Cache-Control', 'public, max-age=60, s-maxage=120, stale-while-revalidate=300');
+          injectHeaders.set('ETag', `W/"ktn-home-${rawHtml.length}"`);
+        }
+        const rawOutRes = new Response(rawHtml, {
           status: originRes.status,
           headers: injectHeaders
         });
+        if (homeEdgeCacheKey && originRes.status === 200 && typeof caches !== 'undefined' && caches?.default) {
+          caches.default.put(homeEdgeCacheKey, rawOutRes.clone()).catch(() => null);
+        }
+        return rawOutRes;
       }
       const passthroughHeaders = new Headers(originRes.headers);
       passthroughHeaders.set('X-KTN-Edge-Mode', 'vercel-origin');
@@ -20757,7 +21087,8 @@ export default {
       ? Number(event.scheduledTime)
       : Date.now();
     const scheduledMinute = new Date(scheduledMs).getUTCMinutes();
-    const shouldRunQuarterHourlyJobs = !cronExpr || cronExpr === '0 3 * * *' || (scheduledMinute % 15 === 0);
+    const isActualUtc3DailyWindow = cronExpr === '0 3 * * *' && new Date(scheduledMs).getUTCHours() === 3;
+    const shouldRunQuarterHourlyJobs = !cronExpr || (!isActualUtc3DailyWindow && (scheduledMinute % 15 === 0));
     const shouldCleanStalePushEarly = !cronExpr || (scheduledMinute % 15 === 5);
 
     if (env.KTN_CONSULTATIONS_ENABLED === 'true') {
@@ -20908,37 +21239,10 @@ export default {
         const cutoff90dIso = new Date(scheduledMs - 90 * 86400 * 1000).toISOString();
         const cutoff180dIso = new Date(scheduledMs - 180 * 86400 * 1000).toISOString();
         const cutoff365dIso = new Date(scheduledMs - 365 * 86400 * 1000).toISOString();
+        // Ephemeral ktn_dlp_alerts namespaces (PUSH_EVENT_DEDUP, CLASS_REMINDER_LOG, AUTH_REVOKED,
+        // FORUM_SLA_REMINDER_LOG, KTN_LIFECYCLE_NOTIFICATION, PROVISIONING_JOB, TEACHER_COMPLETION_REMINDER,
+        // WD_TRAFFIC_DAILY) are pruned once below via pruneEphemeralDlpState to save 6 duplicate subrequests.
         await Promise.all([
-          supabaseRequest(
-            env,
-            `ktn_dlp_alerts?room_id=eq.PUSH_EVENT_DEDUP&created_at=lt.${encodeURIComponent(cutoff3dIso)}`,
-            { method: 'DELETE', prefer: 'return=minimal' }
-          ).catch(() => null),
-          supabaseRequest(
-            env,
-            `ktn_dlp_alerts?room_id=eq.CLASS_REMINDER_LOG&created_at=lt.${encodeURIComponent(cutoff8dIso)}`,
-            { method: 'DELETE', prefer: 'return=minimal' }
-          ).catch(() => null),
-          supabaseRequest(
-            env,
-            `ktn_dlp_alerts?room_id=eq.AUTH_REVOKED&id=not.like.REVOKED_BEFORE_*&id=not.like.REVOKED_EMAIL_*&created_at=lt.${encodeURIComponent(cutoff90dIso)}`,
-            { method: 'DELETE', prefer: 'return=minimal' }
-          ).catch(() => null),
-          supabaseRequest(
-            env,
-            `ktn_dlp_alerts?room_id=eq.FORUM_SLA_REMINDER_LOG&created_at=lt.${encodeURIComponent(cutoff30dIso)}`,
-            { method: 'DELETE', prefer: 'return=minimal' }
-          ).catch(() => null),
-          supabaseRequest(
-            env,
-            `ktn_dlp_alerts?room_id=eq.KTN_LIFECYCLE_NOTIFICATION&created_at=lt.${encodeURIComponent(cutoff45dIso)}`,
-            { method: 'DELETE', prefer: 'return=minimal' }
-          ).catch(() => null),
-          supabaseRequest(
-            env,
-            `ktn_dlp_alerts?room_id=eq.PROVISIONING_JOB&created_at=lt.${encodeURIComponent(cutoff90dIso)}`,
-            { method: 'DELETE', prefer: 'return=minimal' }
-          ).catch(() => null),
           !isSupabaseTableUnavailable(env, 'ktn_sync_events')
             ? supabaseRequest(
                 env,
@@ -21031,7 +21335,7 @@ export default {
           .catch(() => null);
         await import('./dlp-maintenance-worker.mjs')
           .then(({ pruneEphemeralDlpState }) =>
-            pruneEphemeralDlpState(env, supabaseRequest, scheduledMs)
+            pruneEphemeralDlpState(env, supabaseRequest, scheduledMs, { includeExtended: true })
           )
           .catch((err) => console.warn('[DLP] Cron maintenance skipped/failed:', err?.message || err));
         await import('./tuition-worker.mjs')
@@ -22277,7 +22581,7 @@ export default {
         serverNow: sessionNowIso
       };
 
-      const sessionJti = 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+      const sessionJti = 'sess_' + Date.now() + '_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       const signedToken = await signSessionToken(
         { ...sessionObj, jti: sessionJti },
         env.KTN_SESSION_SECRET
@@ -22429,7 +22733,7 @@ export default {
           }
           cleanSession.hasLiveClass = Boolean(cleanSession.classCode);
         } catch {}
-      } else if ((effectiveRole === 'advisor' || (Boolean(cleanSession.advisorRole) && cleanSession.adminTier !== 'ops')) && cleanSession.email) {
+      } else if ((effectiveRole === 'advisor' || Boolean(cleanSession.advisorRole)) && cleanSession.email) {
         try {
           const advSessRes = await supabaseRequest(
             env,
@@ -22459,10 +22763,14 @@ export default {
             cleanSession.role = 'admin';
             cleanSession.roles = ['admin'];
             cleanSession.advisorRole = 'manager';
+            if (!SENIOR_ADMIN_EMAIL_SET.has(normalizeEmail(cleanSession.email))) {
+              cleanSession.adminTier = 'ops';
+            }
           } else {
             cleanSession.role = 'advisor';
             cleanSession.roles = ['advisor'];
             cleanSession.advisorRole = 'advisor';
+            delete cleanSession.adminTier;
           }
         } catch {
           return jsonResponse({
@@ -22738,7 +23046,7 @@ export default {
         email === 'khongtunhi@gmail.com';
       const isConsultationStaffAccount =
         role === 'advisor' ||
-        (role === 'admin' && session.advisorRole === 'manager' && session.adminTier !== 'ops' && !isRotAdminEmail);
+        (role === 'admin' && session.advisorRole === 'manager' && !isRotAdminEmail);
 
       if (isConsultationStaffAccount) {
         const [advRes, advCredMeta, legacyAdmMeta] = await Promise.all([
@@ -23063,7 +23371,9 @@ export default {
       const isPublicBlogRoute = path === '/api/ktn/blog/public' || path === '/api/ktn/blog/public/track';
       const isPublicMediaR2ReadRoute =
         (request.method === 'GET' || request.method === 'HEAD') &&
-        path.startsWith('/api/ktn/media/r2/');
+        (path.startsWith('/api/ktn/media/r2/blog/') ||
+          path.startsWith('/api/ktn/media/r2/releases/') ||
+          path.startsWith('/api/ktn/media/r2/forum/'));
       const isSignedMediaUploadRoute =
         (request.method === 'PUT' || request.method === 'POST') &&
         (path === '/api/ktn/upload-media' || path === '/api/ktn/r2/put') &&
@@ -24378,13 +24688,75 @@ export default {
           return jsonResponse({ ok: false, error: 'INVALID_R2_OBJECT_KEY' }, 400);
         }
         const rangeHdr = request.headers.get('Range');
-        const isImmutableRelease = safeKey.startsWith('releases/');
-        const isPublicCacheableMedia = isImmutableRelease || safeKey.startsWith('blog/');
+        const safeKeyLower = safeKey.toLowerCase();
+        const isImmutableRelease = safeKeyLower.startsWith('releases/');
+        const isPublicForumOrBlog = safeKeyLower.startsWith('blog/') || safeKeyLower.startsWith('forum/');
+        const isPrivateUserMedia = !isImmutableRelease && !isPublicForumOrBlog;
+        if (isPrivateUserMedia) {
+          const mtRead = (url.searchParams.get('mt') || '').trim();
+          let hasValidSignedRead = false;
+          if (mtRead) {
+            const verifiedMt = await verifyS3RelayUploadToken(mtRead, getMediaSecret(env)).catch(() => null);
+            const signedKey = String(verifiedMt?.s || verifiedMt?.r || '').replace(/^resource\//, '').replace(/^\/+/, '');
+            if (verifiedMt && (!signedKey || signedKey === safeKey)) {
+              hasValidSignedRead = true;
+            }
+          }
+          if (!hasValidSignedRead) {
+            const mediaViewer = await extractSessionFromRequest(request, env);
+            if (!mediaViewer) {
+              return jsonResponse({
+                ok: false,
+                error: 'MEDIA_AUTH_REQUIRED',
+                message: 'Vui lòng đăng nhập để xem tệp đính kèm riêng tư.'
+              }, 401);
+            }
+            if (mediaViewer.role === 'writer' || mediaViewer.role === 'advisor') {
+              return jsonResponse({
+                ok: false,
+                error: 'MEDIA_SCOPE_FORBIDDEN',
+                message: 'Vai trò hiện tại không có quyền truy cập tệp học vụ riêng tư.'
+              }, 403);
+            }
+          }
+        }
+        const applySafeR2SecurityHeaders = (hdrs, rawMime) => {
+          hdrs.set('X-Content-Type-Options', 'nosniff');
+          if (isPrivateUserMedia) {
+            const reqOrigin = request.headers.get('Origin') || '';
+            if (reqOrigin && /^https:\/\/(?:[a-z0-9-]+\.)?khongtunhi\.com$/i.test(reqOrigin)) {
+              hdrs.set('Access-Control-Allow-Origin', reqOrigin);
+              hdrs.set('Vary', 'Origin');
+            } else {
+              hdrs.delete('Access-Control-Allow-Origin');
+            }
+          }
+          if (!isImmutableRelease) {
+            hdrs.set(
+              'Content-Security-Policy',
+              "sandbox; default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'"
+            );
+            const cleanMime = String(rawMime || 'application/octet-stream').split(';')[0].trim().toLowerCase();
+            const isScriptableOrActive =
+              /\.(html?|xhtml|xht|shtml|mhtml|svgz?|xml|xslt?|js|mjs|cjs|php)(\?|$)/i.test(safeKeyLower) ||
+              /^(text\/(html|javascript|xml|xsl|xslt)|application\/(xhtml\+xml|xml|javascript|x-javascript|ecmascript)|image\/svg\+xml)$/i.test(cleanMime);
+            if (isScriptableOrActive) {
+              hdrs.set('Content-Type', 'application/octet-stream');
+              const dlName = (safeKey.split('/').pop() || 'download.bin').replace(/[^a-zA-Z0-9._-]/g, '_');
+              hdrs.set('Content-Disposition', `attachment; filename="${dlName}"`);
+              return;
+            }
+          }
+          hdrs.set('Content-Type', rawMime || 'application/octet-stream');
+        };
+        const isPublicCacheableMedia = isImmutableRelease || safeKeyLower.startsWith('blog/');
         const mediaCacheControl = isImmutableRelease
           ? 'public, max-age=31536000, immutable'
           : isPublicCacheableMedia
             ? 'public, max-age=604800'
-            : 'private, max-age=86400';
+            : isPrivateUserMedia
+              ? 'private, no-store'
+              : 'public, max-age=86400';
         const edgeCacheStore =
           typeof caches !== 'undefined' && caches?.default ? caches.default : null;
         const edgeCacheKey =
@@ -24416,7 +24788,7 @@ export default {
           const obj = await env.KTN_MEDIA_R2.get(safeKey, r2Range ? { range: r2Range } : undefined);
           if (obj) {
             const resHeaders = new Headers(CORS_HEADERS);
-            resHeaders.set('Content-Type', obj.httpMetadata?.contentType || 'application/octet-stream');
+            applySafeR2SecurityHeaders(resHeaders, obj.httpMetadata?.contentType || 'application/octet-stream');
             resHeaders.set('Accept-Ranges', 'bytes');
             resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag');
             resHeaders.set('Cache-Control', mediaCacheControl);
@@ -24488,7 +24860,7 @@ export default {
                                         : safeKey.endsWith('.html')
                                           ? 'text/html; charset=utf-8'
                                           : sbRes.headers.get('Content-Type') || 'application/octet-stream';
-            resHeaders.set('Content-Type', inferredMime);
+            applySafeR2SecurityHeaders(resHeaders, inferredMime);
             resHeaders.set('Accept-Ranges', 'bytes');
             resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag');
             resHeaders.set('Cache-Control', mediaCacheControl);
@@ -24539,7 +24911,11 @@ export default {
     // ------------------------------------------------------------------------
     if (path === '/api/ktn/courses' && request.method === 'GET') {
       const sbUrlKey = String(env?.SUPABASE_URL || '');
-      const canUseCoursesCache = Boolean(sbUrlKey && !sbUrlKey.includes('mock-supabase') && url.searchParams.get('nocache') !== '1');
+      const hasCoursesAdminAuth =
+        url.searchParams.get('nocache') === '1'
+          ? Boolean((await extractSessionFromRequest(request, env))?.role === 'admin')
+          : false;
+      const canUseCoursesCache = Boolean(sbUrlKey && !sbUrlKey.includes('mock-supabase') && !hasCoursesAdminAuth);
       const coursesCacheControl = 'public, max-age=60, s-maxage=180, stale-while-revalidate=300';
       if (canUseCoursesCache && globalThis.__ktnCoursesResponseCache?.key === sbUrlKey && Date.now() < globalThis.__ktnCoursesResponseCache.expiresAt) {
         return jsonResponse(globalThis.__ktnCoursesResponseCache.payload, 200, {
@@ -27570,7 +27946,10 @@ export default {
         }
       }
 
-      const normTokens = normalizeViSearchText(rawQ).split(' ').filter(Boolean);
+      const normTokens = normalizeViSearchText(rawQ)
+        .split(' ')
+        .map((t) => sanitizePostgrestFilterToken(t))
+        .filter(Boolean);
       const buildTokenFilterClause = (tok) => {
         if (/^[a-z0-9_-]{2,40}$/i.test(tok)) {
           const tokUpper = tok.toUpperCase();
@@ -30789,6 +31168,14 @@ export default {
           if (!srcRow) {
             return jsonResponse({ ok: false, error: 'CLASS_NOT_FOUND', message: `Không tìm thấy lớp nguồn ${sourceClassCode}.` }, 404);
           }
+          if (srcRow.active === false) {
+            return jsonResponse({
+              ok: false,
+              error: 'SOURCE_CLASS_ALREADY_CLOSED',
+              classCode: sourceClassCode,
+              message: `Lớp nguồn ${sourceClassCode} đã đóng từ trước, không thể tạo lớp lên lộ trùng lặp.`
+            }, 409);
+          }
           if (dupLookup.ok && Array.isArray(dupLookup.data) && dupLookup.data[0]) {
             return jsonResponse({
               ok: false,
@@ -30871,18 +31258,8 @@ export default {
             status: hasConfirmedWeekly ? 'confirmed' : 'unconfirmed'
           }).catch(() => null);
 
-          // Close source class safely via core archival (preserves 100% teacher payroll & logs)
-          await archiveOrCloseClassCore(env, {
-            session,
-            classCode: sourceClassCode,
-            mode: 'close',
-            reason: reason || `Đã hoàn thành khóa và lên lộ mới (${newClassCode})`,
-            requestItem: pendingReq,
-            notifyTeacher: false,
-            ctx
-          });
-
-          // Enroll transferred students into newClassCode (preserving any other classes they belong to)
+          // Enroll transferred students into newClassCode FIRST (eliminating orphan window if a network error interrupts transfer),
+          // then close sourceClassCode safely via archiveOrCloseClassCore (which only detaches sourceClassCode and preserves newClassCode).
           let transferredStudentCount = 0;
           for (const stu of studentsToTransfer) {
             const stuCode = String(stu?.code || '').trim();
@@ -30946,6 +31323,17 @@ export default {
             }
             transferredStudentCount += 1;
           }
+
+          // Close source class safely via core archival (preserves 100% teacher payroll & logs while detaching sourceClassCode)
+          await archiveOrCloseClassCore(env, {
+            session,
+            classCode: sourceClassCode,
+            mode: 'close',
+            reason: reason || `Đã hoàn thành khóa và lên lộ mới (${newClassCode})`,
+            requestItem: pendingReq,
+            notifyTeacher: false,
+            ctx
+          });
 
           if (srcRow.teacher_email) {
             await emitTargetedLifecycleNotification(env, {
@@ -34076,13 +34464,24 @@ export default {
         return jsonResponse({ ok: false, message: 'Vui lòng nhập đầy đủ Họ tên và Số điện thoại Việt Nam hợp lệ (10–11 số).' }, 400);
       }
 
+      const leadClientIp = String(request.headers.get('CF-Connecting-IP') || 'local').trim();
+      const leadRl = await enforceEndpointRateLimit(request, env, {
+        bindingName: 'KTN_LEAD_LIMIT',
+        key: `lead:${leadClientIp}`,
+        fallbackLimit: 10,
+        windowMs: 60 * 1000,
+        errorCode: 'LEAD_RATE_LIMITED',
+        message: 'Bạn đã gửi quá nhiều yêu cầu liên tiếp. Vui lòng thử lại sau 1 phút.'
+      });
+      if (leadRl) return leadRl;
+
       const isTestLead = Boolean(body.testMode || request.headers.get('X-KTN-Test-Mode') === '1');
       if (isTestLead) {
         const session = await extractSessionFromRequest(request, env);
         const webhookSecret = request.headers.get('X-KTN-Webhook-Secret') || '';
         const isAuthorizedTest = Boolean(
           (session && session.role === 'admin') ||
-          (env.KTN_WEBHOOK_SECRET && webhookSecret === env.KTN_WEBHOOK_SECRET)
+          (env.KTN_WEBHOOK_SECRET && constantTimeEqualStr(webhookSecret, env.KTN_WEBHOOK_SECRET))
         );
         if (!isAuthorizedTest) {
           return jsonResponse({ ok: false, message: 'Chế độ kiểm thử Lead (testMode) chỉ dành cho Quản trị viên đã xác thực.' }, 403);
@@ -34159,7 +34558,13 @@ export default {
             }
           };
 
-      const skipAwsForward = body.skipAwsForward === true;
+      const leadWebhookSec = request.headers.get('X-KTN-Webhook-Secret') || '';
+      const canSkipAws = Boolean(
+        body.skipAwsForward === true &&
+        ((env.KTN_WEBHOOK_SECRET && constantTimeEqualStr(leadWebhookSec, env.KTN_WEBHOOK_SECRET)) ||
+          (await extractSessionFromRequest(request, env))?.role === 'admin')
+      );
+      const skipAwsForward = canSkipAws;
       const contactRes = skipAwsForward
         ? null
         : await fetch('https://c9xi8h3a3d.execute-api.ap-southeast-1.amazonaws.com/prod/contact', {
@@ -35981,10 +36386,24 @@ export default {
       if (rawTxId) {
         try {
           const safeTxLike = encodeURIComponent(`*${rawTxId.replace(/[*(),]/g, '')}*`);
+          const cleanRawTx = sanitizePostgrestFilterToken(rawTxId);
+          const safeTxExactLike = encodeURIComponent(`*${cleanRawTx}*`);
           const [recentOrdersRes, noteMatchRes] = await Promise.all([
             supabaseRequest(env, 'ktn_orders?order=created_at.desc&limit=200'),
-            supabaseRequest(env, `ktn_orders?select=order_id,payment_status,note&note=ilike.${safeTxLike}&limit=10`).catch(() => ({ ok: false, data: [] }))
+            cleanRawTx
+              ? supabaseRequest(env, `ktn_orders?select=order_id,payment_status,note&note=ilike.${safeTxExactLike}&limit=20`)
+              : Promise.resolve({ ok: true, data: [] })
           ]);
+          if (!recentOrdersRes?.ok) {
+            return jsonResponse({
+              ok: false,
+              orderId,
+              transactionId: rawTxId,
+              retryable: true,
+              error: 'TX_DEDUP_CHECK_UNAVAILABLE',
+              message: 'Không thể đối chiếu lịch sử mã giao dịch lúc này. Vui lòng thử lại.'
+            }, 503);
+          }
           const combinedRows = [
             ...(recentOrdersRes.ok && Array.isArray(recentOrdersRes.data) ? recentOrdersRes.data : []),
             ...(noteMatchRes.ok && Array.isArray(noteMatchRes.data) ? noteMatchRes.data : [])
@@ -36007,7 +36426,16 @@ export default {
               message: `Mã giao dịch ${rawTxId} đã được sử dụng cho đơn hàng ${conflictingOrd.order_id || conflictingOrd.id}.`
             }, 409);
           }
-        } catch {}
+        } catch {
+          return jsonResponse({
+            ok: false,
+            orderId,
+            transactionId: rawTxId,
+            retryable: true,
+            error: 'TX_DEDUP_CHECK_UNAVAILABLE',
+            message: 'Không thể xác minh trùng lặp mã giao dịch lúc này.'
+          }, 503);
+        }
       }
 
       const nowIso = new Date().toISOString();
@@ -36021,7 +36449,7 @@ export default {
           payment_received_amount: receivedAmount,
           payment_proof_auto: false
         };
-        await supabaseRequest(env, `ktn_orders?order_id=eq.${encodeURIComponent(orderId)}`, {
+        await supabaseRequest(env, `ktn_orders?order_id=eq.${encodeURIComponent(orderId)}&payment_status=neq.paid`, {
           method: 'PATCH',
           prefer: 'return=representation',
           body: {
@@ -36055,7 +36483,7 @@ export default {
         processed_tx_ids: nextProcessedTxIds
       };
 
-      const paidPatchRes = await supabaseRequest(env, `ktn_orders?order_id=eq.${encodeURIComponent(orderId)}`, {
+      const paidPatchRes = await supabaseRequest(env, `ktn_orders?order_id=eq.${encodeURIComponent(orderId)}&payment_status=neq.paid`, {
         method: 'PATCH',
         prefer: 'return=representation',
         body: {
@@ -36064,6 +36492,16 @@ export default {
           updated_at: nowIso
         }
       });
+      if (paidPatchRes && paidPatchRes.ok && Array.isArray(paidPatchRes.data) && paidPatchRes.data.length === 0) {
+        return jsonResponse({
+          ok: true,
+          orderId,
+          transactionId,
+          paymentStatus: 'paid',
+          idempotentReplay: true,
+          message: 'Đơn hàng đã được ghi nhận thanh toán trước đó.'
+        });
+      }
 
       if (!paidPatchRes || !paidPatchRes.ok) {
         return jsonResponse({
@@ -36108,7 +36546,8 @@ export default {
           orderId,
           orderInput: updatedOrd,
           approvedBy: 'webhook:auto',
-          paymentStatusOverride: 'paid'
+          paymentStatusOverride: 'paid',
+          durationMode: 'extend_from_current'
         });
 
         if (!approveResult.ok) {
@@ -36996,8 +37435,8 @@ export default {
     const MAX_HOMEWORK_FILE_BYTES = 500 * 1024 * 1024;
     const MAX_DOCUMENT_FILE_BYTES = 100 * 1024 * 1024;
     const ALLOWED_HW_EXT_REGEX = /\.(wav|mp3|m4a|webm|ogg|aac|mp4|m4v|mov|jpg|jpeg|png|webp|gif|heic|heif|pdf|doc|docx|ppt|pptx)(\?|$)/i;
-    const DANGEROUS_HW_EXT_REGEX = /\.(exe|bat|cmd|sh|php|pl|py|js|mjs|cjs|html|htm|svg|xml|jar|msi|apk|dll|scr)(\?|$)/i;
-    const DANGEROUS_UPLOAD_MIME_REGEX = /^(application\/(x-msdownload|x-executable|x-msdos-program|x-sh|x-csh|x-httpd-php|javascript|x-javascript|ecmascript|vnd\.microsoft\.portable-executable|java-archive|x-msi)|text\/(html|javascript|xml|x-php|x-python|x-shellscript)|image\/svg\+xml)$/i;
+    const DANGEROUS_HW_EXT_REGEX = /\.(exe|bat|cmd|sh|php|pl|py|js|mjs|cjs|html|htm|xhtml|xht|shtml|mhtml|svg|svgz|xml|xsl|xslt|jar|msi|apk|dll|scr|hta|vbs|ps1)(\?|$)/i;
+    const DANGEROUS_UPLOAD_MIME_REGEX = /^(application\/(x-msdownload|x-executable|x-msdos-program|x-sh|x-csh|x-httpd-php|javascript|x-javascript|ecmascript|xhtml\+xml|xml|vnd\.microsoft\.portable-executable|java-archive|x-msi)|text\/(html|javascript|xml|xsl|xslt|x-php|x-python|x-shellscript)|image\/svg\+xml)$/i;
     const ALLOWED_HW_MIME_SET = new Set([
       'application/pdf',
       'application/msword',
@@ -37692,7 +38131,7 @@ export default {
       const { cleanName, fileType, maxBytes } = check;
       const vendorId = env.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID;
       const studentFolder = normalizeEmail(session.email).replace(/[^a-z0-9]/g, '_');
-      const randSuffix = Math.random().toString(36).slice(2, 8);
+      const randSuffix = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       const reqScopeLower = String(body?.purpose || body?.scope || body?.scopeHint || '').trim().toLowerCase();
       const reqFolderLower = String(body?.folder || '').trim().toLowerCase();
       const isSessionProof =
@@ -37796,7 +38235,7 @@ export default {
           : isHomeworkOrAssignmentUpload
             ? 'homeworks'
             : 'chat';
-      const randSuffix = Math.random().toString(36).slice(2, 8);
+      const randSuffix = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       const mediaKey = `${mediaFolder}/${vendorId}/${userFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
       if (env?.KTN_MEDIA_R2) {
         const r2Payload = await buildR2PresignResponse(url, env, {
@@ -38130,11 +38569,33 @@ export default {
           } else if (matchedR2Prefix) {
             const { hasSupabaseStorageConfig, getObjectFromSupabaseStorage } = await import('./r2-media-worker.mjs');
             let headRes = null;
-            if (hasSupabaseStorageConfig(env)) {
+            if (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.head === 'function') {
+              const r2HeadObj = await env.KTN_MEDIA_R2.head(r2Key).catch(() => null);
+              if (r2HeadObj) {
+                headRes = new Response(null, {
+                  status: 200,
+                  headers: { 'content-length': String(Number(r2HeadObj.size || 0)) }
+                });
+              }
+            } else if (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.get === 'function') {
+              const r2GetObj = await env.KTN_MEDIA_R2.get(r2Key).catch(() => null);
+              if (r2GetObj) {
+                headRes = new Response(null, {
+                  status: 200,
+                  headers: { 'content-length': String(Number(r2GetObj.size || 0)) }
+                });
+              }
+            } else if (hasSupabaseStorageConfig(env)) {
               headRes = await getObjectFromSupabaseStorage(env, r2Key, '', 'HEAD').catch(() => null);
             } else {
               const headCheckUrl = u.startsWith('/api/ktn/media/r2/') ? `${url.origin}${u}` : u;
-              headRes = await fetch(headCheckUrl, { method: 'HEAD' }).catch(() => null);
+              headRes = await fetch(headCheckUrl, {
+                method: 'HEAD',
+                headers: {
+                  ...(request.headers.get('Authorization') ? { Authorization: request.headers.get('Authorization') } : {}),
+                  ...(request.headers.get('Cookie') ? { Cookie: request.headers.get('Cookie') } : {})
+                }
+              }).catch(() => null);
             }
             const headSize = headRes ? Number(headRes.headers.get('content-length') || 0) : 0;
             if (!headRes || !headRes.ok || headSize <= 0) {
@@ -40477,10 +40938,12 @@ export default {
                 return true;
               });
               if (isOldScheduled && !hasOtherTaughtOnOld && !oldHasHardEx) {
+                const origShiftHm = normalizeTimeHHMM(targetExisting?.slot_start_time || targetExisting?.slotStartTime || '', '');
                 nextExceptions.push({
                   date: existingReqDate,
                   type: 'rescheduled',
                   newDate: targetDate,
+                  ...(origShiftHm ? { originalStartTime: origShiftHm, startTime: origShiftHm } : {}),
                   note: `Đổi ngày dạy từ ${fmtVnDate(existingReqDate)} sang ${fmtVnDate(targetDate)}`
                 });
               }
@@ -41787,6 +42250,7 @@ export default {
       }
 
       // action === 'taught' or 'scheduled'
+      let matchedOwnSubAssignToComplete = null;
       if (session.role === 'teacher' && action === 'taught' && sessionDate) {
         const assignRes = await fetchAllSupabaseRows(
           env,
@@ -41829,6 +42293,23 @@ export default {
             message: `Buổi học ngày ${sessionDate} đã được phân công cho giáo viên dạy thay (${subForDate.assignedTeacherName || subForDate.assignedTeacherEmail}).`
           }, 409);
         }
+        matchedOwnSubAssignToComplete = allAssigns.find((a) => {
+          if (
+            !a ||
+            a.type !== 'substitute' ||
+            a.status !== 'assigned' ||
+            String(a.classCode || '').trim().toUpperCase() !== classCode ||
+            String(a.sessionDate || '').trim() !== sessionDate ||
+            normalizeEmail(a.assignedTeacherEmail) !== normalizeEmail(session.email)
+          ) {
+            return false;
+          }
+          const assignStart = normalizeTimeHHMM(a.startTime || a.start_time || '', '');
+          if (requestedSlotStartTime && assignStart) {
+            return assignStart === requestedSlotStartTime;
+          }
+          return true;
+        }) || null;
       }
       let resolvedRecordingUrl = sanitizeSafeExternalUrl(existingSess?.recording_url || '');
       if (body.recordingUrl !== undefined || body.recording_url !== undefined) {
@@ -41899,6 +42380,36 @@ export default {
         actorEmail: session.email,
         nowIso
       });
+
+      if (action === 'taught' && matchedOwnSubAssignToComplete && matchedOwnSubAssignToComplete.id) {
+        const syncedSubRecord = {
+          ...matchedOwnSubAssignToComplete,
+          status: 'completed',
+          sessionNum: effectiveSessionNum,
+          taughtAt: rowToSave.taught_at || nowIso,
+          completedAt: nowIso,
+          completedBy: normalizeEmail(session.email),
+          proofImageUrl: resolvedProofImageUrl || matchedOwnSubAssignToComplete.proofImageUrl || '',
+          recordingUrl: resolvedRecordingUrl || matchedOwnSubAssignToComplete.recordingUrl || '',
+          completionNotes: resolvedSummary || matchedOwnSubAssignToComplete.completionNotes || '',
+          updatedAt: nowIso
+        };
+        await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: {
+            id: syncedSubRecord.id,
+            room_id: 'CLASS_TEACHING_ASSIGNMENT',
+            sender_email: syncedSubRecord.assignedTeacherEmail || normalizeEmail(session.email),
+            sender_name: syncedSubRecord.assignedTeacherName || session.name || session.email,
+            sender_role: 'teacher',
+            blocked_content: JSON.stringify(syncedSubRecord),
+            reason: 'SUBSTITUTE_COMPLETED_VIA_CLASS_SHEET',
+            resolved: true
+          }
+        }).catch(() => null);
+        bumpHotReadNamespaces(['teaching_assignments'], ctx);
+      }
 
       if (action === 'taught' || action === 'scheduled') {
         // Chỉ xóa exception postponed đúng ca (nếu ngày nhiều ca và có startTime); giữ nguyên ca anh em đang hoãn!
@@ -42720,8 +43231,9 @@ export default {
         return r;
       };
 
-      const auditQueryPath = safeEmailFilter
-        ? `ktn_dlp_alerts?room_id=eq.CLASS_SESSION_AUDIT&or=(sender_email.eq.${encodeURIComponent(safeEmailFilter)},blocked_content.ilike.*${encodeURIComponent(safeEmailFilter)}*)&select=id,sender_email,sender_name,sender_role,reason,blocked_content,created_at&order=created_at.desc,id.asc&limit=120`
+      const cleanAuditEmail = sanitizePostgrestFilterToken(safeEmailFilter);
+      const auditQueryPath = cleanAuditEmail
+        ? `ktn_dlp_alerts?room_id=eq.CLASS_SESSION_AUDIT&or=(sender_email.eq.${encodeURIComponent(safeEmailFilter)},blocked_content.ilike.*${encodeURIComponent(cleanAuditEmail)}*)&select=id,sender_email,sender_name,sender_role,reason,blocked_content,created_at&order=created_at.desc,id.asc&limit=120`
         : 'ktn_dlp_alerts?room_id=eq.CLASS_SESSION_AUDIT&select=id,sender_email,sender_name,sender_role,reason,blocked_content,created_at&order=created_at.desc,id.asc&limit=120';
 
       let clsList = [];
@@ -42959,7 +43471,14 @@ export default {
         if (cached && Date.now() < cached.expiresAt) {
           return cached.data;
         }
+        return runSingleFlightLoader(`teach_assign:${sbCacheKey}`, () =>
+          _loadTeachingAssignmentsIndexedUncoalesced(sbCacheKey)
+        );
       }
+      return _loadTeachingAssignmentsIndexedUncoalesced('');
+    }
+
+    async function _loadTeachingAssignmentsIndexedUncoalesced(sbCacheKey) {
       const [res, mod] = await Promise.all([
         fetchAllSupabaseRows(
           env,
@@ -43001,7 +43520,7 @@ export default {
         setBoundedCache(__ktnTeachingAssignmentsCache, sbCacheKey, { data: indexed, expiresAt: Date.now() + 20_000 }, 4);
       }
       return indexed;
-    };
+    }
 
     async function loadTeachingAssignmentsList() { return (await loadTeachingAssignmentsIndexed()).items; }
 
@@ -43952,6 +44471,10 @@ export default {
             effNum = maxExistingNum + 1;
           }
         }
+        const reviewSlotStart = normalizeTimeHHMM(
+          updated.startTime || updated.start_time || sameDateRow?.slot_start_time || sameDateRow?.slotStartTime || '',
+          ''
+        );
         await saveClassSessionWithFallback({
           id: `${updated.classCode}-B${effNum}`,
           class_code: updated.classCode,
@@ -43959,6 +44482,7 @@ export default {
           session_title: String(sameDateRow?.session_title || `Buổi ${effNum}`),
           exercises: Array.isArray(sameDateRow?.exercises) ? sameDateRow.exercises : [],
           session_date: updated.sessionDate,
+          slot_start_time: reviewSlotStart,
           status: 'taught',
           postpone_reason: '',
           makeup_date: '',
@@ -43979,6 +44503,34 @@ export default {
           actorEmail: session.email,
           nowIso
         });
+        const clsLookupRev = await supabaseRequest(
+          env,
+          `ktn_classes?id=eq.${encodeURIComponent(updated.classCode)}&limit=1`
+        ).catch(() => ({ ok: false, data: [] }));
+        const clsRowRev = clsLookupRev?.ok && Array.isArray(clsLookupRev.data) ? clsLookupRev.data[0] : null;
+        if (clsRowRev) {
+          const nextCurLessonRev = Math.max(Number(clsRowRev.current_lesson || 0), effNum + 1);
+          if (nextCurLessonRev !== Number(clsRowRev.current_lesson || 0)) {
+            await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(updated.classCode)}`, {
+              method: 'PATCH',
+              prefer: 'return=minimal',
+              body: { current_lesson: nextCurLessonRev, updated_at: nowIso }
+            }).catch(() => null);
+          }
+          if (String(sameDateRow?.status || '').toLowerCase() !== 'taught') {
+            try {
+              const { onClassSessionMarkedTaught } = await import('./parent-meeting-worker.mjs');
+              await onClassSessionMarkedTaught(env, parentMeetingDependencies, {
+                classCode: updated.classCode,
+                taughtSessionNum: effNum,
+                nextSessionNum: effNum + 1,
+                clsRow: { ...clsRowRev, current_lesson: nextCurLessonRev },
+                nowMs: resolveEffectiveRequestNowMs(request, session),
+                ctx
+              });
+            } catch {}
+          }
+        }
       }
 
       const roleText = existing.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng';
@@ -44267,6 +44819,10 @@ export default {
             effNum = maxExistingNum + 1;
           }
         }
+        const completeSlotStart = normalizeTimeHHMM(
+          existing.startTime || existing.start_time || sameDateRow?.slot_start_time || sameDateRow?.slotStartTime || '',
+          ''
+        );
         await saveClassSessionWithFallback({
           id: `${existing.classCode}-B${effNum}`,
           class_code: existing.classCode,
@@ -44274,6 +44830,7 @@ export default {
           session_title: String(sameDateRow?.session_title || `Buổi ${effNum}`),
           exercises: Array.isArray(sameDateRow?.exercises) ? sameDateRow.exercises : [],
           session_date: existing.sessionDate,
+          slot_start_time: completeSlotStart,
           status: 'taught',
           postpone_reason: '',
           makeup_date: '',
@@ -44294,6 +44851,34 @@ export default {
           actorEmail: session.email,
           nowIso
         });
+        const clsLookupComp = await supabaseRequest(
+          env,
+          `ktn_classes?id=eq.${encodeURIComponent(existing.classCode)}&limit=1`
+        ).catch(() => ({ ok: false, data: [] }));
+        const clsRowComp = clsLookupComp?.ok && Array.isArray(clsLookupComp.data) ? clsLookupComp.data[0] : null;
+        if (clsRowComp) {
+          const nextCurLessonComp = Math.max(Number(clsRowComp.current_lesson || 0), effNum + 1);
+          if (nextCurLessonComp !== Number(clsRowComp.current_lesson || 0)) {
+            await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(existing.classCode)}`, {
+              method: 'PATCH',
+              prefer: 'return=minimal',
+              body: { current_lesson: nextCurLessonComp, updated_at: nowIso }
+            }).catch(() => null);
+          }
+          if (String(sameDateRow?.status || '').toLowerCase() !== 'taught') {
+            try {
+              const { onClassSessionMarkedTaught } = await import('./parent-meeting-worker.mjs');
+              await onClassSessionMarkedTaught(env, parentMeetingDependencies, {
+                classCode: existing.classCode,
+                taughtSessionNum: effNum,
+                nextSessionNum: effNum + 1,
+                clsRow: { ...clsRowComp, current_lesson: nextCurLessonComp },
+                nowMs: resolveEffectiveRequestNowMs(request, session),
+                ctx
+              });
+            } catch {}
+          }
+        }
       }
 
       await appendSessionAuditLog({
@@ -46403,6 +46988,7 @@ export default {
       const hasValidAfter = Boolean(rawAfter && Number.isFinite(parsedAfterMs));
       const afterIso = hasValidAfter ? new Date(parsedAfterMs).toISOString() : '';
 
+      const inList = (access.queryKeys || [access.classCode]).map(k => encodeURIComponent(k)).join(',');
       let beforeIso = '';
       if (beforeCursor && !hasValidAfter) {
         const parsedBeforeTs = /^\d{4}-\d{2}-\d{2}/.test(beforeCursor) ? Date.parse(beforeCursor) : NaN;
@@ -46411,7 +46997,7 @@ export default {
         } else {
           const cursorLookup = await supabaseRequest(
             env,
-            `ktn_messages?id=eq.${encodeURIComponent(beforeCursor)}&select=created_at&limit=1`
+            `ktn_messages?id=eq.${encodeURIComponent(beforeCursor)}&room_id=in.(${inList})&select=created_at&limit=1`
           ).catch(() => ({ ok: false, data: [] }));
           const cursorAt = cursorLookup?.ok && Array.isArray(cursorLookup.data) && cursorLookup.data[0]?.created_at;
           if (cursorAt && Number.isFinite(Date.parse(cursorAt))) {
@@ -46419,8 +47005,6 @@ export default {
           }
         }
       }
-
-      const inList = (access.queryKeys || [access.classCode]).map(k => encodeURIComponent(k)).join(',');
       // Incremental delta fetch when ?after=<iso> is passed; otherwise latest messages (desc) with SQL cursor pagination
       const dbFetchLimit = beforeCursor ? Math.min(500, Math.max(pageLimit + 50, 100)) : Math.min(500, Math.max(pageLimit + 25, 40));
       const query = hasValidAfter
@@ -52834,6 +53418,9 @@ export default {
           message: 'Chỉ Quản lý cấp cao mới được xem báo cáo tổng quan điều hành.'
         }, session ? 403 : 401);
       }
+      const execSimNowHdr = request.headers.get('X-KTN-QA-Simulated-Now') || '';
+      const execCacheKey = `exec:${String(env?.SUPABASE_URL || '')}:${execSimNowHdr}`;
+      return await withHotReadCache(request, ctx, 'executive_overview', execCacheKey, 25_000, async () => {
       const { loadTuitionExecutiveSummary } = await import('./tuition-worker.mjs');
       const [
         allStudents,
@@ -53096,6 +53683,7 @@ export default {
         pendingApprovals,
         recentAuditLogs,
         opsManagersCount: opsManagers.filter((m) => m.active !== false).length
+      });
       });
     }
 

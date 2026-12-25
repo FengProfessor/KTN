@@ -548,7 +548,13 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     });
 
     const pollTimer = setInterval(async () => {
-      if (cancelled || pollInFlight) return;
+      if (
+        cancelled ||
+        pollInFlight ||
+        (typeof document !== 'undefined' && document.visibilityState === 'hidden')
+      ) {
+        return;
+      }
       pollInFlight = true;
       try {
         const check = await fetchWordCrushMatchState(targetMatchId);
@@ -694,10 +700,11 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
 
   const settleLiveMatch = async (
     targetMatchId: string,
-    opts: { done?: boolean; forfeit?: boolean } = { done: true }
+    opts: { done?: boolean; forfeit?: boolean; retryAttempt?: number } = { done: true }
   ) => {
     if (settlingRef.current) return;
     settlingRef.current = true;
+    const attempt = opts.retryAttempt ?? 0;
     if (countdownRef.current) {
       clearInterval(countdownRef.current);
       countdownRef.current = null;
@@ -709,17 +716,19 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     syncAbortRef.current?.abort();
     syncInFlightRef.current = false;
 
-    if (opts.forfeit) {
-      wsHandleRef.current?.sendFinish({
-        score: myStatsRef.current.score,
-        wordsCrushed: myStatsRef.current.words,
-        forfeit: true,
-      });
-    } else if (opts.done) {
-      wsHandleRef.current?.sendFinish({
-        score: myStatsRef.current.score,
-        wordsCrushed: myStatsRef.current.words,
-      });
+    if (attempt === 0) {
+      if (opts.forfeit) {
+        wsHandleRef.current?.sendFinish({
+          score: myStatsRef.current.score,
+          wordsCrushed: myStatsRef.current.words,
+          forfeit: true,
+        });
+      } else if (opts.done) {
+        wsHandleRef.current?.sendFinish({
+          score: myStatsRef.current.score,
+          wordsCrushed: myStatsRef.current.words,
+        });
+      }
     }
 
     const finished = await syncWordCrushMatchState({
@@ -732,9 +741,9 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       forfeit: opts.forfeit,
       silentBackgroundSync: false,
     });
-    wsHandleRef.current?.close();
     setConfirmForfeit(false);
-    if (finished) {
+    if (finished && (finished.status === 'finished' || Boolean(finished.myBreakdown))) {
+      wsHandleRef.current?.close();
       setMatch(finished);
       setRemainingSec(0);
       setPhase('result');
@@ -746,10 +755,28 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           : 'gameover'
       );
       onMatchFinished?.();
-    } else if (opts.forfeit) {
-      setPhase('lobby');
-    } else {
+      return;
+    }
+    if (opts.forfeit) {
+      wsHandleRef.current?.close();
       settlingRef.current = false;
+      setPhase('lobby');
+      return;
+    }
+    // Clock skew (<2s remaining -> server returned status: 'active') or transient POST failure: keep socket alive & auto-retry
+    if (finished) {
+      setMatch(finished);
+    }
+    settlingRef.current = false;
+    if (attempt < 4) {
+      const skewRemMs = Number((finished as { remainingMs?: number } | null)?.remainingMs ?? 0);
+      const retryDelayMs =
+        finished && finished.status === 'active'
+          ? Math.min(2600, Math.max(450, (skewRemMs > 0 ? skewRemMs : 600) + 250))
+          : Math.min(3000, 900 * (attempt + 1));
+      syncTimeoutRef.current = setTimeout(() => {
+        void settleLiveMatch(targetMatchId, { ...opts, retryAttempt: attempt + 1 });
+      }, retryDelayMs);
     }
   };
 

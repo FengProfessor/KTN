@@ -49,4 +49,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           IZTEACH_ADMIN_PASSWORD: ${{ secrets.IZTEACH_ADMIN_PASSWORD }}
           KTN_ALLOW_PROD_CUSTOM_PAGE_OVERWRITE: "true"
-        run: node scripts/run-watchdog-autofix.mjs --mode=deploy --job-id="${{ inputs.job_id }}"
+          WATCHDOG_DEPLOY_JOB_ID: ${{ inputs.job_id }}
+        run: |
+          if [[ ! "${WATCHDOG_DEPLOY_JOB_ID}" =~ ^[A-Za-z0-9_-]{6,80}$ ]]; then
+            echo "ERROR: Invalid Watchdog job_id format." >&2
+            exit 1
+          fi
+          node scripts/run-watchdog-autofix.mjs --mode=deploy --job-id="${WATCHDOG_DEPLOY_JOB_ID}"

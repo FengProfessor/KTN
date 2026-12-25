@@ -243,6 +243,7 @@ export async function createConsultationOrder({
         v2_managed: true,
         payment_sub_status: 'unpaid',
         duration_preset: duration,
+        duration_mode: 'extend_from_current',
         consultation_id: conversation.id,
         ...(assignedAdvisor ? { assigned_advisor: assignedAdvisor } : {})
       })
@@ -505,6 +506,7 @@ export async function processPayments(env, deps, store, orderId = null) {
         orderId: order.order_id,
         approvedBy: 'webhook:consultation',
         paymentStatusOverride: 'paid',
+        durationMode: 'extend_from_current',
         operationId
       });
 

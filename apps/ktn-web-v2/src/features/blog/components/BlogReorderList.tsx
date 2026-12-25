@@ -96,6 +96,8 @@ const SortablePostRow: React.FC<SortableRowProps> = ({
 
         {post.coverImageUrl ? (
           <img
+                        loading="lazy"
+                        decoding="async"
             src={post.coverImageUrl}
             alt={post.coverImageAlt || post.title}
             className="hidden h-12 w-16 shrink-0 rounded-lg border border-stone-200 object-cover sm:block"

@@ -500,9 +500,38 @@ export const StudentTuitionReminderOverlay: React.FC<{ suppressed?: boolean }> =
                   {tr('Để sau, vào học tiếp', 'Remind later, continue learning')}
                 </button>
               ) : (
-                <span className="text-[11px] font-semibold text-rose-700">
-                  {tr('Vui lòng xác nhận chuyển khoản hoặc liên hệ trung tâm.', 'Please submit transfer notice or contact center.')}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="student-tuition-strict-recheck-btn"
+                    onClick={() => void tuitionQuery.refetch()}
+                    className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${tuitionQuery.isFetching ? 'animate-spin' : ''}`} />
+                    <span>{tr('Kiểm tra lại', 'Recheck')}</span>
+                  </button>
+                  {hasActiveOnlineCourses && !isLearningRoute && (
+                    <button
+                      type="button"
+                      data-testid="student-tuition-switch-video-btn"
+                      onClick={() => navigate('/learning')}
+                      className="rounded-xl bg-stone-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-stone-800"
+                    >
+                      {tr('Vào khóa Video còn hạn', 'Open Active Video Courses')}
+                    </button>
+                  )}
+                  {activeModalItems[0]?.classCode && (
+                    <button
+                      type="button"
+                      data-testid="student-tuition-strict-chat-btn"
+                      onClick={() => navigate(`/chat?room=class:${encodeURIComponent(activeModalItems[0].classCode)}`)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-bold text-red-800 hover:bg-red-100"
+                    >
+                      <MessageSquare className="h-3 w-3" />
+                      <span>{tr('Nhắn Giáo viên', 'Message Teacher')}</span>
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>

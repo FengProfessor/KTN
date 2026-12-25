@@ -366,10 +366,17 @@ export class KtnArenaMatchDO extends DurableObject {
         room,
         bothDone ? ROOM_FINISHED_TTL_MS : ROOM_ACTIVE_TTL_MS
       );
-      this.broadcastJson({
-        type: 'match_settle_ready',
-        match: this.sanitizeRoomSnapshot(room),
-      });
+      if (bothDone || msg.type === 'forfeit') {
+        this.broadcastJson({
+          type: 'match_settle_ready',
+          match: this.sanitizeRoomSnapshot(room),
+        });
+      } else {
+        this.broadcastJson({
+          type: 'match_state',
+          match: this.sanitizeRoomSnapshot(room),
+        });
+      }
     }
   }
 

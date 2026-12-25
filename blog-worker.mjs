@@ -402,10 +402,10 @@ function sanitizeImageFilename(rawName, fileType) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[đĐ]/g, 'd')
     .replace(/[^a-zA-Z0-9._-]/g, '_');
-  if (!/\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(clean)) {
-    clean = clean.replace(/\.[^.]+$/, '') + fallbackExt;
-  }
-  return clean.slice(0, 80);
+  const matchedImgExt = clean.match(/\.(jpe?g|png|webp|gif|avif|heic|heif)$/i);
+  const finalImgExt = matchedImgExt ? matchedImgExt[0].toLowerCase() : fallbackExt;
+  const imgStem = clean.replace(/\.[^.]+$/, '').slice(0, Math.max(12, 80 - finalImgExt.length));
+  return `${imgStem || 'blog_img'}${finalImgExt}`;
 }
 
 function sanitizeGiftFilename(rawName, fileType) {
@@ -422,10 +422,10 @@ function sanitizeGiftFilename(rawName, fileType) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[đĐ]/g, 'd')
     .replace(/[^a-zA-Z0-9._-]/g, '_');
-  if (!/\.(pdf|docx?|zip)$/i.test(clean)) {
-    clean = clean.replace(/\.[^.]+$/, '') + fallbackExt;
-  }
-  return clean.slice(0, 80);
+  const matchedGiftExt = clean.match(/\.(pdf|docx?|zip)$/i);
+  const finalGiftExt = matchedGiftExt ? matchedGiftExt[0].toLowerCase() : fallbackExt;
+  const giftStem = clean.replace(/\.[^.]+$/, '').slice(0, Math.max(12, 80 - finalGiftExt.length));
+  return `${giftStem || 'tailieu'}${finalGiftExt}`;
 }
 
 const BLOG_BOT_UA_RE =
@@ -607,8 +607,19 @@ export async function loadBlogAnalyticsSettings(supabaseRequest, env, { bypassCa
 }
 
 function isBlockedSsrfHost(rawHost) {
-  const host = String(rawHost || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  let host = String(rawHost || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
   if (!host) return true;
+  if (host.startsWith('::ffff:')) {
+    const mapped = host.slice('::ffff:'.length);
+    const hexMatch = mapped.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+    if (hexMatch) {
+      const hi = Number.parseInt(hexMatch[1], 16);
+      const lo = Number.parseInt(hexMatch[2], 16);
+      host = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+    } else {
+      host = mapped;
+    }
+  }
   if (
     host === 'localhost' ||
     host.endsWith('.localhost') ||
@@ -765,7 +776,7 @@ function buildMergedRedirectUrl(linkRow, inboundSearchParams, origin = KTN_DEFAU
 }
 
 async function computeVisitorHashFallback(request, env, todayUtc) {
-  const ip = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'local';
+  const ip = request.headers.get('CF-Connecting-IP') || (env?.KTN_TRUST_XFF === 'true' ? request.headers.get('X-Forwarded-For') : '') || 'local';
   const ua = request.headers.get('User-Agent') || 'ua';
   const salt = env?.KTN_SESSION_SECRET || 'ktn-blog-fallback';
   const data = new TextEncoder().encode(`${ip}|${ua}|${todayUtc}|${salt}`);
@@ -1115,10 +1126,14 @@ export async function handleBlogRequest(request, env, ctx, deps) {
     const pageNum = Math.max(1, Number.parseInt(url.searchParams.get('trang') || '1', 10) || 1);
     const pageSize = 12;
 
+    const hasStaffSessionHint =
+      Boolean(request.headers.get('Authorization')) ||
+      /(?:^|;\s*)ktn_webapp_token=/.test(request.headers.get('Cookie') || '');
+    const allowBlogNoCache = url.searchParams.has('nocache') && hasStaffSessionHint;
     const canUseEdgeCache =
       request.method === 'GET' &&
       !query &&
-      !url.searchParams.has('nocache') &&
+      !allowBlogNoCache &&
       typeof caches !== 'undefined' &&
       Boolean(caches.default);
     const cacheKey = canUseEdgeCache ? getNormalizedEdgeCacheKey(request.url) : null;
@@ -1223,9 +1238,13 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       });
     }
 
+    const hasStaffSessionHint =
+      Boolean(request.headers.get('Authorization')) ||
+      /(?:^|;\s*)ktn_webapp_token=/.test(request.headers.get('Cookie') || '');
+    const allowPostNoCache = url.searchParams.has('nocache') && hasStaffSessionHint;
     const canUseEdgeCache =
       request.method === 'GET' &&
-      !url.searchParams.has('nocache') &&
+      !allowPostNoCache &&
       typeof caches !== 'undefined' &&
       Boolean(caches.default);
     const cacheKey = canUseEdgeCache ? getNormalizedEdgeCacheKey(request.url) : null;
@@ -1392,7 +1411,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
     }
 
     // Rate-limit nhẹ theo IP (60 req/60s) chống spam tracking công khai
-    const clientIp = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'local';
+    const clientIp = request.headers.get('CF-Connecting-IP') || (env?.KTN_TRUST_XFF === 'true' ? request.headers.get('X-Forwarded-For') : '') || 'local';
     if (!globalThis.__ktnBlogTrackRateMap) globalThis.__ktnBlogTrackRateMap = new Map();
     const rlNow = Date.now();
     const rlEntry = globalThis.__ktnBlogTrackRateMap.get(clientIp);
@@ -2690,7 +2709,11 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       let remoteRes = null;
       let hopUrl = currentUrl;
       for (let hop = 0; hop < 3; hop++) {
-        remoteRes = await fetch(hopUrl.toString(), { method: 'GET', redirect: 'manual' }).catch(() => null);
+        const fetchOpts = { method: 'GET', redirect: 'manual' };
+        if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+          fetchOpts.signal = AbortSignal.timeout(8000);
+        }
+        remoteRes = await fetch(hopUrl.toString(), fetchOpts).catch(() => null);
         if (!remoteRes) break;
         if (remoteRes.status >= 300 && remoteRes.status < 400) {
           const loc = remoteRes.headers.get('location');
@@ -2711,11 +2734,53 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       if (!remoteRes || !remoteRes.ok) {
         return jsonResponse({ ok: false, message: 'Không thể tải ảnh từ nguồn ngoài lúc này.' }, 502);
       }
-      const arrBuf = await remoteRes.arrayBuffer().catch(() => null);
-      if (!arrBuf || arrBuf.byteLength <= 12 || arrBuf.byteLength > MAX_BLOG_IMAGE_BYTES) {
+      const declaredRemoteLen = Number(remoteRes.headers.get('content-length') || 0);
+      if (Number.isFinite(declaredRemoteLen) && declaredRemoteLen > MAX_BLOG_IMAGE_BYTES) {
+        try { await remoteRes.body?.cancel?.(); } catch {}
         return jsonResponse({ ok: false, message: 'Ảnh quá lớn (>10MB) hoặc dữ liệu ảnh trống.' }, 400);
       }
-      const bytes = new Uint8Array(arrBuf);
+      let bytes = null;
+      if (remoteRes.body && typeof remoteRes.body.getReader === 'function') {
+        const reader = remoteRes.body.getReader();
+        const chunks = [];
+        let totalRead = 0;
+        let tooLarge = false;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const u8 = value instanceof Uint8Array ? value : new Uint8Array(value);
+            totalRead += u8.byteLength;
+            if (totalRead > MAX_BLOG_IMAGE_BYTES) {
+              tooLarge = true;
+              try { await reader.cancel(); } catch {}
+              break;
+            }
+            chunks.push(u8);
+          }
+        } catch {
+          bytes = null;
+        }
+        if (tooLarge) {
+          return jsonResponse({ ok: false, message: 'Ảnh quá lớn (>10MB) hoặc dữ liệu ảnh trống.' }, 400);
+        }
+        if (totalRead > 12) {
+          bytes = new Uint8Array(totalRead);
+          let off = 0;
+          for (const c of chunks) {
+            bytes.set(c, off);
+            off += c.byteLength;
+          }
+        }
+      } else {
+        const arrBuf = await remoteRes.arrayBuffer().catch(() => null);
+        if (arrBuf && arrBuf.byteLength > 12 && arrBuf.byteLength <= MAX_BLOG_IMAGE_BYTES) {
+          bytes = new Uint8Array(arrBuf);
+        }
+      }
+      if (!bytes || bytes.byteLength <= 12 || bytes.byteLength > MAX_BLOG_IMAGE_BYTES) {
+        return jsonResponse({ ok: false, message: 'Ảnh quá lớn (>10MB) hoặc dữ liệu ảnh trống.' }, 400);
+      }
       const realMime = sniffImageMagicMime(bytes);
       if (!realMime) {
         return jsonResponse({ ok: false, message: 'Tệp tải về không phải định dạng ảnh JPG/PNG/WebP/GIF hợp lệ.' }, 400);

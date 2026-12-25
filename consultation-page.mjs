@@ -196,8 +196,10 @@ function browser(staffMode, full, initialLang) {
       input('email','email',isEn ? 'Email for student account' : 'Email tài khoản học',{ required:'', maxlength:254 }),
       input('phone','tel',isEn ? 'Parent phone number' : 'Số điện thoại phụ huynh',{ required:'', maxlength:30 }),
       node('small', isEn ? 'KTN uses these details to create your account and verify your bank transfer.' : 'KTN dùng thông tin này để tạo tài khoản học và đối chiếu chuyển khoản.')];
+    const safeStorageGet = (storeObj, k) => { try { return storeObj.getItem(k) || ''; } catch { return ''; } };
+    const safeStorageSet = (storeObj, k, v) => { try { storeObj.setItem(k, v); } catch {} };
     let previous = '';
-    const orderStorage = 'ktn_consult_order:' + token.split('.')[1];
+    const orderStorage = 'ktn_consult_order:' + (token.split('.')[1] || '');
     const refreshPayment = async () => {
       const result = await call('web/status?id=' + checkoutOrder);
       paymentBox(payment, result);
@@ -214,10 +216,10 @@ function browser(staffMode, full, initialLang) {
       previous = key;
       const result = await call('web/order', 'POST', { ...payload, requestId });
       checkoutOrder = result.id;
-      sessionStorage.setItem(orderStorage, result.id);
+      safeStorageSet(sessionStorage, orderStorage, result.id);
       paymentBox(payment, result);
     });
-    checkoutOrder = sessionStorage.getItem(orderStorage) || '';
+    checkoutOrder = safeStorageGet(sessionStorage, orderStorage) || (Array.isArray(lastThreadData?.orders) && lastThreadData.orders[0]?.id ? lastThreadData.orders[0].id : '');
     if (checkoutOrder || (nonce.get('course') && picker.value)) container.hidden = false;
     const details = node('details', '', consultOnly ? { open:'' } : {});
     details.append(node('summary', isEn ? 'Enroll in a video course' : 'Đăng ký khóa video'), buy);
@@ -236,8 +238,15 @@ function browser(staffMode, full, initialLang) {
     }, 6500);
   }
 
+  const safeLocalGet = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+  const safeLocalSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const safeLocalRemove = k => { try { localStorage.removeItem(k); } catch {} };
+  const safeSessGet = k => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } };
+  const safeSessSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch {} };
+  const safeSessRemove = k => { try { sessionStorage.removeItem(k); } catch {} };
+
   async function customer() {
-    token = (consultOnly ? nonce.get('checkout') : localStorage.getItem('ktn_consult_web')) || '';
+    token = (consultOnly ? nonce.get('checkout') : safeLocalGet('ktn_consult_web')) || '';
     const chat = node('section', '', { class: 'panel' });
     const registration = node('section', '', { class: 'panel registration-panel' });
     const chatToolbar = node('div', '', { class: 'chat-toolbar' });
@@ -379,7 +388,7 @@ function browser(staffMode, full, initialLang) {
         ...(initialFlowStep ? { initialFlowStep } : {})
       });
       token = result.token;
-      localStorage.setItem('ktn_consult_web', token);
+      safeLocalSet('ktn_consult_web', token);
     };
     let leadDetailsRef = null;
     let phoneInputRef = null;
@@ -387,6 +396,13 @@ function browser(staffMode, full, initialLang) {
     const refresh = async () => {
       const data = await call('web/thread?lang=' + activeLang);
       lastThreadData = data;
+      const convPart = token.split('.')[1] || '';
+      if (convPart && Array.isArray(data.orders) && data.orders.length > 0 && data.orders[0].id) {
+        if (!safeSessGet('ktn_consult_order:' + convPart)) {
+          safeSessSet('ktn_consult_order:' + convPart, data.orders[0].id);
+        }
+        if (!consultOnly) registration.hidden = false;
+      }
       currentStatus = data.status || 'bot';
       stateBadge.textContent = webStates[data.status] || states[data.status] || '';
       if (newChatBtnRef) {
@@ -445,7 +461,7 @@ function browser(staffMode, full, initialLang) {
       const phoneInput = input('phone', 'tel', isEn ? 'Phone number (e.g., 0901234567)' : 'Số điện thoại (VD: 0901234567)', { required: '', maxlength: 30 });
       leadDetailsRef = leadDetails;
       phoneInputRef = phoneInput;
-      registration.hidden = !nonce.get('course') && !sessionStorage.getItem('ktn_consult_order:' + (token.split('.')[1] || ''));
+      registration.hidden = !nonce.get('course') && !safeSessGet('ktn_consult_order:' + (token.split('.')[1] || ''));
       const fallbackLeadBtn = button(isEn ? 'Leave phone if busy' : 'Để lại SĐT nếu bận', () => {
         leadDetails.hidden = false;
         leadDetails.open = true;
@@ -571,8 +587,8 @@ function browser(staffMode, full, initialLang) {
 
       const startNewConversation = async () => {
         const oldConvId = token.split('.')[1] || '';
-        localStorage.removeItem('ktn_consult_web');
-        if (oldConvId) sessionStorage.removeItem('ktn_consult_order:' + oldConvId);
+        safeLocalRemove('ktn_consult_web');
+        if (oldConvId) safeSessRemove('ktn_consult_order:' + oldConvId);
         token = '';
         snapshot = '';
         quickSignature = '';

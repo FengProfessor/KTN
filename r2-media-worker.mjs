@@ -125,7 +125,36 @@ export async function handleR2DirectPut(request, url, env, deps) {
       payload.ct || request.headers.get('content-type') || 'application/octet-stream'
     )
       .split(';')[0]
-      .trim() || 'application/octet-stream';
+      .trim()
+      .toLowerCase() || 'application/octet-stream';
+
+  const BLOCKED_ACTIVE_KEY_RE = /\.(html?|xhtml|xht|shtml|mhtml|svgz?|xml|xslt?|js|mjs|cjs|php|exe|bat|cmd|sh)(\?|$)/i;
+  const BLOCKED_ACTIVE_MIME_RE = /^(text\/(html|javascript|xml|xsl|xslt|x-php|x-shellscript)|application\/(xhtml\+xml|xml|javascript|x-javascript|ecmascript|x-httpd-php|x-msdownload)|image\/svg\+xml)$/i;
+  if (!safeKey.startsWith('releases/') && (BLOCKED_ACTIVE_KEY_RE.test(safeKey) || BLOCKED_ACTIVE_MIME_RE.test(contentType))) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'DANGEROUS_FILE_TYPE',
+        message: 'Định dạng tệp script/HTML/SVG không được phép tải lên kho media.',
+      },
+      400
+    );
+  }
+
+  const hasActiveMarkupMagic = (u8) => {
+    if (!u8 || u8.byteLength === 0) return false;
+    const sample = new TextDecoder('utf-8', { fatal: false })
+      .decode(u8.subarray(0, Math.min(512, u8.byteLength)))
+      .replace(/^[\uFEFF\s\x00]+/, '')
+      .toLowerCase();
+    return (
+      sample.startsWith('<!doctype html') ||
+      sample.startsWith('<html') ||
+      sample.startsWith('<script') ||
+      sample.startsWith('<svg') ||
+      (sample.startsWith('<?xml') && (sample.includes('<svg') || sample.includes('<html') || sample.includes('xhtml')))
+    );
+  };
 
   const putOptions = {
     httpMetadata: { contentType },
@@ -143,8 +172,43 @@ export async function handleR2DirectPut(request, url, env, deps) {
     declaredLen > 0 &&
     declaredLen > STREAM_THRESHOLD_BYTES
   ) {
-    await bucket.put(safeKey, request.body, putOptions);
-    uploadedSize = declaredLen;
+    let streamedBytes = 0;
+    let inspectedHeader = false;
+    const cappedStream = typeof TransformStream === 'function'
+      ? request.body.pipeThrough(
+          new TransformStream({
+            transform(chunk, controller) {
+              const u8 = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
+              if (!inspectedHeader && u8.byteLength > 0) {
+                inspectedHeader = true;
+                if (!safeKey.startsWith('releases/') && hasActiveMarkupMagic(u8)) {
+                  controller.error(new Error('DANGEROUS_MAGIC_BYTES'));
+                  return;
+                }
+              }
+              streamedBytes += u8.byteLength;
+              if (streamedBytes > maxBytes) {
+                controller.error(new Error('STREAM_SIZE_LIMIT_EXCEEDED'));
+                return;
+              }
+              controller.enqueue(chunk);
+            },
+          })
+        )
+      : request.body;
+    try {
+      await bucket.put(safeKey, cappedStream, putOptions);
+    } catch (streamErr) {
+      const msg = String(streamErr?.message || '');
+      if (msg.includes('DANGEROUS_MAGIC_BYTES')) {
+        return jsonResponse({ ok: false, error: 'DANGEROUS_FILE_TYPE', message: 'Nội dung tệp chứa mã HTML/SVG không an toàn.' }, 400);
+      }
+      if (msg.includes('STREAM_SIZE_LIMIT_EXCEEDED')) {
+        return jsonResponse({ ok: false, error: 'FILE_SIZE_LIMIT_EXCEEDED', maxBytes, message: 'Dung lượng luồng tải lên vượt quá giới hạn.' }, 413);
+      }
+      throw streamErr;
+    }
+    uploadedSize = streamedBytes > 0 ? streamedBytes : declaredLen;
   } else {
     const buf = await request.arrayBuffer();
     if (buf.byteLength <= 0 || buf.byteLength > maxBytes) {
@@ -156,6 +220,16 @@ export async function handleR2DirectPut(request, url, env, deps) {
           message: 'Dung lượng tệp không hợp lệ hoặc vượt quá giới hạn.',
         },
         buf.byteLength > maxBytes ? 413 : 400
+      );
+    }
+    if (!safeKey.startsWith('releases/') && hasActiveMarkupMagic(new Uint8Array(buf))) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'DANGEROUS_FILE_TYPE',
+          message: 'Nội dung tệp chứa mã HTML/SVG không được phép tải lên.',
+        },
+        400
       );
     }
     await bucket.put(safeKey, buf, putOptions);

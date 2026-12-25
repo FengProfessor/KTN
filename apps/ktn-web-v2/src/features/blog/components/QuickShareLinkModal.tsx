@@ -172,7 +172,7 @@ export const QuickShareLinkModal: React.FC<QuickShareLinkModalProps> = ({
                 type="text"
                 readOnly
                 value={cleanUrl}
-                className="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs text-stone-800"
+                className="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-base sm:text-xs text-stone-800"
               />
               <button
                 type="button"

@@ -141,7 +141,12 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
     return sessionDetails.filter((d) => d.classCode === selectedClass);
   }, [sessionDetails, selectedClass]);
   const filteredClassCounted = useMemo(
-    () => filteredDetails.filter((d) => d.isCountedForPayroll === true || d.sessionStatus === 'taught').length,
+    () =>
+      filteredDetails.filter(
+        (d) =>
+          d.isCountedForPayroll === true ||
+          (d.isCountedForPayroll === undefined && d.sessionStatus === 'taught')
+      ).length,
     [filteredDetails]
   );
 

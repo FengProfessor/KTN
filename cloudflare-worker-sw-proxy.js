@@ -39969,7 +39969,9 @@ export default {
             'compact_postponed',
             'set_web_start_anchor',
             'set_current_lesson',
-            'postpone',
+            'postponed',
+            'unpostpone',
+            'transfer_shift',
             'switch_to_postponed',
             'update_session'
           ];

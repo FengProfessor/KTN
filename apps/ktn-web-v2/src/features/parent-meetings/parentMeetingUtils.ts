@@ -87,6 +87,8 @@ export interface StudentActiveParentMeetingItem {
   milestoneSession: number;
   totalLessons: number | null;
   scheduledDate: string | null;
+  suggestedMeetingDate?: string | null;
+  effectiveDate?: string | null;
   isToday: boolean;
   teacherName: string;
 }

@@ -41,56 +41,48 @@ export const StudentParentMeetingBanner: React.FC<StudentParentMeetingBannerProp
   if (meetings.length === 0) return null;
 
   return (
-    <div data-testid="student-pm-banner" className="space-y-2">
+    <div data-testid="student-pm-banner" className="space-y-1.5">
       {meetings.map((m) => {
-        const vnDate = m.scheduledDate ? formatVnDateDisplay(m.scheduledDate) : '';
-        const milestoneText = m.totalLessons
-          ? `${m.milestoneSession}/${m.totalLessons}`
-          : `${m.milestoneSession}`;
-        const titleText = m.isToday
+        const shortDate = m.scheduledDate
+          ? formatVnDateDisplay(m.scheduledDate).slice(0, 5)
+          : m.effectiveDate
+            ? formatVnDateDisplay(m.effectiveDate).slice(0, 5)
+            : '';
+        const label = m.isToday
           ? tr(
-              `Hôm nay (${vnDate}) — Lớp ${m.className} có buổi họp phụ huynh (Buổi ${milestoneText})`,
-              `Today (${vnDate}) — ${m.className} has a parent meeting (Session ${milestoneText})`
+              `Họp phụ huynh hôm nay (${shortDate}) · ${m.classCode} (B${m.milestoneSession})`,
+              `Parent meeting today (${shortDate}) · ${m.classCode}`
             )
-          : vnDate
+          : m.scheduledDate
             ? tr(
-                `Lịch họp phụ huynh Lớp ${m.className}: Ngày ${vnDate} (mốc Buổi ${milestoneText})`,
-                `Parent meeting for ${m.className}: ${vnDate} (Session ${milestoneText})`
+                `Họp phụ huynh ${shortDate} · ${m.classCode} (B${m.milestoneSession})`,
+                `Parent meeting ${shortDate} · ${m.classCode}`
               )
             : tr(
-                `Lớp ${m.className} sắp đến ngày họp phụ huynh (mốc Buổi ${milestoneText})`,
-                `${m.className} has an upcoming parent meeting (Session ${milestoneText})`
+                `Sắp họp phụ huynh · ${m.classCode} (B${m.milestoneSession})`,
+                `Upcoming parent meeting · ${m.classCode}`
               );
 
         return (
           <section
             key={m.classCode}
             data-testid={`student-pm-banner-${m.classCode}`}
-            className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border p-3 shadow-2xs sm:p-3.5 ${
+            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 shadow-2xs ${
               m.isToday
-                ? 'border-red-300 bg-gradient-to-r from-red-50 via-amber-50/70 to-white'
-                : 'border-amber-300 bg-gradient-to-r from-amber-50/90 via-orange-50/50 to-white'
+                ? 'border-red-300 bg-red-50/90'
+                : 'border-amber-300 bg-amber-50/85'
             }`}
           >
-            <div className="flex min-w-0 flex-1 items-start gap-2.5">
-              <div
-                className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                  m.isToday ? 'bg-red-800 text-amber-200' : 'bg-amber-100 text-red-800'
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs">
+              <CalendarHeart
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  m.isToday ? 'text-red-800' : 'text-amber-800'
                 }`}
-              >
-                <CalendarHeart className="h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-display text-xs font-extrabold text-stone-900 sm:text-sm">
-                  {titleText}
-                </p>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-stone-600">
-                  {tr(
-                    `${m.teacherName || 'Cô giáo'} sẽ trao đổi khung giờ cụ thể và gửi link phòng họp ngay trong nhóm lớp. Quý phụ huynh mở nhóm lớp để theo dõi nhé!`,
-                    `${m.teacherName || 'The teacher'} will share the exact meeting time and link in the class chat.`
-                  )}
-                </p>
-              </div>
+              />
+              <span className="truncate font-extrabold text-stone-900">{label}</span>
+              <span className="hidden truncate text-[11px] text-stone-600 sm:inline">
+                — {tr('Giờ & link cô nhắn trong nhóm', 'Time & link in class chat')}
+              </span>
             </div>
 
             <button
@@ -99,10 +91,10 @@ export const StudentParentMeetingBanner: React.FC<StudentParentMeetingBannerProp
               onClick={() =>
                 navigate(`/chat?room=${encodeURIComponent(`class:${m.classCode}`)}`)
               }
-              className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-red-900"
+              className="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900"
             >
-              <MessageSquare className="h-3.5 w-3.5" />
-              <span>{tr('Mở nhóm lớp', 'Open class chat')}</span>
+              <MessageSquare className="h-3 w-3" />
+              <span>{tr('Nhóm lớp', 'Chat')}</span>
             </button>
           </section>
         );

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarCheck2,
   CalendarDays,
+  CalendarHeart,
   Camera,
   ChevronLeft,
   ChevronRight,
@@ -1156,6 +1157,68 @@ export const TeacherHome: React.FC = () => {
 
   const ROW_PX_PER_HOUR = 64;
 
+  const teacherPmQuery = useQuery({
+    queryKey: ['parent-meetings-my-classes', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getMyParentMeetings !== 'function') return null;
+      try {
+        return await ktnApi.getMyParentMeetings();
+      } catch {
+        return null;
+      }
+    },
+    enabled: Boolean(user && !isDemoMode && (user.role === 'teacher' || user.role === 'admin')),
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const teacherPmByDate = useMemo(() => {
+    type PmCalItem = {
+      classCode: string;
+      className: string;
+      milestoneSession: number;
+      state: 'overdue' | 'today' | 'scheduled' | 'tentative' | 'completed';
+    };
+    const map = new Map<string, PmCalItem[]>();
+    const push = (dt: string, item: PmCalItem) => {
+      const clean = String(dt || '').slice(0, 10);
+      if (!clean) return;
+      if (!map.has(clean)) map.set(clean, []);
+      map.get(clean)!.push(item);
+    };
+    for (const cls of teacherPmQuery.data?.classes || []) {
+      if ((cls.statusKey === 'due' || cls.statusKey === 'overdue') && cls.activeDueEvent) {
+        const dt = cls.scheduledDate || cls.suggestedMeetingDate || '';
+        if (dt) {
+          push(dt, {
+            classCode: cls.classCode,
+            className: cls.className,
+            milestoneSession: cls.activeDueEvent.milestoneSession,
+            state:
+              cls.statusKey === 'overdue'
+                ? 'overdue'
+                : cls.isMeetingToday
+                  ? 'today'
+                  : cls.scheduledDate
+                    ? 'scheduled'
+                    : 'tentative',
+          });
+        }
+      }
+      for (const ev of cls.events || []) {
+        if (ev.status === 'completed' && ev.heldDate) {
+          push(ev.heldDate, {
+            classCode: cls.classCode,
+            className: cls.className,
+            milestoneSession: ev.milestoneSession,
+            state: 'completed',
+          });
+        }
+      }
+    }
+    return map;
+  }, [teacherPmQuery.data?.classes]);
+
   return (
     <div data-testid="teacher-home" className="space-y-3">
       {/* Proactive Unconfirmed Session Alert Banner (in-flow, 0% jargon) */}
@@ -1415,6 +1478,62 @@ export const TeacherHome: React.FC = () => {
           ))}
         </div>
 
+        {/* All-Day Parent Meeting Schedule Row */}
+        {weekDays.some((wd) => (teacherPmByDate.get(wd.dateStr)?.length || 0) > 0) && (
+          <div
+            data-testid="teacher-calendar-pm-allday-row"
+            className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-amber-200/80 bg-amber-50/35"
+          >
+            <div className="flex items-center justify-center border-r border-stone-200 px-1 py-1.5 text-center text-[9.5px] font-extrabold text-red-800">
+              {tr('Họp PH', 'Meet')}
+            </div>
+            {weekDays.map((wd) => {
+              const dayPms = teacherPmByDate.get(wd.dateStr) || [];
+              return (
+                <div
+                  key={`tea-pm-col-${wd.dateStr}`}
+                  className="space-y-1 border-r border-stone-100 p-1 last:border-r-0"
+                >
+                  {dayPms.map((pm) => (
+                    <button
+                      key={`tea-pm-${pm.classCode}-${pm.milestoneSession}`}
+                      type="button"
+                      data-testid={`teacher-calendar-pm-${pm.classCode}-${wd.dateStr}`}
+                      onClick={() =>
+                        navigate(`/teacher/classes?class=${encodeURIComponent(pm.classCode)}&meetings=1`)
+                      }
+                      className={`flex w-full items-center justify-between gap-1 rounded-md border px-1.5 py-1 text-left text-[10px] font-extrabold shadow-2xs transition-colors ${
+                        pm.state === 'completed'
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                          : pm.state === 'overdue'
+                            ? 'border-rose-300 bg-rose-100 text-rose-950 hover:bg-rose-200'
+                            : pm.state === 'today'
+                              ? 'border-red-700 bg-red-800 text-white hover:bg-red-900'
+                              : pm.state === 'scheduled'
+                                ? 'border-amber-300 bg-amber-100/90 text-red-950 hover:bg-amber-200'
+                                : 'border-amber-200 bg-white text-amber-950 hover:bg-amber-50'
+                      }`}
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                        <CalendarHeart className="h-2.5 w-2.5 shrink-0" />
+                        <span className="truncate">
+                          {pm.state === 'completed'
+                            ? tr('✓ Họp PH', '✓ Met')
+                            : pm.state === 'tentative'
+                              ? tr('Dự kiến họp', 'Tentative')
+                              : tr('Họp PH', 'Meet')}{' '}
+                          · {pm.classCode}
+                        </span>
+                      </span>
+                      <span className="shrink-0 rounded bg-black/10 px-1 text-[8.5px]">B{pm.milestoneSession}</span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {/* Hour Grid Body */}
         <div
           className="relative grid grid-cols-[56px_repeat(7,minmax(0,1fr))]"
@@ -1638,7 +1757,9 @@ export const TeacherHome: React.FC = () => {
         <div className="grid grid-cols-7 gap-1 rounded-xl border border-stone-200 bg-white p-1.5">
           {weekDays.map((wd) => {
             const active = wd.dateStr === selectedMobileDay;
-            const hasClasses = weekBlocks.some((b) => b.dateStr === wd.dateStr);
+            const hasClasses =
+              weekBlocks.some((b) => b.dateStr === wd.dateStr) ||
+              (teacherPmByDate.get(wd.dateStr)?.length || 0) > 0;
             return (
               <button
                 key={wd.dateStr}
@@ -1667,7 +1788,39 @@ export const TeacherHome: React.FC = () => {
         </div>
 
         <div className="space-y-2">
-          {mobileDayBlocks.length === 0 ? (
+          {(teacherPmByDate.get(selectedMobileDay) || []).map((pm) => (
+            <button
+              key={`tea-mob-pm-${pm.classCode}-${pm.milestoneSession}`}
+              type="button"
+              data-testid={`teacher-calendar-mobile-pm-${pm.classCode}`}
+              onClick={() =>
+                navigate(`/teacher/classes?class=${encodeURIComponent(pm.classCode)}&meetings=1`)
+              }
+              className={`flex w-full items-center justify-between gap-2 rounded-xl border border-l-4 px-3 py-2 text-left shadow-2xs ${
+                pm.state === 'completed'
+                  ? 'border-emerald-200 border-l-emerald-700 bg-emerald-50/80 text-emerald-950'
+                  : pm.state === 'overdue'
+                    ? 'border-rose-300 border-l-rose-700 bg-rose-50/90 text-rose-950'
+                    : 'border-amber-300 border-l-red-800 bg-amber-50/85 text-stone-900'
+              }`}
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold">
+                  <CalendarHeart className="h-3.5 w-3.5 shrink-0 text-red-800" />
+                  <span className="truncate">
+                    {pm.state === 'completed'
+                      ? tr('✓ Đã gửi biên bản họp PH', '✓ Minutes sent')
+                      : tr('Trong ngày · Họp phụ huynh', 'All day · Parent meeting')}{' '}
+                    · {pm.classCode} (B{pm.milestoneSession})
+                  </span>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white">
+                {pm.state === 'completed' ? tr('Xem', 'View') : tr('Biên bản', 'Minutes')}
+              </span>
+            </button>
+          ))}
+          {mobileDayBlocks.length === 0 && (teacherPmByDate.get(selectedMobileDay)?.length || 0) === 0 ? (
             <div className="rounded-xl border border-stone-200 bg-white p-6 text-center text-xs text-stone-500">
               {tr('Không có lịch dạy trong ngày này.', 'No classes scheduled for this day.')}
             </div>

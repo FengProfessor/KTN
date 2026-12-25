@@ -1,7 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   Calendar as CalendarIcon,
+  CalendarHeart,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -11,6 +13,9 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { ktnApi } from '@/services/api/ktnApiClient';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useUiStore } from '@/stores/useUiStore';
 import {
   buildClassColorMap,
   computeWeekCalendarBlocks,
@@ -64,6 +69,34 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
 }) => {
   const { lang, tr } = useI18n();
   const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const isDemoMode = useUiStore((s) => s.isDemoMode);
+
+  const studentPmQuery = useQuery({
+    queryKey: ['parent-meetings-student-active', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getStudentActiveParentMeetings !== 'function') return null;
+      try {
+        return await ktnApi.getStudentActiveParentMeetings();
+      } catch {
+        return null;
+      }
+    },
+    enabled: Boolean(user?.email && !isDemoMode && user?.role === 'student' && (classes?.length || 0) > 0),
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const pmByDate = useMemo(() => {
+    const map = new Map<string, NonNullable<typeof studentPmQuery.data>['meetings']>();
+    for (const m of studentPmQuery.data?.meetings || []) {
+      const dt = String(m.scheduledDate || m.effectiveDate || m.suggestedMeetingDate || '').slice(0, 10);
+      if (!dt) continue;
+      if (!map.has(dt)) map.set(dt, []);
+      map.get(dt)!.push(m);
+    }
+    return map;
+  }, [studentPmQuery.data?.meetings]);
 
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const weekDays = useMemo(() => getVnWeekDays(weekOffset, nowMs), [weekOffset, nowMs]);
@@ -825,6 +858,55 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
           ))}
         </div>
 
+        {/* All-Day Parent Meeting Schedule Row (when week has >= 1 parent meeting) */}
+        {weekDays.some((wd) => (pmByDate.get(wd.dateStr)?.length || 0) > 0) && (
+          <div
+            data-testid="student-calendar-pm-allday-row"
+            className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))] border-b border-amber-200/80 bg-amber-50/40"
+          >
+            <div className="flex items-center justify-center border-r border-stone-200 px-1 py-1.5 text-center text-[9.5px] font-extrabold text-red-800">
+              {tr('Họp PH', 'Meet')}
+            </div>
+            {weekDays.map((wd) => {
+              const dayMeetings = pmByDate.get(wd.dateStr) || [];
+              return (
+                <div
+                  key={`pm-stu-cell-${wd.dateStr}`}
+                  className="space-y-1 border-r border-stone-100 p-1 last:border-r-0"
+                >
+                  {dayMeetings.map((m) => (
+                    <button
+                      key={`pm-stu-${m.classCode}`}
+                      type="button"
+                      data-testid={`student-calendar-pm-${m.classCode}-${wd.dateStr}`}
+                      onClick={() => navigate(`/chat?room=${encodeURIComponent(`class:${m.classCode}`)}`)}
+                      title={tr(
+                        `Họp phụ huynh ${m.className} (Buổi ${m.milestoneSession}) — Nhấn để mở nhóm lớp`,
+                        `Parent meeting ${m.className} — Open class chat`
+                      )}
+                      className={`flex w-full items-center justify-between gap-1 rounded-md border px-1.5 py-1 text-left text-[10px] font-extrabold shadow-2xs transition-colors ${
+                        wd.isToday
+                          ? 'border-red-700 bg-red-800 text-white hover:bg-red-900'
+                          : m.scheduledDate
+                            ? 'border-amber-300 bg-amber-100/90 text-red-950 hover:bg-amber-200'
+                            : 'border-amber-200 bg-white text-amber-950 hover:bg-amber-50'
+                      }`}
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                        <CalendarHeart className="h-2.5 w-2.5 shrink-0" />
+                        <span className="truncate">
+                          {m.scheduledDate ? tr('Họp PH', 'Meet') : tr('Dự kiến họp', 'Tentative')} · {m.classCode}
+                        </span>
+                      </span>
+                      <span className="shrink-0 rounded bg-black/10 px-1 text-[8.5px]">B{m.milestoneSession}</span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         <div
           className="relative grid grid-cols-[52px_repeat(7,minmax(0,1fr))]"
           style={{ height: hoursList.length * ROW_PX_PER_HOUR }}
@@ -962,7 +1044,7 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
           })}
 
           {/* Empty-week inline overlay when no sessions fall in the selected week */}
-          {weekBlocks.length === 0 && (
+          {weekBlocks.length === 0 && !weekDays.some((wd) => (pmByDate.get(wd.dateStr)?.length || 0) > 0) && (
             <div
               data-testid="student-calendar-empty-week-notice"
               className="pointer-events-auto absolute inset-0 left-[52px] flex items-center justify-center bg-white/75 backdrop-blur-[1px]"
@@ -999,10 +1081,11 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
           {weekDays.map((wd) => {
             const active = wd.dateStr === selectedMobileDay;
             const dayItems = weekBlocks.filter((b) => b.dateStr === wd.dateStr);
+            const dayPmCount = pmByDate.get(wd.dateStr)?.length || 0;
             const activeItems = dayItems.filter(
               (b) => b.status !== 'postponed' && b.status !== 'cancelled' && b.status !== 'holiday'
             );
-            const hasActiveClass = activeItems.length > 0;
+            const hasActiveClass = activeItems.length > 0 || dayPmCount > 0;
             const allTaught = hasActiveClass && activeItems.every((b) => b.status === 'taught');
             const hasOnlyPostponed = dayItems.length > 0 && !hasActiveClass;
 
@@ -1053,7 +1136,7 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
                     >
                       {activeItems.length > 1
                         ? `${activeItems.length}b`
-                        : activeItems[0].startTime}
+                        : activeItems[0]?.startTime || tr('Họp', 'PM')}
                     </span>
                   ) : allTaught ? (
                     <span className="text-[9.5px] font-black leading-none">✓</span>
@@ -1089,7 +1172,34 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
         </div>
 
         <div className="space-y-1.5 px-2.5 pb-2.5">
-          {mobileDayBlocks.length === 0 ? (
+          {(pmByDate.get(selectedMobileDay) || []).map((m) => (
+            <div
+              key={`stu-mob-pm-${m.classCode}`}
+              data-testid={`student-calendar-mobile-pm-${m.classCode}`}
+              className="flex items-center justify-between gap-2 rounded-xl border border-l-4 border-amber-300 border-l-red-800 bg-amber-50/85 px-3 py-2 shadow-2xs"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-red-900">
+                  <CalendarHeart className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    {tr('Trong ngày · Họp phụ huynh', 'All day · Parent meeting')} · {m.classCode} (B{m.milestoneSession})
+                  </span>
+                </div>
+                <p className="truncate text-[10.5px] text-stone-600">
+                  {tr('Giờ & link cụ thể xem trong nhóm lớp', 'Check class chat for exact time & link')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate(`/chat?room=${encodeURIComponent(`class:${m.classCode}`)}`)}
+                className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg bg-red-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-900"
+              >
+                <MessageSquare className="h-3 w-3" />
+                <span>{tr('Nhóm lớp', 'Chat')}</span>
+              </button>
+            </div>
+          ))}
+          {mobileDayBlocks.length === 0 && (pmByDate.get(selectedMobileDay)?.length || 0) === 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-100 bg-stone-50/80 px-3 py-2 text-xs text-stone-500">
               <span>
                 {weekBlocks.length === 0

@@ -9,16 +9,16 @@ export const PARENT_MEETING_DLP_ROOM_ID = 'PARENT_MEETING_STATE';
 export const PARENT_MEETING_CRON_MARKER_ROOM_ID = 'CLASS_REMINDER_LOG';
 
 export const DEFAULT_GROUP_TEMPLATE =
-  '📢 Thông báo sắp họp phụ huynh — Lớp {ten_lop} (mốc Buổi {buoi}/{tong_buoi}). Cô giáo sẽ trao đổi khung giờ cụ thể và gửi link phòng họp ngay trong nhóm lớp, mong quý phụ huynh sắp xếp tham gia ạ!';
+  '📢 Sắp họp phụ huynh Lớp {ten_lop} (Buổi {buoi}/{tong_buoi}). Giờ & link họp cô giáo sẽ nhắn trong nhóm lớp ạ!';
 
 export const DEFAULT_GROUP_MORNING_TEMPLATE =
-  '⏰ Nhắc lịch hôm nay ({ngay_hop}) — Lớp {ten_lop} có buổi họp phụ huynh trong ngày. Quý phụ huynh theo dõi tin nhắn nhóm lớp để vào đúng khung giờ đã hẹn với cô giáo nhé!';
+  '⏰ Hôm nay ({ngay_hop}) Lớp {ten_lop} họp phụ huynh. Quý phụ huynh xem nhóm lớp để vào đúng giờ hẹn nhé!';
 
 export const DEFAULT_TEACHER_TEMPLATE =
-  'Lớp {ten_lop} sắp đến kỳ họp phụ huynh (Buổi {buoi}/{tong_buoi}). Cô thống nhất giờ họp với phụ huynh qua buổi học/nhóm lớp, chốt Ngày họp trên hệ thống và gửi biên bản ngay trong ngày họp nhé.';
+  'Lớp {ten_lop} đến kỳ họp PH (Buổi {buoi}/{tong_buoi}). Cô chốt Ngày họp, hẹn giờ trong nhóm và gửi biên bản trong ngày nhé.';
 
 export const DEFAULT_TEACHER_EVENING_TEMPLATE =
-  '⚠️ Lớp {ma_lop} có lịch họp phụ huynh hôm nay ({ngay_hop}) nhưng chưa có biên bản. Cô hoàn tất mục "Gửi biên bản họp" ngay sau khi họp xong nhé.';
+  '⚠️ Lớp {ma_lop} họp PH hôm nay ({ngay_hop}) chưa có biên bản. Cô gửi biên bản sau khi họp xong nhé.';
 
 export const DEFAULT_NO_FOLLOWUP_FEEDBACK =
   'Phụ huynh đồng thuận, không có đề xuất thêm';
@@ -2370,13 +2370,16 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
 
       const { teacherName } = resolveClassRecipients(cls, roster);
       const schedDate = summary.activeDueEvent.scheduledDate || null;
+      const effectiveDate = schedDate || suggestedDate || null;
       meetings.push({
         classCode: summary.classCode,
         className: summary.className,
         milestoneSession: summary.activeDueEvent.milestoneSession,
         totalLessons: summary.totalLessons,
         scheduledDate: schedDate,
-        isToday: Boolean(schedDate && schedDate === todayYmd),
+        suggestedMeetingDate: suggestedDate || null,
+        effectiveDate,
+        isToday: Boolean(effectiveDate && effectiveDate === todayYmd),
         teacherName: teacherName || 'Cô giáo'
       });
     }
@@ -2789,7 +2792,7 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     if (shouldNotifyChat) {
       const vnDate = formatYmdToVnDisplay(scheduledDate);
       const { studentEmails } = resolveClassRecipients(cls, roster);
-      const msgText = `📅 Lịch họp phụ huynh — Lớp ${cls.name || classCode} (mốc Buổi ${milestoneSession}) dự kiến diễn ra trong ngày ${vnDate}. Khung giờ cụ thể và link phòng họp cô giáo sẽ trao đổi trong nhóm lớp, mong quý phụ huynh lưu lịch tham gia ạ!`;
+      const msgText = `📅 Lịch họp phụ huynh Lớp ${cls.name || classCode} (Buổi ${milestoneSession}): Ngày ${vnDate}. Giờ & link họp cô giáo sẽ nhắn trong nhóm nhé!`;
       if (typeof deps?.postSystemMessageToClassChat === 'function') {
         const cRes = await deps.postSystemMessageToClassChat(env, {
           classCode,
@@ -2810,8 +2813,8 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
           eventType: 'parent_meeting_reminder',
           classCode,
           roomId: `class:${classCode}`,
-          title: `Lịch họp phụ huynh ngày ${vnDate} · ${classCode}`,
-          body: `Lớp ${cls.name || classCode} (Buổi ${milestoneSession}) có lịch họp phụ huynh trong ngày ${vnDate}. Phụ huynh theo dõi nhóm lớp để nắm giờ hẹn nhé.`,
+          title: `Họp phụ huynh ${vnDate} · ${classCode}`,
+          body: `Lớp ${cls.name || classCode} (Buổi ${milestoneSession}) họp ngày ${vnDate}. Xem giờ & link trong nhóm lớp.`,          
           actionUrl: `/custom-page/so-lien-lac-test#/chat?room=${encodeURIComponent(`class:${classCode}`)}`,
           actionLabel: 'Mở nhóm lớp',
           buildEventId: (em) => `PM_STU_SCHED_${classCode}_B${milestoneSession}_${scheduledDate}_${em}`,

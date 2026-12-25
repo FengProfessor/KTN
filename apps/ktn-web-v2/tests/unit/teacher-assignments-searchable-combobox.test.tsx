@@ -339,31 +339,46 @@ describe('TeacherAssignmentsPanel — Type-to-Filter SearchableTeacherCombobox (
 
     renderPanel();
 
-    // Pending queue defaults to 3 cards, putting upcoming PEND-FUTURE-1 first and tagging past items
+    // Pending queue paginates 3 cards/page, putting upcoming PEND-FUTURE-1 first and tagging past items
     expect(await screen.findByTestId('pending-sub-card-PEND-FUTURE-1')).toBeInTheDocument();
     expect(screen.getByTestId('assignments-pending-past-count')).toHaveTextContent('3 quá ngày');
     expect(screen.queryByTestId('pending-sub-card-PEND-PAST-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('assignments-pending-pagination-summary')).toHaveTextContent(
+      '1–3 / 4 yêu cầu'
+    );
 
-    fireEvent.click(screen.getByTestId('assignments-pending-show-more-btn'));
+    fireEvent.click(screen.getByTestId('assignments-pending-pagination-page-2'));
     expect(screen.getByTestId('pending-sub-card-PEND-PAST-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('pending-sub-card-PEND-FUTURE-1')).not.toBeInTheDocument();
     expect(screen.getByTestId('pending-sub-past-badge-PEND-PAST-1')).toHaveTextContent('Quá ngày');
+    expect(screen.getByTestId('assignments-pending-pagination-summary')).toHaveTextContent(
+      '4–4 / 4 yêu cầu'
+    );
 
-    // History table hides cancelled by default and caps 12 active rows to 10 newest-first (HIST-12 .. HIST-3)
+    // History table hides cancelled by default and paginates 12 active rows at 10/page (page 1: HIST-12 .. HIST-3)
     expect(screen.queryByTestId('assignment-history-row-HIST-CANCEL-1')).not.toBeInTheDocument();
     expect(screen.getByTestId('assignment-history-row-HIST-12')).toBeInTheDocument();
     expect(screen.queryByTestId('assignment-history-row-HIST-1')).not.toBeInTheDocument();
     expect(screen.queryByTestId('assignment-history-row-HIST-2')).not.toBeInTheDocument();
+    expect(screen.getByTestId('assignments-history-pagination-summary')).toHaveTextContent(
+      '1–10 / 12 buổi'
+    );
 
     // Past-date assigned row HIST-12 shows overdue missing-proof badge
     expect(screen.getByTestId('assignment-overdue-badge-HIST-12')).toHaveTextContent(
       'Quá ngày · Chưa nộp công'
     );
 
-    // Expand history -> all 12 active rows visible
-    fireEvent.click(screen.getByTestId('assignments-history-show-more-btn'));
+    // Navigate to page 2 -> shows remaining 2 oldest rows (HIST-2 & HIST-1) without bloating height
+    fireEvent.click(screen.getByTestId('assignments-history-pagination-page-2'));
     expect(screen.getByTestId('assignment-history-row-HIST-1')).toBeInTheDocument();
+    expect(screen.getByTestId('assignment-history-row-HIST-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('assignment-history-row-HIST-12')).not.toBeInTheDocument();
+    expect(screen.getByTestId('assignments-history-pagination-summary')).toHaveTextContent(
+      '11–12 / 12 buổi'
+    );
 
-    // Filter overdue -> only HIST-12
+    // Filter overdue -> resets to page 1 with only HIST-12
     fireEvent.click(screen.getByTestId('assignments-history-filter-overdue'));
     expect(screen.getByTestId('assignment-history-row-HIST-12')).toBeInTheDocument();
     expect(screen.queryByTestId('assignment-history-row-HIST-11')).not.toBeInTheDocument();

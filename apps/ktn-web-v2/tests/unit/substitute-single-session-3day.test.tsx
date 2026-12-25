@@ -527,18 +527,22 @@ describe('Substitute Teacher Single-Session & 3-Day Auto-Expire Hardening', () =
     await waitFor(() => {
       expect(screen.getAllByTestId(/^payroll-drawer-row-/)).toHaveLength(10);
     });
-    // Newest session (15/12) shown first, oldest (01/12) hidden until expanded
+    // Newest session (15/12) shown on page 1, oldest (01/12) on page 2
     expect(screen.getByTestId('payroll-drawer-row-LOMINI23-N03-2026-12-15')).toBeInTheDocument();
     expect(screen.queryByTestId('payroll-drawer-row-LOMINI23-N03-2026-12-01')).toBeNull();
+    expect(screen.getByTestId('teacher-payroll-pagination-summary')).toHaveTextContent(
+      '1–10 / 15 buổi'
+    );
 
-    const showMoreBtn = screen.getByTestId('teacher-payroll-show-more-btn');
-    expect(showMoreBtn).toHaveTextContent('Xem thêm 5 buổi');
-    fireEvent.click(showMoreBtn);
-    expect(screen.getAllByTestId(/^payroll-drawer-row-/)).toHaveLength(15);
+    fireEvent.click(screen.getByTestId('teacher-payroll-pagination-page-2'));
+    expect(screen.getAllByTestId(/^payroll-drawer-row-/)).toHaveLength(5);
     expect(screen.getByTestId('payroll-drawer-row-LOMINI23-N03-2026-12-01')).toBeInTheDocument();
+    expect(screen.getByTestId('teacher-payroll-pagination-summary')).toHaveTextContent(
+      '11–15 / 15 buổi'
+    );
     unmount();
 
-    // Admin TeacherMonthlyAttendancePanel: 14 teachers -> default 10 visible, expand to 14
+    // Admin TeacherMonthlyAttendancePanel: 14 teachers -> page 1 shows 10, page 2 shows 4
     useAuthStore.setState({
       user: { id: 'adm', email: 'quanly@khongtunhi.com', name: 'Admin', role: 'admin' } as any,
     });
@@ -586,9 +590,13 @@ describe('Substitute Teacher Single-Session & 3-Day Auto-Expire Hardening', () =
     await waitFor(() => {
       expect(screen.getAllByTestId(/^monthly-attendance-row-/)).toHaveLength(10);
     });
-    const adminShowMore = screen.getByTestId('monthly-attendance-show-more-teachers-btn');
-    expect(adminShowMore).toHaveTextContent('Xem thêm 4 giáo viên');
-    fireEvent.click(adminShowMore);
-    expect(screen.getAllByTestId(/^monthly-attendance-row-/)).toHaveLength(14);
+    expect(screen.getByTestId('monthly-attendance-teachers-pagination-summary')).toHaveTextContent(
+      '1–10 / 14 giáo viên'
+    );
+    fireEvent.click(screen.getByTestId('monthly-attendance-teachers-pagination-page-2'));
+    expect(screen.getAllByTestId(/^monthly-attendance-row-/)).toHaveLength(4);
+    expect(screen.getByTestId('monthly-attendance-teachers-pagination-summary')).toHaveTextContent(
+      '11–14 / 14 giáo viên'
+    );
   });
 });

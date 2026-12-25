@@ -4,8 +4,6 @@ import {
   AlertCircle,
   CalendarPlus,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Clock,
   ExternalLink,
   Image as ImageIcon,
@@ -20,6 +18,7 @@ import { useI18n } from '@/i18n';
 import { getServerNowMs, ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
 import { useUiStore } from '@/stores/useUiStore';
 import { formatYmdToDdMmYyyy, getHoChiMinhCalendarDateString, sanitizeMeetingUrl } from '@/lib/utils';
+import { CompactPaginationBar, paginateItems } from '@/components/ui/CompactPaginationBar';
 import { SearchableTeacherCombobox } from '@/features/classrooms/components/SearchableTeacherCombobox';
 import type { KtnTeacherRecord, KtnTeachingAssignment } from '@/types/ktn.types';
 
@@ -66,8 +65,8 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
     'all' | 'substitute' | 'trial' | 'overdue' | 'cancelled'
   >('all');
   const [historySearch, setHistorySearch] = useState<string>('');
-  const [showAllPendingSubs, setShowAllPendingSubs] = useState<boolean>(false);
-  const [showAllHistory, setShowAllHistory] = useState<boolean>(false);
+  const [pendingPage, setPendingPage] = useState<number>(1);
+  const [historyPage, setHistoryPage] = useState<number>(1);
   const [lightboxUrl, setLightboxUrl] = useState<string>('');
 
   // Trial session form states
@@ -243,13 +242,11 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
     [pendingSubs, todayStr]
   );
 
-  const visiblePendingSubs = useMemo(
-    () =>
-      showAllPendingSubs
-        ? pendingSubs
-        : pendingSubs.slice(0, DEFAULT_VISIBLE_PENDING_SUBS),
-    [pendingSubs, showAllPendingSubs]
+  const pendingPagination = useMemo(
+    () => paginateItems(pendingSubs, pendingPage, DEFAULT_VISIBLE_PENDING_SUBS),
+    [pendingSubs, pendingPage]
   );
+  const visiblePendingSubs = pendingPagination.slice;
 
   const baseHistoryItems = useMemo(() => {
     return allItems
@@ -329,15 +326,16 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
     });
   }, [baseHistoryItems, historyFilter, historySearch, todayStr]);
 
-  const isSearchingHistory = historySearch.trim().length > 0;
-  const visibleHistoryItems = useMemo(
+  const historyPagination = useMemo(
     () =>
-      isSearchingHistory || showAllHistory
-        ? historyItems
-        : historyItems.slice(0, DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS),
-    [historyItems, isSearchingHistory, showAllHistory]
+      paginateItems(
+        historyItems,
+        historyPage,
+        DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS
+      ),
+    [historyItems, historyPage]
   );
-  const hiddenHistoryCount = Math.max(0, historyItems.length - visibleHistoryItems.length);
+  const visibleHistoryItems = historyPagination.slice;
 
   const handleTrialSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -524,36 +522,17 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                 );
               })}
 
-              {pendingSubs.length > DEFAULT_VISIBLE_PENDING_SUBS && (
-                <button
-                  type="button"
-                  data-testid="assignments-pending-show-more-btn"
-                  onClick={() => setShowAllPendingSubs((prev) => !prev)}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-100"
-                >
-                  {showAllPendingSubs ? (
-                    <>
-                      <ChevronUp className="h-3.5 w-3.5" />
-                      <span>
-                        {tr(
-                          `Thu gọn (chỉ hiện ${DEFAULT_VISIBLE_PENDING_SUBS} yêu cầu đầu)`,
-                          `Show less (top ${DEFAULT_VISIBLE_PENDING_SUBS})`
-                        )}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="h-3.5 w-3.5" />
-                      <span>
-                        {tr(
-                          `Xem thêm ${pendingSubs.length - visiblePendingSubs.length} yêu cầu (tổng ${pendingSubs.length})`,
-                          `Show ${pendingSubs.length - visiblePendingSubs.length} more (${pendingSubs.length} total)`
-                        )}
-                      </span>
-                    </>
-                  )}
-                </button>
-              )}
+              <CompactPaginationBar
+                page={pendingPagination.safePage}
+                pageSize={DEFAULT_VISIBLE_PENDING_SUBS}
+                totalItems={pendingSubs.length}
+                onPageChange={setPendingPage}
+                testIdPrefix="assignments-pending-pagination"
+                unitVi="yêu cầu"
+                unitEn="requests"
+                compact
+                className="border-t border-stone-100 pt-2"
+              />
             </div>
           )}
         </section>
@@ -839,8 +818,8 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
             {baseHistoryItems.length > 0 && (
               <span className="rounded-full border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] font-bold text-stone-600">
                 {tr(
-                  `Mặc định ${DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS} buổi`,
-                  `Default ${DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS} rows`
+                  `${DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS} buổi / trang`,
+                  `${DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS} / page`
                 )}
               </span>
             )}
@@ -855,7 +834,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                 value={historySearch}
                 onChange={(e) => {
                   setHistorySearch(e.target.value);
-                  setShowAllHistory(false);
+                  setHistoryPage(1);
                 }}
                 placeholder={tr('Tìm lớp, giáo viên, học viên...', 'Search class, teacher, student...')}
                 className="w-full rounded-lg border border-stone-200 bg-stone-50 py-1 pl-7 pr-6 text-xs text-stone-800 placeholder:text-stone-400 focus:border-[#991B1B] focus:bg-white focus:outline-none"
@@ -865,7 +844,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   type="button"
                   onClick={() => {
                     setHistorySearch('');
-                    setShowAllHistory(false);
+                    setHistoryPage(1);
                   }}
                   aria-label={tr('Xóa tìm kiếm', 'Clear search')}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-stone-400 hover:text-stone-700"
@@ -922,7 +901,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                   data-testid={`assignments-history-filter-${f.id}`}
                   onClick={() => {
                     setHistoryFilter(f.id);
-                    setShowAllHistory(false);
+                    setHistoryPage(1);
                   }}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
                     isActive
@@ -1109,36 +1088,16 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
               </table>
             </div>
 
-            {!isSearchingHistory && historyItems.length > DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS && (
-              <button
-                type="button"
-                data-testid="assignments-history-show-more-btn"
-                onClick={() => setShowAllHistory((prev) => !prev)}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-100"
-              >
-                {showAllHistory ? (
-                  <>
-                    <ChevronUp className="h-3.5 w-3.5" />
-                    <span>
-                      {tr(
-                        `Thu gọn (chỉ hiện ${DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS} buổi mới nhất)`,
-                        `Show less (latest ${DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS})`
-                      )}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="h-3.5 w-3.5" />
-                    <span>
-                      {tr(
-                        `Xem thêm ${hiddenHistoryCount} buổi (${historyItems.length} buổi)`,
-                        `Show ${hiddenHistoryCount} more (${historyItems.length} sessions)`
-                      )}
-                    </span>
-                  </>
-                )}
-              </button>
-            )}
+            <CompactPaginationBar
+              page={historyPagination.safePage}
+              pageSize={DEFAULT_VISIBLE_ASSIGNMENT_HISTORY_ROWS}
+              totalItems={historyItems.length}
+              onPageChange={setHistoryPage}
+              testIdPrefix="assignments-history-pagination"
+              unitVi="buổi"
+              unitEn="sessions"
+              className="border-t border-stone-100 pt-2.5"
+            />
           </div>
         )}
       </section>

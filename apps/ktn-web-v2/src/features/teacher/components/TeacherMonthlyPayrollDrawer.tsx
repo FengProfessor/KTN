@@ -2,16 +2,15 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   CalendarCheck,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   ExternalLink,
   Loader2,
   X,
 } from 'lucide-react';
 import { getServerNowMs, ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
 import { getHoChiMinhCalendarDateString } from '@/lib/utils';
+import { CompactPaginationBar, paginateItems } from '@/components/ui/CompactPaginationBar';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n } from '@/i18n';
@@ -63,7 +62,7 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState<string>(initialMonth);
   const [selectedClass, setSelectedClass] = useState<string>('ALL');
-  const [showAllRows, setShowAllRows] = useState<boolean>(false);
+  const [page, setPage] = useState<number>(1);
 
   const summaryQuery = useQuery<KtnMonthlyAttendanceSummaryResponse | null>({
     queryKey: ['ktn-teacher-monthly-attendance-summary', month, user?.email, isDemoMode],
@@ -146,15 +145,11 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
     return sessionDetails.filter((d) => d.classCode === selectedClass);
   }, [sessionDetails, selectedClass]);
 
-  const hasMoreRows = filteredDetails.length > DEFAULT_VISIBLE_PAYROLL_ROWS;
-  const displayedDetails = useMemo(
-    () =>
-      showAllRows
-        ? filteredDetails
-        : filteredDetails.slice(0, DEFAULT_VISIBLE_PAYROLL_ROWS),
-    [filteredDetails, showAllRows]
+  const payrollPagination = useMemo(
+    () => paginateItems(filteredDetails, page, DEFAULT_VISIBLE_PAYROLL_ROWS),
+    [filteredDetails, page]
   );
-  const hiddenRowCount = Math.max(0, filteredDetails.length - DEFAULT_VISIBLE_PAYROLL_ROWS);
+  const displayedDetails = payrollPagination.slice;
 
   return (
     <>
@@ -162,7 +157,7 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
         type="button"
         data-testid="teacher-monthly-payroll-pill"
         onClick={() => {
-          setShowAllRows(false);
+          setPage(1);
           setOpen(true);
         }}
         className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold transition-colors ${
@@ -236,7 +231,7 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
                     onClick={() => {
                       setMonth((m) => shiftMonth(m, -1));
                       setSelectedClass('ALL');
-                      setShowAllRows(false);
+                      setPage(1);
                     }}
                     className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-stone-600 hover:bg-white"
                     aria-label={tr('Tháng trước', 'Previous month')}
@@ -252,7 +247,7 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
                     onClick={() => {
                       setMonth((m) => shiftMonth(m, 1));
                       setSelectedClass('ALL');
-                      setShowAllRows(false);
+                      setPage(1);
                     }}
                     className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-stone-600 hover:bg-white"
                     aria-label={tr('Tháng sau', 'Next month')}
@@ -316,7 +311,7 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setSelectedClass('ALL');
-                      setShowAllRows(false);
+                      setPage(1);
                     }}
                     className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
                       selectedClass === 'ALL'
@@ -332,7 +327,7 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setSelectedClass(cls);
-                        setShowAllRows(false);
+                        setPage(1);
                       }}
                       className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
                         selectedClass === cls
@@ -468,36 +463,18 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
                     })}
                   </div>
 
-                  {hasMoreRows && (
-                    <div className="border-t border-stone-100 bg-stone-50/70 p-2.5">
-                      <button
-                        type="button"
-                        data-testid="teacher-payroll-show-more-btn"
-                        onClick={() => setShowAllRows((prev) => !prev)}
-                        className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 shadow-2xs transition-colors hover:bg-stone-100"
-                      >
-                        {showAllRows ? (
-                          <>
-                            <ChevronUp className="h-3.5 w-3.5" />
-                            <span>
-                              {tr(
-                                `Thu gọn (chỉ hiện ${DEFAULT_VISIBLE_PAYROLL_ROWS} buổi gần nhất)`,
-                                `Show less (${DEFAULT_VISIBLE_PAYROLL_ROWS} latest)`
-                              )}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <ChevronDown className="h-3.5 w-3.5" />
-                            <span>
-                              {tr(
-                                `Xem thêm ${hiddenRowCount} buổi (${filteredDetails.length} buổi)`,
-                                `Show ${hiddenRowCount} more (${filteredDetails.length} total)`
-                              )}
-                            </span>
-                          </>
-                        )}
-                      </button>
+                  {filteredDetails.length > DEFAULT_VISIBLE_PAYROLL_ROWS && (
+                    <div className="border-t border-stone-100 bg-stone-50/70 px-3.5 py-2.5">
+                      <CompactPaginationBar
+                        page={payrollPagination.safePage}
+                        pageSize={DEFAULT_VISIBLE_PAYROLL_ROWS}
+                        totalItems={filteredDetails.length}
+                        onPageChange={setPage}
+                        testIdPrefix="teacher-payroll-pagination"
+                        unitVi="buổi"
+                        unitEn="sessions"
+                        compact
+                      />
                     </div>
                   )}
                 </>

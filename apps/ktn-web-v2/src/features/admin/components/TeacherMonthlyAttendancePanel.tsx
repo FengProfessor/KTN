@@ -28,6 +28,7 @@ import type {
 } from '@/types/ktn.types';
 import { getServerNowMs, ktnApi, resolveMediaUrl } from '@/services/api/ktnApiClient';
 import { formatYmdToDdMmYyyy, getHoChiMinhCalendarDateString } from '@/lib/utils';
+import { CompactPaginationBar, paginateItems } from '@/components/ui/CompactPaginationBar';
 import { formatVnDateTime } from '@/features/consultations/utils/consultationHelpers';
 import {
   downloadTeacherAttendanceXlsx,
@@ -316,8 +317,8 @@ export const TeacherMonthlyAttendancePanel: React.FC<
   >('all');
   const [selectedTeacherKey, setSelectedTeacherKey] = useState<string | null>(null);
   const [showUpcomingInDrilldown, setShowUpcomingInDrilldown] = useState<boolean>(false);
-  const [showAllTeachers, setShowAllTeachers] = useState<boolean>(false);
-  const [showAllDrilldownSessions, setShowAllDrilldownSessions] = useState<boolean>(false);
+  const [teacherPage, setTeacherPage] = useState<number>(1);
+  const [drilldownPage, setDrilldownPage] = useState<number>(1);
   const [showAuditLogs, setShowAuditLogs] = useState<boolean>(false);
   const [showCrossMonthAnomalies, setShowCrossMonthAnomalies] = useState<boolean>(false);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -396,12 +397,16 @@ export const TeacherMonthlyAttendancePanel: React.FC<
 
   useEffect(() => {
     setShowUpcomingInDrilldown(false);
-    setShowAllDrilldownSessions(false);
+    setDrilldownPage(1);
   }, [selectedTeacherKey, month, periodMode, appliedRange]);
 
   useEffect(() => {
-    setShowAllTeachers(false);
-  }, [month, periodMode, appliedRange, reconciliationFilter]);
+    setDrilldownPage(1);
+  }, [showUpcomingInDrilldown]);
+
+  useEffect(() => {
+    setTeacherPage(1);
+  }, [month, periodMode, appliedRange, reconciliationFilter, searchInput]);
 
   useEffect(() => {
     if (initialTeacherEmail && initialTeacherEmail.trim()) {
@@ -610,25 +615,21 @@ export const TeacherMonthlyAttendancePanel: React.FC<
 
   const DEFAULT_VISIBLE_ATTENDANCE_ROWS = 10;
   const items = filteredSummary?.items || [];
-  const isSearchingTeachers = Boolean(searchInput.trim());
-  const hasMoreTeachers = !isSearchingTeachers && items.length > DEFAULT_VISIBLE_ATTENDANCE_ROWS;
-  const displayedTeachers = useMemo(() => {
-    if (isSearchingTeachers || showAllTeachers || items.length <= DEFAULT_VISIBLE_ATTENDANCE_ROWS) {
-      return items;
+  useEffect(() => {
+    if (!selectedTeacherKey || items.length <= DEFAULT_VISIBLE_ATTENDANCE_ROWS) return;
+    const idx = items.findIndex(
+      (r) => makeTeacherRowKey(r.teacherEmail, r.teacherCode) === selectedTeacherKey
+    );
+    if (idx >= 0) {
+      const targetPage = Math.floor(idx / DEFAULT_VISIBLE_ATTENDANCE_ROWS) + 1;
+      setTeacherPage((prev) => (prev === targetPage ? prev : targetPage));
     }
-    const topTen = items.slice(0, DEFAULT_VISIBLE_ATTENDANCE_ROWS);
-    if (
-      selectedTeacherKey &&
-      !topTen.some((r) => makeTeacherRowKey(r.teacherEmail, r.teacherCode) === selectedTeacherKey)
-    ) {
-      const extra = items.find(
-        (r) => makeTeacherRowKey(r.teacherEmail, r.teacherCode) === selectedTeacherKey
-      );
-      if (extra) return [...topTen, extra];
-    }
-    return topTen;
-  }, [items, isSearchingTeachers, showAllTeachers, selectedTeacherKey]);
-  const hiddenTeacherCount = Math.max(0, items.length - displayedTeachers.length);
+  }, [selectedTeacherKey, items]);
+  const teacherPagination = useMemo(
+    () => paginateItems(items, teacherPage, DEFAULT_VISIBLE_ATTENDANCE_ROWS),
+    [items, teacherPage]
+  );
+  const displayedTeachers = teacherPagination.slice;
   const allDetails = filteredSummary?.sessionDetails || [];
   const fullMonthKpi = summaryQuery.data?.kpi || {
     totalTeachers: 0,
@@ -734,13 +735,12 @@ export const TeacherMonthlyAttendancePanel: React.FC<
     );
     const hasMoreDrilldownSessions =
       sortedVisibleSessions.length > DEFAULT_VISIBLE_ATTENDANCE_ROWS;
-    const visibleSessions = showAllDrilldownSessions
-      ? sortedVisibleSessions
-      : sortedVisibleSessions.slice(0, DEFAULT_VISIBLE_ATTENDANCE_ROWS);
-    const hiddenDrilldownCount = Math.max(
-      0,
-      sortedVisibleSessions.length - DEFAULT_VISIBLE_ATTENDANCE_ROWS
+    const drilldownPagination = paginateItems(
+      sortedVisibleSessions,
+      drilldownPage,
+      DEFAULT_VISIBLE_ATTENDANCE_ROWS
     );
+    const visibleSessions = drilldownPagination.slice;
 
     return (
       <div
@@ -1082,34 +1082,17 @@ export const TeacherMonthlyAttendancePanel: React.FC<
             {(hasMoreDrilldownSessions || (upcomingCount > 0 && pastOrActionable.length > 0)) && (
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2">
                 {hasMoreDrilldownSessions ? (
-                  <button
-                    type="button"
-                    data-testid="monthly-attendance-drilldown-show-more-btn"
-                    onClick={() => setShowAllDrilldownSessions((prev) => !prev)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
-                  >
-                    {showAllDrilldownSessions ? (
-                      <>
-                        <ChevronUp className="h-3.5 w-3.5" />
-                        <span>
-                          {tr(
-                            `Thu gọn (hiện ${DEFAULT_VISIBLE_ATTENDANCE_ROWS} buổi gần nhất)`,
-                            `Show less (${DEFAULT_VISIBLE_ATTENDANCE_ROWS} latest)`
-                          )}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown className="h-3.5 w-3.5" />
-                        <span>
-                          {tr(
-                            `Xem thêm ${hiddenDrilldownCount} buổi (${sortedVisibleSessions.length} buổi)`,
-                            `Show ${hiddenDrilldownCount} more (${sortedVisibleSessions.length} total)`
-                          )}
-                        </span>
-                      </>
-                    )}
-                  </button>
+                  <CompactPaginationBar
+                    page={drilldownPagination.safePage}
+                    pageSize={DEFAULT_VISIBLE_ATTENDANCE_ROWS}
+                    totalItems={sortedVisibleSessions.length}
+                    onPageChange={setDrilldownPage}
+                    testIdPrefix="monthly-attendance-drilldown-pagination"
+                    unitVi="buổi"
+                    unitEn="sessions"
+                    compact
+                    className="flex-1"
+                  />
                 ) : (
                   <span />
                 )}
@@ -2098,36 +2081,17 @@ export const TeacherMonthlyAttendancePanel: React.FC<
             </table>
           </div>
 
-          {hasMoreTeachers && (
+          {items.length > DEFAULT_VISIBLE_ATTENDANCE_ROWS && (
             <div className="mt-2.5 border-t border-stone-100 pt-2.5">
-              <button
-                type="button"
-                data-testid="monthly-attendance-show-more-teachers-btn"
-                onClick={() => setShowAllTeachers((prev) => !prev)}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-100"
-              >
-                {showAllTeachers ? (
-                  <>
-                    <ChevronUp className="h-3.5 w-3.5" />
-                    <span>
-                      {tr(
-                        `Thu gọn (chỉ hiện ${DEFAULT_VISIBLE_ATTENDANCE_ROWS} giáo viên đầu)`,
-                        `Show less (top ${DEFAULT_VISIBLE_ATTENDANCE_ROWS} teachers)`
-                      )}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="h-3.5 w-3.5" />
-                    <span>
-                      {tr(
-                        `Xem thêm ${hiddenTeacherCount} giáo viên (tổng ${items.length} GV)`,
-                        `Show ${hiddenTeacherCount} more teachers (${items.length} total)`
-                      )}
-                    </span>
-                  </>
-                )}
-              </button>
+              <CompactPaginationBar
+                page={teacherPagination.safePage}
+                pageSize={DEFAULT_VISIBLE_ATTENDANCE_ROWS}
+                totalItems={items.length}
+                onPageChange={setTeacherPage}
+                testIdPrefix="monthly-attendance-teachers-pagination"
+                unitVi="giáo viên"
+                unitEn="teachers"
+              />
             </div>
           )}
         </div>

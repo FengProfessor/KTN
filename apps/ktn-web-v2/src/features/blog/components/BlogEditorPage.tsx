@@ -1689,7 +1689,7 @@ ${contentHtml}
                   <input
                     ref={coverFileRef}
                     type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,.avif,.heic,.heif"
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];

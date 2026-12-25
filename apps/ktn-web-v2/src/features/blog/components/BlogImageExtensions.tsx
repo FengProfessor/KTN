@@ -490,7 +490,7 @@ const KtnMediaTextNodeView: React.FC<NodeViewProps> = ({
         <input
           ref={fileRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,.avif,.heic,.heif"
           className="hidden"
           onChange={(ev) => {
             const file = ev.target.files?.[0];

@@ -27,6 +27,9 @@ const ALLOWED_BLOG_IMAGE_MIMES = new Set([
   'image/png',
   'image/webp',
   'image/gif',
+  'image/avif',
+  'image/heic',
+  'image/heif',
 ]);
 const ALLOWED_GIFT_FILE_MIMES = new Set([
   'application/pdf',
@@ -361,6 +364,27 @@ function normalizeGiftFile(raw) {
   };
 }
 
+function inferBlogUploadMimeFromFilename(rawName, isGiftUpload) {
+  const lower = String(rawName || '').trim().toLowerCase();
+  if (isGiftUpload) {
+    if (lower.endsWith('.pdf')) return 'application/pdf';
+    if (lower.endsWith('.docx')) {
+      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    }
+    if (lower.endsWith('.doc')) return 'application/msword';
+    if (lower.endsWith('.zip')) return 'application/zip';
+    return 'application/pdf';
+  }
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.avif')) return 'image/avif';
+  if (lower.endsWith('.heic')) return 'image/heic';
+  if (lower.endsWith('.heif')) return 'image/heif';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  return 'image/jpeg';
+}
+
 function sanitizeImageFilename(rawName, fileType) {
   const extByMime = {
     'image/jpeg': '.jpg',
@@ -368,6 +392,9 @@ function sanitizeImageFilename(rawName, fileType) {
     'image/png': '.png',
     'image/webp': '.webp',
     'image/gif': '.gif',
+    'image/avif': '.avif',
+    'image/heic': '.heic',
+    'image/heif': '.heif',
   };
   const fallbackExt = extByMime[fileType] || '.jpg';
   let clean = String(rawName || `blog_${Date.now()}${fallbackExt}`)
@@ -375,7 +402,7 @@ function sanitizeImageFilename(rawName, fileType) {
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[đĐ]/g, 'd')
     .replace(/[^a-zA-Z0-9._-]/g, '_');
-  if (!/\.(jpe?g|png|webp|gif)$/i.test(clean)) {
+  if (!/\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(clean)) {
     clean = clean.replace(/\.[^.]+$/, '') + fallbackExt;
   }
   return clean.slice(0, 80);
@@ -1813,10 +1840,14 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       const body = await request.json().catch(() => ({}));
       const uploadKind = String(body.kind || 'image').trim().toLowerCase();
       const isGiftUpload = uploadKind === 'gift_file';
-      const fileType = String(body.fileType || body.contentType || (isGiftUpload ? 'application/pdf' : 'image/jpeg'))
+      const rawRequestedType = String(body.fileType || body.contentType || '')
         .split(';')[0]
         .trim()
         .toLowerCase();
+      const fileType =
+        !rawRequestedType || rawRequestedType === 'application/octet-stream'
+          ? inferBlogUploadMimeFromFilename(body.fileName, isGiftUpload)
+          : rawRequestedType;
 
       if (isGiftUpload) {
         if (!ALLOWED_GIFT_FILE_MIMES.has(fileType)) {
@@ -1848,7 +1879,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
             {
               ok: false,
               error: 'UNSUPPORTED_BLOG_IMAGE_TYPE',
-              message: 'Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF cho bài viết.',
+              message: 'Chỉ hỗ trợ ảnh JPG, PNG, WEBP, GIF, AVIF hoặc HEIC cho bài viết.',
             },
             400
           );
@@ -1878,7 +1909,7 @@ export async function handleBlogRequest(request, env, ctx, deps) {
         ? `blog/files/${vendorId}/${yyyyMm}/${Date.now()}-${rand}-${cleanName}`
         : `blog/${vendorId}/${yyyyMm}/${Date.now()}-${rand}-${cleanName}`;
       const s3Key = `resource/${mediaKey}`;
-      const maxBytes = isGiftUpload ? MAX_BLOG_GIFT_FILE_BYTES : MAX_BLOG_IMAGE_BYTES;
+      const maxBytes = isGiftUpload ? MAX_GIFT_FILE_BYTES : MAX_BLOG_IMAGE_BYTES;
 
       if (env?.KTN_MEDIA_R2 && typeof deps?.buildR2PresignResponse === 'function') {
         const r2Payload = await deps.buildR2PresignResponse(url, env, {

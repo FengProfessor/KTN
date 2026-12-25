@@ -12,18 +12,29 @@ async function callHarness(
   harness: ReturnType<typeof createLocalWorkerHarness>,
   method: string,
   path: string,
-  opts: { token?: string; body?: unknown; userAgent?: string; contentType?: string } = {}
+  opts: {
+    token?: string;
+    cookie?: string;
+    body?: unknown;
+    userAgent?: string;
+    contentType?: string;
+  } = {}
 ): Promise<{ status: number; headers: Record<string, string>; body: string; json: () => any }> {
   const headers: Record<string, string> = {};
   if (opts.token) headers.authorization = `Bearer ${opts.token}`;
+  if (opts.cookie) headers.cookie = opts.cookie;
   if (opts.userAgent) headers['user-agent'] = opts.userAgent;
   let bodyBuf: Buffer | undefined;
   if (opts.body !== undefined) {
     headers['content-type'] = opts.contentType || 'application/json';
-    bodyBuf = Buffer.from(
-      typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body),
-      'utf8'
-    );
+    bodyBuf = Buffer.isBuffer(opts.body)
+      ? opts.body
+      : opts.body instanceof Uint8Array
+        ? Buffer.from(opts.body)
+        : Buffer.from(
+            typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body),
+            'utf8'
+          );
   }
 
   return new Promise((resolve, reject) => {
@@ -745,5 +756,166 @@ describe('KTN Blog & Writer Role Worker Integration', () => {
       0
     );
     expect(dailySum).toBe(afterJson.summary.totalViews);
+  });
+
+  it('allows same-origin cookie writer/advisor signed media uploads, AVIF/HEIC & gift files while blocking unsigned or locked accounts (v3.14.26)', async () => {
+    const harness = createLocalWorkerHarness();
+    const seniorToken = await signTestSessionToken({
+      id: 'ADMIN-SENIOR-UPLOAD',
+      email: 'quanly@khongtunhi.com',
+      name: 'Quản Lý Cấp Cao KTN',
+      role: 'admin',
+      roles: ['admin'],
+      adminTier: 'senior',
+    });
+
+    const mkWriter = await callHarness(harness, 'PUT', '/api/ktn/admin/writers', {
+      token: seniorToken,
+      body: {
+        email: 'seo.upload@khongtunhi.com',
+        name: 'Chuyên viên SEO Lan',
+        displayAuthorName: 'Cô Lan KTN',
+        authorTitle: 'Biên tập viên SEO',
+        password: 'SeoUpload@2026',
+      },
+    });
+    expect(mkWriter.status).toBe(200);
+
+    const loginRes = await callHarness(harness, 'POST', '/api/ktn/auth/login', {
+      body: { identifier: 'seo.upload@khongtunhi.com', password: 'SeoUpload@2026' },
+    });
+    expect(loginRes.status).toBe(200);
+    const writerToken = loginRes.json().token as string;
+    const writerCookie = `ktn_webapp_token=${writerToken}`;
+
+    // 1. Gift file presign (previously crashed with 500 ReferenceError: MAX_BLOG_GIFT_FILE_BYTES) + relay upload with same-origin writer cookie
+    const giftPresign = await callHarness(harness, 'POST', '/api/ktn/blog/upload-url', {
+      cookie: writerCookie,
+      body: {
+        kind: 'gift_file',
+        fileName: 'bo-de-yct-tang-kem.pdf',
+        fileType: 'application/octet-stream',
+        fileSize: 1024 * 512,
+      },
+    });
+    expect(giftPresign.status).toBe(200);
+    const giftJson = giftPresign.json();
+    expect(giftJson.ok).toBe(true);
+    expect(String(giftJson.relayUrl || '')).toContain('/api/ktn/upload-media?mt=');
+
+    // Attach in-memory R2 bucket to verify both /api/ktn/upload-media?mt= and /api/ktn/r2/put?mt= + /api/ktn/media/r2/*
+    const r2Objects = new Map<string, { buf: Buffer; contentType: string }>();
+    (harness.env as any).KTN_MEDIA_R2 = {
+      async put(key: string, value: ArrayBuffer | Uint8Array, opts?: any) {
+        const buf = Buffer.from(value instanceof Uint8Array ? value : new Uint8Array(value));
+        r2Objects.set(key, {
+          buf,
+          contentType: opts?.httpMetadata?.contentType || 'application/octet-stream',
+        });
+      },
+      async get(key: string) {
+        const found = r2Objects.get(key);
+        if (!found) return null;
+        return {
+          body: found.buf,
+          size: found.buf.length,
+          httpEtag: '"unit-etag-v31426"',
+          httpMetadata: { contentType: found.contentType },
+        };
+      },
+    };
+
+    const relayPath = new URL(giftJson.relayUrl).pathname + new URL(giftJson.relayUrl).search;
+    const relayPutRes = await callHarness(harness, 'PUT', relayPath, {
+      cookie: writerCookie,
+      contentType: 'application/pdf',
+      body: Buffer.from('%PDF-1.4-KTN-GIFT-TEST', 'utf8'),
+    });
+    expect(relayPutRes.status).toBe(200);
+    expect(relayPutRes.json().ok).toBe(true);
+
+    // Also verify POST fallback on /api/ktn/upload-media?mt= with writer cookie
+    const relayPostRes = await callHarness(harness, 'POST', relayPath, {
+      cookie: writerCookie,
+      contentType: 'application/pdf',
+      body: Buffer.from('%PDF-1.4-KTN-GIFT-POST', 'utf8'),
+    });
+    expect(relayPostRes.status).toBe(200);
+
+    // 2. AVIF & HEIC image presign + /api/ktn/r2/put?mt= upload + /api/ktn/media/r2/blog/* read with writer cookie
+    const heicPresign = await callHarness(harness, 'POST', '/api/ktn/blog/upload-url', {
+      cookie: writerCookie,
+      body: {
+        fileName: 'anh-chup-lop-hoc.HEIC',
+        fileType: '',
+        fileSize: 4096,
+      },
+    });
+    expect(heicPresign.status).toBe(200);
+    const heicJson = heicPresign.json();
+    expect(heicJson.signedContentType).toBe('image/heic');
+    const r2PutPath = new URL(heicJson.signedUrl).pathname + new URL(heicJson.signedUrl).search;
+    expect(r2PutPath).toContain('/api/ktn/r2/put?mt=');
+
+    const r2PutRes = await callHarness(harness, 'PUT', r2PutPath, {
+      cookie: writerCookie,
+      contentType: 'image/heic',
+      body: Buffer.from('FAKE_HEIC_IMAGE_BYTES', 'utf8'),
+    });
+    expect(r2PutRes.status).toBe(200);
+    expect(r2PutRes.json().ok).toBe(true);
+
+    const avifPresign = await callHarness(harness, 'POST', '/api/ktn/blog/upload-url', {
+      cookie: writerCookie,
+      body: {
+        fileName: 'banner-seo-2026.avif',
+        fileType: 'image/avif',
+        fileSize: 2048,
+      },
+    });
+    expect(avifPresign.status).toBe(200);
+    expect(avifPresign.json().signedContentType).toBe('image/avif');
+
+    const mediaReadPath = new URL(heicJson.fileUrl).pathname;
+    const mediaGetRes = await callHarness(harness, 'GET', mediaReadPath, {
+      cookie: writerCookie,
+    });
+    expect(mediaGetRes.status).toBe(200);
+    expect(mediaGetRes.body).toBe('FAKE_HEIC_IMAGE_BYTES');
+
+    // 3. Unsigned upload (missing mt) & tampered mt must remain blocked
+    const unsignedPut = await callHarness(harness, 'PUT', '/api/ktn/upload-media', {
+      cookie: writerCookie,
+      contentType: 'image/webp',
+      body: Buffer.from('BLOCKED', 'utf8'),
+    });
+    expect(unsignedPut.status).toBe(403);
+    expect(unsignedPut.json().error).toBe('WRITER_SCOPE_FORBIDDEN');
+
+    const tamperedPut = await callHarness(harness, 'PUT', '/api/ktn/upload-media?mt=tampered.token', {
+      cookie: writerCookie,
+      contentType: 'image/webp',
+      body: Buffer.from('BLOCKED', 'utf8'),
+    });
+    expect(tamperedPut.status).toBe(403);
+    expect(tamperedPut.json().error).toBe('INVALID_UPLOAD_RELAY_TOKEN');
+
+    // 4. Deactivating writer account immediately revokes signed upload with same-origin cookie
+    const lockWriter = await callHarness(harness, 'PUT', '/api/ktn/admin/writers', {
+      token: seniorToken,
+      body: {
+        email: 'seo.upload@khongtunhi.com',
+        name: 'Chuyên viên SEO Lan',
+        active: false,
+      },
+    });
+    expect(lockWriter.status).toBe(200);
+
+    const lockedUploadRes = await callHarness(harness, 'PUT', r2PutPath, {
+      cookie: writerCookie,
+      contentType: 'image/heic',
+      body: Buffer.from('LOCKED_WRITER_UPLOAD', 'utf8'),
+    });
+    expect(lockedUploadRes.status).toBe(403);
   });
 });

@@ -1192,6 +1192,31 @@ interface PresignedUploadTarget {
   s3Key?: string;
 }
 
+function inferBlogClientMime(fileName: string, rawType: string, isGiftFile = false): string {
+  const cleaned = String(rawType || '').split(';')[0].trim().toLowerCase();
+  if (cleaned && cleaned !== 'application/octet-stream') {
+    return cleaned;
+  }
+  const lowerName = String(fileName || '').trim().toLowerCase();
+  if (isGiftFile) {
+    if (lowerName.endsWith('.pdf')) return 'application/pdf';
+    if (lowerName.endsWith('.docx')) {
+      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    }
+    if (lowerName.endsWith('.doc')) return 'application/msword';
+    if (lowerName.endsWith('.zip')) return 'application/zip';
+    return 'application/pdf';
+  }
+  if (lowerName.endsWith('.png')) return 'image/png';
+  if (lowerName.endsWith('.webp')) return 'image/webp';
+  if (lowerName.endsWith('.gif')) return 'image/gif';
+  if (lowerName.endsWith('.avif')) return 'image/avif';
+  if (lowerName.endsWith('.heic')) return 'image/heic';
+  if (lowerName.endsWith('.heif')) return 'image/heif';
+  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) return 'image/jpeg';
+  return 'image/webp';
+}
+
 async function uploadBinaryWithRelayFallback(params: {
   presign: PresignedUploadTarget;
   body: File | Blob;
@@ -1216,10 +1241,14 @@ async function uploadBinaryWithRelayFallback(params: {
     status: number;
     jsonData: Record<string, unknown> | null;
   }> => {
+    const isSignedTokenUrl = /[?&]mt=[^&]+/.test(targetUrl);
     if (onProgress && typeof XMLHttpRequest !== 'undefined' && !signal) {
       return new Promise((resolve) => {
         const xhr = new XMLHttpRequest();
         xhr.open(method, targetUrl, true);
+        if (isSignedTokenUrl) {
+          xhr.withCredentials = false;
+        }
         xhr.timeout = dynamicTimeoutMs;
         xhr.setRequestHeader('Content-Type', effectiveContentType);
         xhr.upload.onprogress = (evt) => {
@@ -1257,7 +1286,8 @@ async function uploadBinaryWithRelayFallback(params: {
         headers: { 'Content-Type': effectiveContentType },
         body,
         signal,
-        referrerPolicy: 'no-referrer'
+        referrerPolicy: 'no-referrer',
+        ...(isSignedTokenUrl ? { credentials: 'omit' as const } : {})
       });
       let parsed: Record<string, unknown> | null = null;
       const respCt = String(res.headers.get('content-type') || '').toLowerCase();
@@ -1283,17 +1313,27 @@ async function uploadBinaryWithRelayFallback(params: {
   }
 
   const relayUrl = String(presign.relayUrl || '').trim();
+  const hasSeparateRelay = Boolean(relayUrl) && relayUrl !== presign.signedUrl;
+  const isSameSignedEndpoint =
+    (Boolean(relayUrl) && relayUrl === presign.signedUrl) ||
+    /\/api\/ktn\/(upload-media|r2\/put)\b/.test(presign.signedUrl);
   const shouldFallbackToRelay =
-    Boolean(relayUrl) &&
-    relayUrl !== presign.signedUrl &&
-    (directRes.status === 403 ||
-      directRes.status === 400 ||
-      directRes.status === 408 ||
-      directRes.status === 0 ||
-      directRes.status >= 500);
+    (hasSeparateRelay &&
+      (directRes.status === 403 ||
+        directRes.status === 400 ||
+        directRes.status === 405 ||
+        directRes.status === 408 ||
+        directRes.status === 0 ||
+        directRes.status >= 500)) ||
+    (isSameSignedEndpoint &&
+      (directRes.status === 405 ||
+        directRes.status === 408 ||
+        directRes.status === 0 ||
+        directRes.status >= 500));
+  const fallbackPostUrl = relayUrl || presign.signedUrl;
 
-  if (shouldFallbackToRelay) {
-    const relayRes = await trySinglePut(relayUrl, 'POST');
+  if (shouldFallbackToRelay && fallbackPostUrl) {
+    const relayRes = await trySinglePut(fallbackPostUrl, 'POST');
     if (relayRes.ok) {
       const relayFileUrl =
         typeof relayRes.jsonData?.fileUrl === 'string' && relayRes.jsonData.fileUrl.trim()
@@ -6153,7 +6193,11 @@ export const ktnApi = {
       height: undefined,
     }));
     const finalFile = comp.file;
-    const fileType = finalFile.type || 'image/webp';
+    const fileType = inferBlogClientMime(
+      finalFile.name || 'blog-image.webp',
+      finalFile.type,
+      false
+    );
     const presign = await ktnRequest<{
       ok: boolean;
       signedUrl: string;
@@ -6174,7 +6218,9 @@ export const ktnApi = {
       contentType: fileType
     });
     if (!uploadRes.ok) {
-      throw new Error('Không thể tải ảnh lên kho lưu trữ. Vui lòng thử lại.');
+      throw new Error(
+        uploadRes.errorMessage || 'Không thể tải ảnh lên kho lưu trữ. Vui lòng thử lại.'
+      );
     }
     registerLocalUploadedMediaPreview(uploadRes.fileUrl, finalFile);
     // Ghi nhận vào Kho Ảnh trung tâm (best-effort, không chặn luồng đăng bài nếu chưa chạy SQL)
@@ -6361,7 +6407,7 @@ export const ktnApi = {
   },
 
   async uploadBlogGiftFile(file: File): Promise<{ fileUrl: string; fileName: string; fileSize: number }> {
-    const fileType = file.type || 'application/pdf';
+    const fileType = inferBlogClientMime(file.name || 'tai-lieu-ktn.pdf', file.type, true);
     const presign = await ktnRequest<{
       ok: boolean;
       signedUrl: string;
@@ -6383,7 +6429,9 @@ export const ktnApi = {
       contentType: fileType
     });
     if (!uploadRes.ok) {
-      throw new Error('Không thể tải tệp tài liệu lên kho lưu trữ. Vui lòng thử lại.');
+      throw new Error(
+        uploadRes.errorMessage || 'Không thể tải tệp tài liệu lên kho lưu trữ. Vui lòng thử lại.'
+      );
     }
     return {
       fileUrl: uploadRes.fileUrl,

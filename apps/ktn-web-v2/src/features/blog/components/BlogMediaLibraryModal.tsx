@@ -149,7 +149,7 @@ export const BlogMediaLibraryModal: React.FC<BlogMediaLibraryModalProps> = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,.avif,.heic,.heif"
               multiple
               className="hidden"
               onChange={(e) => {

@@ -589,7 +589,7 @@ export const AppShell: React.FC = () => {
     window.addEventListener('ktn:push-subscription-synced', onExternalPushSync);
 
     const syncPushSubscriptionForSession = async (force = false) => {
-      if (cancelled || isDemoMode || !user?.email) return;
+      if (cancelled || isDemoMode || !user?.email || user.role === 'writer') return;
       try {
         if (!('PushManager' in window)) {
           clearStalePushFlag();
@@ -746,7 +746,7 @@ export const AppShell: React.FC = () => {
           payload.type === 'KTN_PUSH_SYNC_FAILED') &&
         payload.subscription
       ) {
-        if (!isDemoMode && user?.email) {
+        if (!isDemoMode && user?.email && user.role !== 'writer') {
           ktnApi
             .subscribePush(payload.subscription, payload.previousEndpoint)
             .then((res) => {

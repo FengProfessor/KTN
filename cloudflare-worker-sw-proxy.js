@@ -23061,16 +23061,31 @@ export default {
     // ------------------------------------------------------------------------
     if (path.startsWith('/api/ktn/')) {
       const isPublicBlogRoute = path === '/api/ktn/blog/public' || path === '/api/ktn/blog/public/track';
-      const isWriterAllowedRoute = path === '/api/ktn/blog' || path.startsWith('/api/ktn/blog/');
+      const isPublicMediaR2ReadRoute =
+        (request.method === 'GET' || request.method === 'HEAD') &&
+        path.startsWith('/api/ktn/media/r2/');
+      const isSignedMediaUploadRoute =
+        (request.method === 'PUT' || request.method === 'POST') &&
+        (path === '/api/ktn/upload-media' || path === '/api/ktn/r2/put') &&
+        Boolean((url.searchParams.get('mt') || '').trim());
+      const isWriterAllowedRoute =
+        path === '/api/ktn/blog' ||
+        path.startsWith('/api/ktn/blog/') ||
+        isSignedMediaUploadRoute;
       const isAdvisorAllowedNonConsultationRoute =
         (path === '/api/ktn/courses' && request.method === 'GET') ||
         (path === '/api/ktn/admin/students/search' && request.method === 'GET') ||
         (path === '/api/ktn/push/vapid-public-key' && request.method === 'GET') ||
         (path === '/api/ktn/push/subscribe' && request.method === 'POST') ||
         (path === '/api/ktn/push/ack' && request.method === 'POST') ||
-        (path === '/api/ktn/push/send' && request.method === 'POST');
+        (path === '/api/ktn/push/send' && request.method === 'POST') ||
+        isSignedMediaUploadRoute;
 
-      if (!isPublicBlogRoute && (!isAdvisorAllowedNonConsultationRoute || !isWriterAllowedRoute)) {
+      if (
+        !isPublicBlogRoute &&
+        !isPublicMediaR2ReadRoute &&
+        (isSignedMediaUploadRoute || !isAdvisorAllowedNonConsultationRoute || !isWriterAllowedRoute)
+      ) {
         const rawAuthHeader = request.headers.get('Authorization') || '';
         const rawCookieHeader = request.headers.get('Cookie') || '';
         const hasSessionCredential =
@@ -24370,11 +24385,14 @@ export default {
           : isPublicCacheableMedia
             ? 'public, max-age=604800'
             : 'private, max-age=86400';
-        const edgeCacheKey = isPublicCacheableMedia && request.method === 'GET' && !rangeHdr
-          ? new Request(`${url.origin}${path}`, { method: 'GET' })
-          : null;
-        if (edgeCacheKey) {
-          const cachedRes = await caches.default.match(edgeCacheKey).catch(() => null);
+        const edgeCacheStore =
+          typeof caches !== 'undefined' && caches?.default ? caches.default : null;
+        const edgeCacheKey =
+          edgeCacheStore && isPublicCacheableMedia && request.method === 'GET' && !rangeHdr
+            ? new Request(`${url.origin}${path}`, { method: 'GET' })
+            : null;
+        if (edgeCacheKey && edgeCacheStore) {
+          const cachedRes = await edgeCacheStore.match(edgeCacheKey).catch(() => null);
           if (cachedRes) return cachedRes;
         }
 
@@ -24418,8 +24436,8 @@ export default {
               status: statusCode,
               headers: resHeaders
             });
-            if (edgeCacheKey && statusCode === 200 && ctx && typeof ctx.waitUntil === 'function') {
-              ctx.waitUntil(caches.default.put(edgeCacheKey, r2Response.clone()).catch(() => null));
+            if (edgeCacheKey && edgeCacheStore && statusCode === 200 && ctx && typeof ctx.waitUntil === 'function') {
+              ctx.waitUntil(edgeCacheStore.put(edgeCacheKey, r2Response.clone()).catch(() => null));
             }
             return r2Response;
           }
@@ -24455,9 +24473,21 @@ export default {
                           ? 'image/png'
                           : safeKey.endsWith('.webp')
                             ? 'image/webp'
-                            : safeKey.endsWith('.html')
-                              ? 'text/html; charset=utf-8'
-                              : sbRes.headers.get('Content-Type') || 'application/octet-stream';
+                            : safeKey.endsWith('.jpg') || safeKey.endsWith('.jpeg')
+                              ? 'image/jpeg'
+                              : safeKey.endsWith('.gif')
+                                ? 'image/gif'
+                                : safeKey.endsWith('.avif')
+                                  ? 'image/avif'
+                                  : safeKey.endsWith('.heic')
+                                    ? 'image/heic'
+                                    : safeKey.endsWith('.heif')
+                                      ? 'image/heif'
+                                      : safeKey.endsWith('.pdf')
+                                        ? 'application/pdf'
+                                        : safeKey.endsWith('.html')
+                                          ? 'text/html; charset=utf-8'
+                                          : sbRes.headers.get('Content-Type') || 'application/octet-stream';
             resHeaders.set('Content-Type', inferredMime);
             resHeaders.set('Accept-Ranges', 'bytes');
             resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag');
@@ -24485,8 +24515,8 @@ export default {
               });
             }
 
-            if (edgeCacheKey && outRes.status === 200 && ctx && typeof ctx.waitUntil === 'function') {
-              ctx.waitUntil(caches.default.put(edgeCacheKey, outRes.clone()).catch(() => null));
+            if (edgeCacheKey && edgeCacheStore && outRes.status === 200 && ctx && typeof ctx.waitUntil === 'function') {
+              ctx.waitUntil(edgeCacheStore.put(edgeCacheKey, outRes.clone()).catch(() => null));
             }
             return outRes;
           }

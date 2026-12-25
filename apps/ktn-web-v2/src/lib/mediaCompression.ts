@@ -46,7 +46,7 @@ export function isVideoFile(file: Pick<File, 'type' | 'name'>): boolean {
 export function isImageFile(file: Pick<File, 'type' | 'name'>): boolean {
   const mime = String(file.type || '').toLowerCase();
   if (mime.startsWith('image/')) return true;
-  return /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(String(file.name || ''));
+  return /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(String(file.name || ''));
 }
 
 export function formatVideoDuration(seconds: number): string {
@@ -238,7 +238,14 @@ export async function compressImageIfNeeded(
     !isHeicLike && (opts?.preferWebp ?? (mime !== 'image/svg+xml' && mime !== 'image/gif'));
 
   const isRasterCompressible =
-    mime === 'image/jpeg' || mime === 'image/png' || mime === 'image/webp' || isHeicLike;
+    mime === 'image/jpeg' ||
+    mime === 'image/jpg' ||
+    mime === 'image/png' ||
+    mime === 'image/webp' ||
+    mime === 'image/avif' ||
+    ((!mime || mime === 'application/octet-stream') &&
+      /\.(jpe?g|png|webp|avif)$/i.test(String(file.name || ''))) ||
+    isHeicLike;
 
   if (!isRasterCompressible || typeof document === 'undefined') {
     return {

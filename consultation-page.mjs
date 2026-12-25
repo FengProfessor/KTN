@@ -34,9 +34,12 @@ function browser(staffMode, full, initialLang) {
   let requestId = '';
   let checkoutOrder = '';
   let rendering = false;
+  const topSafeSessGet = k => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } };
+  const topSafeSessSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch {} };
+  const topSafeSessRemove = k => { try { sessionStorage.removeItem(k); } catch {} };
   const nonce = new URLSearchParams(location.hash.slice(1));
-  if (nonce.get('checkout')) sessionStorage.setItem('ktn_consult_checkout', nonce.get('checkout'));
-  else if (sessionStorage.getItem('ktn_consult_checkout')) nonce.set('checkout', sessionStorage.getItem('ktn_consult_checkout'));
+  if (nonce.get('checkout')) topSafeSessSet('ktn_consult_checkout', nonce.get('checkout'));
+  else if (topSafeSessGet('ktn_consult_checkout')) nonce.set('checkout', topSafeSessGet('ktn_consult_checkout'));
   const consultOnly = full && Boolean(nonce.get('checkout'));
   if (consultOnly) history.replaceState(null, '', location.pathname + location.search);
   let generation = 0;
@@ -60,7 +63,7 @@ function browser(staffMode, full, initialLang) {
     const result = await response.json();
     if (!response.ok) {
       if (response.status === 401 && staffMode) {
-        sessionStorage.removeItem('ktn_consult_staff');
+        topSafeSessRemove('ktn_consult_staff');
       }
       throw Object.assign(new Error(result.message || (isEn ? 'Could not load data.' : 'Không tải được dữ liệu.')), { status: response.status });
     }
@@ -746,7 +749,7 @@ function browser(staffMode, full, initialLang) {
     }
     if (consultOnly) {
       const exit = button(isEn ? 'Start consultation chat' : 'Bắt đầu tư vấn trên web',async () => {
-        sessionStorage.removeItem('ktn_consult_checkout');
+        topSafeSessRemove('ktn_consult_checkout');
         location.reload();
       });
       root.append(exit);
@@ -771,7 +774,7 @@ function browser(staffMode, full, initialLang) {
       const result = await call('staff/login','POST',credentials);
       token = result.token;
       actor = result.actor;
-      sessionStorage.setItem('ktn_consult_staff', token);
+      topSafeSessSet('ktn_consult_staff', token);
       await staffWorkspace();
     }), link('Quản lý đăng nhập KTN', '/?login=1'));
   }
@@ -784,7 +787,7 @@ function browser(staffMode, full, initialLang) {
     toolbar.append(node('span', actor.name || actor.email), button('Hộp thư', async () => inbox(pane)),
       ...actor.admin ? [button('Báo cáo', async () => dashboard(pane)), button('Cài đặt tư vấn', async () => settings(pane))] : []);
     if (!actor.admin) toolbar.append(button('Đăng xuất', async () => {
-      sessionStorage.removeItem('ktn_consult_staff');
+      topSafeSessRemove('ktn_consult_staff');
       location.reload();
     }));
     await inbox(pane);
@@ -1108,7 +1111,7 @@ function browser(staffMode, full, initialLang) {
 
   async function initialize() {
     if (!staffMode) return customer();
-    token = sessionStorage.getItem('ktn_consult_staff') || '';
+    token = topSafeSessGet('ktn_consult_staff') || '';
     if (!token) {
       for (const storage of [localStorage, sessionStorage]) {
         try {

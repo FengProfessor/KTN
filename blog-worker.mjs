@@ -1421,9 +1421,14 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       }
       rlEntry.count += 1;
     } else {
+      if (globalThis.__ktnBlogTrackRateMap.has(clientIp)) {
+        globalThis.__ktnBlogTrackRateMap.delete(clientIp);
+      }
       globalThis.__ktnBlogTrackRateMap.set(clientIp, { windowStart: rlNow, count: 1 });
-      if (globalThis.__ktnBlogTrackRateMap.size > 1000) {
-        globalThis.__ktnBlogTrackRateMap.clear();
+      while (globalThis.__ktnBlogTrackRateMap.size > 1000) {
+        const oldestTrackIp = globalThis.__ktnBlogTrackRateMap.keys().next().value;
+        if (oldestTrackIp === undefined) break;
+        globalThis.__ktnBlogTrackRateMap.delete(oldestTrackIp);
       }
     }
 

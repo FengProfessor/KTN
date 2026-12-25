@@ -645,7 +645,7 @@ function isRealProductionHost(request) {
 function getEffectiveSessionSecret(env, request = null) {
   const s = String(env?.KTN_SESSION_SECRET || '').trim();
   if (s) return s;
-  if (request && isRealProductionHost(request)) {
+  if ((request && isRealProductionHost(request)) || env?.KTN_STRICT_SECRETS === 'true' || isRealProdSupabaseUrl(env)) {
     return '';
   }
   return KTN_LEGACY_DEFAULT_SECRET;
@@ -995,7 +995,8 @@ const ALL_HOT_READ_NAMESPACES = [
   'all_students',
   'teacher_attendance',
   'teaching_assignments',
-  'homeworks'
+  'homeworks',
+  'executive_overview'
 ];
 
 function buildHotReadResponse(bodyText, cacheStatus) {

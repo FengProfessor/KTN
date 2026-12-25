@@ -26,7 +26,7 @@ describe('KTN P0 UI Security Hardening', () => {
   });
 
   it('1. Prevents ?tuition=open URL param from bypassing strictLock on /learning', async () => {
-    useAuthStore.setState({ user: DEMO_USERS.student_both, isRestoring: false });
+    useAuthStore.setState({ user: { ...DEMO_USERS.student_both, hasOnlineCourses: false, onlineCourses: [] }, isRestoring: false });
     const lockedPayload: KtnStudentSelfTuitionResponse = {
       ok: true,
       todayYmd: '2026-12-03',

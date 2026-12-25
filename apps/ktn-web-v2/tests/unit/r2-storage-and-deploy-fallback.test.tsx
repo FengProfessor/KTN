@@ -31,7 +31,7 @@ describe('Zero-card Supabase Storage fallback and optional Cloudflare R2 cutover
     expect(r2Worker).toContain('export async function getObjectFromSupabaseStorage');
     expect(r2Worker).toContain('export async function cleanupExpiredSupabaseMedia');
     expect(r2Worker).toContain('7 * 86400 * 1000');
-    expect(r2Worker).toContain('45 * 86400 * 1000');
+    expect(r2Worker).toContain('365 * 86400 * 1000');
   });
 
   it('falls back to Supabase Storage on media upload, serves /api/ktn/media/r2/ with Edge Cache, and runs daily cleanup', () => {

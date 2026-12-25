@@ -2511,7 +2511,7 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         }
         const txNote = tidy(input.note || input.txRef || '', 400);
         const rawNote = String(ord.note || '');
-        const marker = rawNote.match(/<!--KTN_META:(.*?)-->/s);
+        const marker = rawNote.match(/<!--KTN_(?:ORDER_)?META:(.*?)-->/s);
         let meta = {};
         let customerNote = rawNote;
         if (marker) {
@@ -2527,7 +2527,7 @@ async function managerRoute(suffix, request, env, ctx, deps, store, actor) {
         };
         const updatedNote = typeof deps?.serializeOrderNoteWithMeta === 'function'
           ? deps.serializeOrderNoteWithMeta(customerNote, nextMeta)
-          : `${customerNote}\n<!--KTN_META:${JSON.stringify(nextMeta)}-->`.trim();
+          : `${customerNote}\n<!--KTN_ORDER_META:${JSON.stringify(nextMeta)}-->`.trim();
         await store.patch('ktn_orders?order_id=eq.' + eq(orderId), {
           note: updatedNote,
           updated_at: new Date().toISOString()

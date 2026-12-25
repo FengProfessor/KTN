@@ -73,10 +73,28 @@ describe('Static & Build Safety Gate (F01, F02, F18)', () => {
       stdio: ['ignore', 'pipe', 'pipe']
     }).trim();
     assert.ok(Boolean(branch), 'Expected active git branch');
-    execFileSync('git', ['-C', ROOT_DIR, 'merge-base', '--is-ancestor', '6f244cc', 'HEAD'], { stdio: 'ignore' });
-    execFileSync('git', ['-C', ROOT_DIR, 'merge-base', '--is-ancestor', 'feat/ktn-react-ui-v2', 'HEAD'], { stdio: 'ignore' });
-
-    assertV1Isolation({ rootDir: ROOT_DIR, baseRef: 'feat/ktn-react-ui-v2', checkSwParity: true });
+    const isShallow =
+      execFileSync('git', ['-C', ROOT_DIR, 'rev-parse', '--is-shallow-repository'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe']
+      }).trim() === 'true';
+    const hasRef = (ref) => {
+      try {
+        execFileSync('git', ['-C', ROOT_DIR, 'rev-parse', '--verify', `${ref}^{commit}`], { stdio: 'ignore' });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    if (!isShallow && hasRef('6f244cc')) {
+      execFileSync('git', ['-C', ROOT_DIR, 'merge-base', '--is-ancestor', '6f244cc', 'HEAD'], { stdio: 'ignore' });
+    }
+    if (!isShallow && hasRef('feat/ktn-react-ui-v2')) {
+      execFileSync('git', ['-C', ROOT_DIR, 'merge-base', '--is-ancestor', 'feat/ktn-react-ui-v2', 'HEAD'], { stdio: 'ignore' });
+      assertV1Isolation({ rootDir: ROOT_DIR, baseRef: 'feat/ktn-react-ui-v2', checkSwParity: true });
+    } else {
+      assertV1Isolation({ rootDir: ROOT_DIR, baseRef: 'HEAD', checkSwParity: true });
+    }
 
     const trackedEnv = execFileSync('git', ['-C', ROOT_DIR, 'ls-files', '.env', '.env.*'], {
       encoding: 'utf8',
@@ -136,7 +154,7 @@ describe('Static & Build Safety Gate (F01, F02, F18)', () => {
         await loadMigrations(pg.db, existingScale);
       }
       const res = await pg.db.query(`SELECT count(*)::int AS cnt FROM public.ktn_courses`);
-      assert.equal(res.rows[0].cnt, 11);
+      assert.equal(res.rows[0].cnt, 14);
     } finally {
       await pg.close();
     }

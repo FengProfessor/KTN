@@ -3,6 +3,15 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.25] - 2026-12-25
+
+### Fixed & Hardened (10-Agent Production Audit Remediation: P0 Substitute ACL, Parent Meeting `send-now` & Sidecar Guards, 365-Day Payroll Proof Retention, Edge Cold-Cache & CI Gates)
+- **Khóa kín P0 hạn 3 ngày & chặn `scheduled` trên toàn bộ tầng ACL Dạy thay (`cloudflare-worker-sw-proxy.js`)**: Đồng bộ điều kiện hết hạn 3 ngày (`sessionDate >= subCutoffYmd`), loại `type === 'trial'` và `pending`/`pending_assign` vào hàm dùng chung `hasTeacherClassOrActiveAssignmentAccess` (bảo vệ `/api/ktn/class-sessions`, `/api/ktn/homeworks`, `/api/ktn/teacher/session-action`), khóa thêm action `'scheduled'` trong `primaryOnlyActions`, và bổ sung `PAST_MONTH_LOCKED` cho `POST /api/ktn/teacher/session-co-teachers/cancel`.
+- **Chặn P0 bắn nhầm *"Hôm nay họp phụ huynh"* & neo tuần cố định / chống hồi sinh sidecar (`parent-meeting-worker.mjs`)**: Khóa nút Admin `send-now` chỉ phát Nhịp 2 khi `scheduledDate === todayYmd`, ưu tiên `refYmd` (`phase1SentAt || createdAt`) trước `suggestedMeetingDate` để không trượt hạn `overdue` sang tuần sau, và tôn trọng giá trị `null` từ cột mở rộng DB chính thay vì đọc đè dữ liệu cũ từ sidecar `PM_EXT_*`.
+- **Giữ ảnh minh chứng chấm công 365 ngày, gom batch dọn video chat 7 ngày & tách Edge Cache (`r2-media-worker.mjs`, `setup-ktn-r2-bucket.mjs`, `watchdog-worker.mjs`, `cloudflare-worker-sw-proxy.js`)**: Nâng thời hạn lưu `session-proofs/` từ 45 ngày lên 365 ngày phục vụ đối soát lương năm, gom xóa batch `deleteSupabaseObjects` kèm trần 20 video/lượt cron (`< 50` subrequest Cloudflare), và chỉ bật `public, max-age=31536000, immutable` cho `releases/` (`private, max-age=86400` cho `chat/`, `homeworks/`, `session-proofs/`).
+- **Gia cố xác thực Quản lý vận hành (`ops`), bảo toàn `KTN_ORDER_META` & tối ưu độ trễ lạnh `/gia-su` + BXH Arena (`cloudflare-worker-sw-proxy.js`, `consultation-worker.mjs`, `arena-worker.mjs`)**: Fail-closed `503` khi tra cứu `OPS_MANAGER_DIRECTORY` lỗi 5xx cho tài khoản có shadow row `ktn_advisors(role='manager')`, hỗ trợ regex `<!--KTN_(?:ORDER_)?META:...-->` khi báo chuyển khoản, khử trùng lặp khối `<style>` 32.9 KB + bật Edge `caches.default` kèm security headers cho `/gia-su`, song song hóa `refreshStaffArenaEmailCache` (`TTL 60s`) và cập nhật `X-KTN-Worker-Version: ktn-prod-v3.14.25`.
+- **Xanh hóa cổng `test:static` (`STATIC-03`/`STATIC-04`), khóa `StudentTuitionReminderOverlay` `?tuition=open` & bổ sung unit test (`static_safety.test.mjs`, `StudentTuitionReminderOverlay.tsx`, `v31425-audit-hardening.test.tsx`)**: Hỗ trợ kiểm tra trên shallow clone, cập nhật số khóa học chuẩn `14`, thêm `afterEach(cleanup)` vào `setup.ts` và bổ sung bộ kiểm thử hồi quy toàn diện.
+
 ## [3.14.24] - 2026-12-24
 
 ### Fixed (Triệt để lỗi tải ảnh/tệp Giáo viên 403, P0 nộp BTVN, định tuyến minh chứng, Cẩm nang & cảnh báo `/suc-khoe-web`)

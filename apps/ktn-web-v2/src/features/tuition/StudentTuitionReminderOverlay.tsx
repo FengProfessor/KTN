@@ -142,7 +142,9 @@ export const StudentTuitionReminderOverlay: React.FC<{ suppressed?: boolean }> =
       return overlayItems;
     }
     if (manualOpen) {
-      return bannerItems.length > 0 ? bannerItems : allItems;
+      if (bannerItems.length > 0) return bannerItems;
+      if (allItems.length > 0) return allItems;
+      if (overlayItems.length > 0) return overlayItems;
     }
     if (overlayItems.length > 0 && (!snoozed || strictLockForCurrentRoute)) {
       return overlayItems;

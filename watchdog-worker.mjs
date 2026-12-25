@@ -1392,7 +1392,7 @@ export const WATCHDOG_SYSTEM_LIMITS = [
     items: [
       { label: 'Bảng lỗi web & hàng chờ chuông báo', limit: 'Tự xóa sau 30 ngày' },
       { label: 'Tệp video gửi trong nhắn tin lớp', limit: 'Tự xóa sau 7 ngày (chữ giữ nguyên)' },
-      { label: 'Ảnh minh chứng buổi dạy của giáo viên', limit: 'Tự xóa sau 45 ngày' },
+      { label: 'Ảnh minh chứng buổi dạy của giáo viên', limit: 'Lưu đối soát lương 365 ngày' },
       { label: 'Thông báo đã đọc / chưa đọc', limit: '90 ngày (đã đọc) · 180 ngày (chưa đọc)' },
       { label: 'Hồ sơ học viên, điểm danh & học phí', limit: 'Giữ vĩnh viễn (không tự xóa)' },
     ],

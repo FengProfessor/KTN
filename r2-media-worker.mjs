@@ -399,14 +399,14 @@ async function listExpiredSupabaseKeysInPrefix(env, prefix, cutoffMs, maxDepth =
 /**
  * Daily cron cleanup for Supabase Storage `ktn-media` when R2 lifecycle rules are not active:
  * - chat/ older than 7 days
- * - session-proofs/ older than 45 days
+ * - session-proofs/ older than 365 days (1-year fiscal/payroll audit retention)
  */
 export async function cleanupExpiredSupabaseMedia(env, nowMs = Date.now()) {
   if (!hasSupabaseStorageConfig(env)) {
     return { ok: false, skipped: true, deletedChat: 0, deletedSessionProofs: 0 };
   }
   const chatCutoffMs = nowMs - 7 * 86400 * 1000;
-  const proofCutoffMs = nowMs - 45 * 86400 * 1000;
+  const proofCutoffMs = nowMs - 365 * 86400 * 1000;
 
   const [expiredChat, expiredProofs] = await Promise.all([
     listExpiredSupabaseKeysInPrefix(env, 'chat', chatCutoffMs).catch(() => []),

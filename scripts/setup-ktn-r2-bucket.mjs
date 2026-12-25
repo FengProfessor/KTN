@@ -32,11 +32,11 @@ const LIFECYCLE_RULES = [
     },
   },
   {
-    id: 'expire-session-proofs-45d',
+    id: 'expire-session-proofs-365d',
     enabled: true,
     conditions: { prefix: 'session-proofs/' },
     deleteObjectsTransition: {
-      condition: { maxAge: 45 * 86400, type: 'Age' },
+      condition: { maxAge: 365 * 86400, type: 'Age' },
     },
   },
   {

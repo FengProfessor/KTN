@@ -582,12 +582,16 @@ function sanitizeEventRow(raw = {}, ext = null) {
       parsedRawMinutes = null;
     }
   }
+  const hasNativeExtendedCols =
+    Boolean(raw && typeof raw === 'object' && !__pmExtendedEventColsUnavailable) &&
+    ('scheduled_date' in raw || 'scheduledDate' in raw);
   const minutesData =
     sanitizeMinutesData(parsedRawMinutes) ||
-    sanitizeMinutesData(ext?.minutesData ?? ext?.minutes_data ?? null);
-  const scheduledDate =
-    normalizeYmd(raw?.scheduled_date ?? raw?.scheduledDate ?? ext?.scheduledDate ?? ext?.scheduled_date ?? '') ||
-    null;
+    (hasNativeExtendedCols ? null : sanitizeMinutesData(ext?.minutesData ?? ext?.minutes_data ?? null));
+  const rawSchedSource = hasNativeExtendedCols
+    ? (raw?.scheduled_date ?? raw?.scheduledDate ?? '')
+    : (raw?.scheduled_date ?? raw?.scheduledDate ?? ext?.scheduledDate ?? ext?.scheduled_date ?? '');
+  const scheduledDate = normalizeYmd(rawSchedSource) || null;
   return {
     id: String(raw?.id || `PM_${classCode}_B${milestoneSession}`),
     classCode,
@@ -608,11 +612,16 @@ function sanitizeEventRow(raw = {}, ext = null) {
     lastTeacherNudgeAt: raw?.last_teacher_nudge_at ?? raw?.lastTeacherNudgeAt ?? null,
     scheduledDate,
     scheduledByEmail: String(
-      raw?.scheduled_by_email ?? raw?.scheduledByEmail ?? ext?.scheduledByEmail ?? ext?.scheduled_by_email ?? ''
+      hasNativeExtendedCols
+        ? (raw?.scheduled_by_email ?? raw?.scheduledByEmail ?? '')
+        : (raw?.scheduled_by_email ?? raw?.scheduledByEmail ?? ext?.scheduledByEmail ?? ext?.scheduled_by_email ?? '')
     ),
-    scheduledAt: raw?.scheduled_at ?? raw?.scheduledAt ?? ext?.scheduledAt ?? ext?.scheduled_at ?? null,
-    eveningNudgeSentAt:
-      raw?.evening_nudge_sent_at ?? raw?.eveningNudgeSentAt ?? ext?.eveningNudgeSentAt ?? ext?.evening_nudge_sent_at ?? null,
+    scheduledAt: hasNativeExtendedCols
+      ? (raw?.scheduled_at ?? raw?.scheduledAt ?? null)
+      : (raw?.scheduled_at ?? raw?.scheduledAt ?? ext?.scheduledAt ?? ext?.scheduled_at ?? null),
+    eveningNudgeSentAt: hasNativeExtendedCols
+      ? (raw?.evening_nudge_sent_at ?? raw?.eveningNudgeSentAt ?? null)
+      : (raw?.evening_nudge_sent_at ?? raw?.eveningNudgeSentAt ?? ext?.eveningNudgeSentAt ?? ext?.evening_nudge_sent_at ?? null),
     heldDate: raw?.held_date ?? raw?.heldDate ?? null,
     proofImageUrl: String(raw?.proof_image_url ?? raw?.proofImageUrl ?? ''),
     recordingUrl: String(raw?.recording_url ?? raw?.recordingUrl ?? ''),
@@ -701,7 +710,7 @@ export function computeClassParentMeetingSummary(
       // Chế độ mặc định: Linh hoạt trong cả tuần lễ đó (Thứ 2 -> Chủ nhật); chỉ quá hạn khi sang tuần kế tiếp
       const refIso = ev.phase1SentAt || ev.createdAt || ev.lastRemindedAt;
       const refYmd = refIso ? getVnDateParts(refIso).dateStr : '';
-      const anchorEv = suggestedMeetingDate || refYmd;
+      const anchorEv = refYmd || suggestedMeetingDate;
       const { weekEndYmd } = computeVnWeekBounds(anchorEv);
       if (weekEndYmd) {
         evOverdue = Boolean(todayYmd && todayYmd > weekEndYmd) || currentLesson > ev.milestoneSession + 1;
@@ -1234,7 +1243,11 @@ async function upsertParentMeetingEvent(env, deps, evInput) {
     Boolean(cleanEveningNudgeSentAt) ||
     Boolean(cleanMinutes) ||
     'scheduledDate' in evInput ||
-    'scheduled_date' in evInput;
+    'scheduled_date' in evInput ||
+    'eveningNudgeSentAt' in evInput ||
+    'evening_nudge_sent_at' in evInput ||
+    'minutesData' in evInput ||
+    'minutes_data' in evInput;
 
   if (!isTableDown(env, deps, 'ktn_parent_meeting_events')) {
     if (!__pmExtendedEventColsUnavailable) {
@@ -1963,7 +1976,7 @@ export async function runParentMeetingReminderCron(env, deps, options = {}) {
           if (e.scheduledDate) return e.scheduledDate === todayYmd;
           const refIso = e.phase1SentAt || e.createdAt || e.lastRemindedAt || '';
           const refYmd = refIso ? getVnDateParts(refIso).dateStr : '';
-          const { weekEndYmd } = computeVnWeekBounds(suggestedForEve || refYmd || todayYmd);
+          const { weekEndYmd } = computeVnWeekBounds(refYmd || suggestedForEve || todayYmd);
           return Boolean(weekEndYmd && weekEndYmd === todayYmd);
         });
         if (!targetEv) continue;
@@ -3442,13 +3455,16 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
       }, 400);
     }
 
-    const phase = existing?.phase1Status === 'sent' ? 2 : 1;
+    const vnTodayYmd = getVnDateParts(nowMs).dateStr;
+    const pinnedSchedDate = normalizeYmd(existing?.scheduledDate || '') || null;
+    const phase = existing?.phase1Status === 'sent' && pinnedSchedDate === vnTodayYmd ? 2 : 1;
     const sent = await dispatchReminderPhase({
       env,
       deps,
       cls,
       milestoneSession,
       phase,
+      scheduledDate: pinnedSchedDate,
       settings,
       roster,
       nowMs,

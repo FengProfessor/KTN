@@ -4,7 +4,7 @@
 // ============================================================================
 
 const VN_OFFSET_MS = 7 * 3600 * 1000;
-const LEADERBOARD_CACHE_TTL_MS = 15_000;
+const LEADERBOARD_CACHE_TTL_MS = 60_000;
 const MAX_DAILY_SOLO_AP = 1200;
 const LEADERBOARD_EDGE_CACHE = new Map();
 const KNOWN_CLASS_CODES_FOR_CACHE = new Set();
@@ -1002,8 +1002,8 @@ export async function handleArenaRequest(request, env, ctx, deps) {
 
       if (!baseRows) {
       const needFreshStudentMap = Date.now() - STUDENT_CLASS_MAP_CACHE.cachedAtMs > 60_000;
-      await refreshStaffArenaEmailCache(env, deps);
-      const [profRes, evtRes, enrolledStuRes] = await Promise.all([
+      const [, profRes, evtRes, enrolledStuRes] = await Promise.all([
+        refreshStaffArenaEmailCache(env, deps),
         fetchArenaPaginated(
           env,
           deps,

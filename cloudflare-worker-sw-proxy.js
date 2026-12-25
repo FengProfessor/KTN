@@ -535,7 +535,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v2026.11.18'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.25'
 };
 
 // ============================================================================
@@ -8648,6 +8648,12 @@ async function hasTeacherClassOrActiveAssignmentAccess(env, teacherEmail, classC
     return true;
   }
 
+  const effectiveNowMs = Number.isFinite(Number(options?.nowMs)) ? Number(options.nowMs) : Date.now();
+  const vnTodayYmd = getVnDateTimeParts(effectiveNowMs).dateStr;
+  const cutoffDt = new Date(`${vnTodayYmd}T00:00:00Z`);
+  cutoffDt.setUTCDate(cutoffDt.getUTCDate() - 3);
+  const subCutoffYmd = cutoffDt.toISOString().slice(0, 10);
+
   const assignRes = await fetchAllSupabaseRows(
     env,
     'ktn_dlp_alerts?room_id=eq.CLASS_TEACHING_ASSIGNMENT&select=blocked_content&order=created_at.desc,id.asc',
@@ -8664,8 +8670,12 @@ async function hasTeacherClassOrActiveAssignmentAccess(env, teacherEmail, classC
       parsed = null;
     }
     if (!parsed || typeof parsed !== 'object') continue;
+    const assignType = String(parsed.type || parsed.assignmentType || '').trim().toLowerCase();
+    if (assignType === 'trial') continue;
     const status = String(parsed.status || '').trim().toLowerCase();
-    if (status === 'cancelled' || status === 'rejected') continue;
+    if (status === 'cancelled' || status === 'rejected' || status === 'pending' || status === 'pending_assign') continue;
+    const sDate = String(parsed.sessionDate || '').trim().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sDate) || sDate < subCutoffYmd) continue;
     if (
       normalizeEmail(parsed.assignedTeacherEmail || '') === email &&
       normalizeClassCode(parsed.classCode || '') === targetClass
@@ -19694,6 +19704,7 @@ async function renderCustomPageHtmlResponse(request, target, sections, vendorSet
   }
 
   const sectionStyles = [];
+  const seenSectionCss = new Set();
   const sectionBodies = [];
   const sectionScripts = [];
   for (let i = 0; i < dedupedSections.length; i++) {
@@ -19703,7 +19714,11 @@ async function renderCustomPageHtmlResponse(request, target, sections, vendorSet
     const htmlText = String(sec.props?.html || '').trim();
     const jsText = String(sec.props?.js || '').trim();
     if (cssText) {
-      sectionStyles.push(`<style data-ktn-sec="${escapeHtmlAttr(secId)}">${cssText}</style>`);
+      const normCssKey = cssText.replace(/\s+/g, ' ');
+      if (!seenSectionCss.has(normCssKey)) {
+        seenSectionCss.add(normCssKey);
+        sectionStyles.push(`<style data-ktn-sec="${escapeHtmlAttr(secId)}">${cssText}</style>`);
+      }
     }
     if (htmlText) {
       sectionBodies.push(`<div data-ktn-section="${escapeHtmlAttr(secId)}">${htmlText}</div>`);
@@ -19762,6 +19777,18 @@ ${shouldInjectPublicChat ? KTN_PUBLIC_CHAT_SCRIPT_TAG : ''}
   fullHtml = injectIzTeachBridgeIfNeeded(fullHtml, url?.pathname);
 
   const canCacheHtml = !target.isSoLienLac && isCacheablePublicCustomPage(target, url);
+  const customPageHeaders = {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control':
+      canCacheHtml && !nocache
+        ? 'public, max-age=0, s-maxage=300, stale-while-revalidate=1800'
+        : 'no-cache, no-store, must-revalidate',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'X-KTN-Edge-Mode': 'custom-page-renderer',
+    'X-KTN-Page-Id': String(target.pageId),
+    'X-KTN-Edge-Cache': nocache ? 'BYPASS' : 'MISS'
+  };
   if (canCacheHtml && fullHtml) {
     const vendorId = String(env?.IZTEACH_VENDOR_ID || DEFAULT_VENDOR_ID).trim();
     const normPath = normalizeKtnPagePath(url?.pathname || '/');
@@ -19771,20 +19798,19 @@ ${shouldInjectPublicChat ? KTN_PUBLIC_CHAT_SCRIPT_TAG : ''}
       pageId: target.pageId,
       expiresAt: Date.now() + CUSTOM_PAGE_HTML_CACHE_TTL_MS
     });
+    if (!nocache && typeof caches !== 'undefined' && caches?.default) {
+      const edgeReq = new Request(`${url.origin}${normPath}`, { method: 'GET' });
+      const edgeStoredRes = new Response(fullHtml, {
+        status: 200,
+        headers: { ...customPageHeaders, 'X-KTN-Edge-Cache': 'EDGE-HIT' }
+      });
+      await caches.default.put(edgeReq, edgeStoredRes).catch(() => null);
+    }
   }
 
   return new Response(request.method === 'HEAD' ? null : fullHtml, {
     status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control':
-        canCacheHtml && !nocache
-          ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=120'
-          : 'no-cache, no-store, must-revalidate',
-      'X-KTN-Edge-Mode': 'custom-page-renderer',
-      'X-KTN-Page-Id': String(target.pageId),
-      'X-KTN-Edge-Cache': nocache ? 'BYPASS' : 'MISS'
-    }
+    headers: customPageHeaders
   });
 }
 
@@ -19908,12 +19934,19 @@ async function handleKtnEdgeFailover(request, env, url) {
         status: 200,
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
-          'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=120',
+          'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=1800',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
           'X-KTN-Edge-Mode': 'custom-page-renderer',
           'X-KTN-Page-Id': String(cachedHtml.pageId),
           'X-KTN-Edge-Cache': 'HIT'
         }
       });
+    }
+    if (request.method === 'GET' && typeof caches !== 'undefined' && caches?.default) {
+      const edgeReq = new Request(`${url.origin}${normPath}`, { method: 'GET' });
+      const edgeHit = await caches.default.match(edgeReq).catch(() => null);
+      if (edgeHit) return edgeHit;
     }
   }
 
@@ -20401,7 +20434,9 @@ async function cleanupExpiredChatVideos(env, nowMs = Date.now(), retentionDays =
     'attachment_url.ilike.*kind=video*,attachment_url.ilike.*mime=video*,attachment_url.ilike.*.mp4*,attachment_url.ilike.*.mov*,attachment_url.ilike.*.m4v*';
   const quotePgVal = (v) => encodeURIComponent(`"${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`);
 
-  for (let page = 0; page < 15; page++) {
+  const maxChatVideoDeletesPerRun = 20;
+  let processedInRun = 0;
+  for (let page = 0; page < 5 && processedInRun < maxChatVideoDeletesPerRun; page++) {
     const baseFilter = `created_at=lt.${encodeURIComponent(cutoffIso)}&attachment_url=not.is.null&attachment_url=neq.&attachment_url=not.like.%23*`;
     const queryFilter = cursorCreatedAt
       ? `${baseFilter}&and=(or(${videoOrInner}),or(created_at.gt.${quotePgVal(cursorCreatedAt)},and(created_at.eq.${quotePgVal(cursorCreatedAt)},id.gt.${quotePgVal(cursorId)})))`
@@ -20414,20 +20449,48 @@ async function cleanupExpiredChatVideos(env, nowMs = Date.now(), retentionDays =
     if (rows.length === 0) break;
     scannedCount += rows.length;
 
-    const eligibleVideos = rows.filter((row) => {
-      const attUrl = String(row?.attachment_url || '').trim();
-      return Boolean(attUrl && isChatVideoAttachmentUrl(attUrl) && !isAlreadyExpiredVideoUrl(attUrl));
-    });
+    const eligibleVideos = rows
+      .filter((row) => {
+        const attUrl = String(row?.attachment_url || '').trim();
+        return Boolean(attUrl && isChatVideoAttachmentUrl(attUrl) && !isAlreadyExpiredVideoUrl(attUrl));
+      })
+      .slice(0, Math.max(0, maxChatVideoDeletesPerRun - processedInRun));
+
+    const {
+      resolveR2Bucket,
+      hasSupabaseStorageConfig,
+      deleteSupabaseObjects
+    } = await import('./r2-media-worker.mjs');
+    const r2Bucket = resolveR2Bucket(env);
 
     for (const vidBatch of chunkArray(eligibleVideos, 10)) {
+      processedInRun += vidBatch.length;
+      const sbKeysToBatchDelete = [];
+      for (const row of vidBatch) {
+        const attUrl = String(row?.attachment_url || '').trim();
+        const { baseUrl } = parseChatAttachmentUrlParts(attUrl);
+        if (!baseUrl || baseUrl.startsWith('data:') || baseUrl.startsWith('blob:')) continue;
+        try {
+          const r2Key = (/^https?:\/\//i.test(baseUrl)
+            ? new URL(baseUrl).pathname.replace(/^\/+/, '')
+            : baseUrl.replace(/^\/+/, '')
+          ).replace(/^api\/ktn\/media\/r2\//i, '');
+          if (!r2Key || r2Key.startsWith('releases/')) continue;
+          if (r2Bucket && typeof r2Bucket.delete === 'function') {
+            await r2Bucket.delete(r2Key).catch(() => null);
+          } else if (hasSupabaseStorageConfig(env) && /\/api\/ktn\/media\/r2\//i.test(baseUrl)) {
+            sbKeysToBatchDelete.push(r2Key);
+          }
+        } catch {}
+      }
+      if (sbKeysToBatchDelete.length > 0) {
+        await deleteSupabaseObjects(env, sbKeysToBatchDelete).catch(() => 0);
+      }
+
       const batchResults = await Promise.all(
         vidBatch.map(async (row) => {
           const attUrl = String(row?.attachment_url || '').trim();
           const { baseUrl, params } = parseChatAttachmentUrlParts(attUrl);
-          if (baseUrl) {
-            const { deleteR2AttachmentByUrl } = await import('./r2-media-worker.mjs');
-            await deleteR2AttachmentByUrl(env, attUrl, parseChatAttachmentUrlParts);
-          }
 
           const nextParams = new URLSearchParams();
           nextParams.set('kind', 'video');
@@ -21577,15 +21640,43 @@ export default {
       const matchesRotated = rotatedSecret.length >= 8 && password === rotatedSecret;
       const matchesAdminSecret = isRotAdmin && adminSecret.length >= 8 && adminSecret !== '123456' && password === adminSecret;
 
-      const [tRes, existingStuLoginRes, stuCredMeta, admCredMeta, advRes, opsMgr, writerRes] = await Promise.all([
+      const opsDirLookupPromise = supabaseRequest(
+        env,
+        `ktn_dlp_alerts?id=eq.${encodeURIComponent(`OPS_MGR_${email}`)}&room_id=eq.OPS_MANAGER_DIRECTORY&limit=1`
+      ).catch(() => ({ ok: false, status: 503, data: [] }));
+      const [tRes, existingStuLoginRes, stuCredMeta, admCredMeta, advRes, opsDirRes, writerRes] = await Promise.all([
         supabaseRequest(env, `ktn_teachers?email=eq.${encodeURIComponent(email)}&limit=1`),
         supabaseRequest(env, `ktn_students?email=eq.${encodeURIComponent(email)}&limit=1`),
         getStudentCredentialMeta(env, email).catch(() => null),
         getAdminCredentialMeta(env, email).catch(() => null),
         supabaseRequest(env, `ktn_advisors?email=eq.${encodeURIComponent(email)}&limit=1`).catch(() => ({ ok: false, data: [] })),
-        getOpsManagerRecord(env, email).catch(() => null),
+        opsDirLookupPromise,
         supabaseRequest(env, `ktn_blog_writers?email=eq.${encodeURIComponent(email)}&limit=1`).catch(() => ({ ok: false, data: [] }))
       ]);
+      let opsMgr = null;
+      if (opsDirRes?.ok && Array.isArray(opsDirRes.data) && opsDirRes.data[0]) {
+        try {
+          const parsedOps = JSON.parse(opsDirRes.data[0].blocked_content || '{}');
+          opsMgr = {
+            email,
+            name: String(parsedOps.name || opsDirRes.data[0].sender_name || email.split('@')[0]).trim(),
+            active: parsedOps.active !== false,
+            adminTier: 'ops',
+            createdAt: parsedOps.createdAt || opsDirRes.data[0].created_at || null,
+            updatedAt: parsedOps.updatedAt || opsDirRes.data[0].created_at || null,
+            updatedBy: parsedOps.updatedBy || null
+          };
+        } catch {}
+      } else if (!isRotAdmin && opsDirRes && !opsDirRes.ok && Number(opsDirRes.status || 500) >= 500) {
+        const candAdv = advRes?.ok && Array.isArray(advRes.data) ? advRes.data[0] : null;
+        if (candAdv && String(candAdv.role || '').toLowerCase() === 'manager') {
+          return jsonResponse({
+            ok: false,
+            error: 'AUTH_DIRECTORY_UNAVAILABLE',
+            message: 'Hệ thống xác thực Quản lý vận hành đang bận tạm thời. Vui lòng thử lại sau ít giây.'
+          }, 503);
+        }
+      }
       const preloadedStuRow =
         existingStuLoginRes.ok && Array.isArray(existingStuLoginRes.data) && existingStuLoginRes.data[0]
           ? existingStuLoginRes.data[0]
@@ -22150,8 +22241,16 @@ export default {
         : role;
 
       // Không trả izteachAccessToken về trình duyệt (P1.1)
+      const isAdvisorShadowOnlyAdmin = Boolean(
+        role === 'admin' &&
+        sbAdvisor &&
+        String(sbAdvisor.role || '').toLowerCase() === 'manager' &&
+        !isRotAdmin &&
+        !SENIOR_ADMIN_EMAIL_SET.has(email) &&
+        !admCredMeta?.customPassword
+      );
       const resolvedAdminTier = role === 'admin'
-        ? (isActiveOpsManager ? 'ops' : 'senior')
+        ? (isActiveOpsManager || isAdvisorShadowOnlyAdmin ? 'ops' : 'senior')
         : undefined;
       const sessionObj = {
         id: sbStudent?.cognito_user_id || chosen.id || chosen.userId || sbTeacher?.code || sbAdvisor?.ktn_user_id || email,
@@ -24265,7 +24364,13 @@ export default {
         }
         const rangeHdr = request.headers.get('Range');
         const isImmutableRelease = safeKey.startsWith('releases/');
-        const edgeCacheKey = request.method === 'GET' && !rangeHdr
+        const isPublicCacheableMedia = isImmutableRelease || safeKey.startsWith('blog/');
+        const mediaCacheControl = isImmutableRelease
+          ? 'public, max-age=31536000, immutable'
+          : isPublicCacheableMedia
+            ? 'public, max-age=604800'
+            : 'private, max-age=86400';
+        const edgeCacheKey = isPublicCacheableMedia && request.method === 'GET' && !rangeHdr
           ? new Request(`${url.origin}${path}`, { method: 'GET' })
           : null;
         if (edgeCacheKey) {
@@ -24296,7 +24401,7 @@ export default {
             resHeaders.set('Content-Type', obj.httpMetadata?.contentType || 'application/octet-stream');
             resHeaders.set('Accept-Ranges', 'bytes');
             resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag');
-            resHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
+            resHeaders.set('Cache-Control', mediaCacheControl);
             if (obj.httpEtag) resHeaders.set('ETag', obj.httpEtag);
             const totalSize = Number(obj.size || 0);
             let statusCode = 200;
@@ -24340,11 +24445,23 @@ export default {
                 ? 'text/css; charset=utf-8'
                 : safeKey.endsWith('.json')
                   ? 'application/json; charset=utf-8'
-                  : sbRes.headers.get('Content-Type') || 'application/octet-stream';
+                  : safeKey.endsWith('.svg')
+                    ? 'image/svg+xml'
+                    : safeKey.endsWith('.woff2')
+                      ? 'font/woff2'
+                      : safeKey.endsWith('.wasm')
+                        ? 'application/wasm'
+                        : safeKey.endsWith('.png')
+                          ? 'image/png'
+                          : safeKey.endsWith('.webp')
+                            ? 'image/webp'
+                            : safeKey.endsWith('.html')
+                              ? 'text/html; charset=utf-8'
+                              : sbRes.headers.get('Content-Type') || 'application/octet-stream';
             resHeaders.set('Content-Type', inferredMime);
             resHeaders.set('Accept-Ranges', 'bytes');
             resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag');
-            resHeaders.set('Cache-Control', 'public, max-age=31536000, immutable');
+            resHeaders.set('Cache-Control', mediaCacheControl);
             const etag = sbRes.headers.get('ETag');
             if (etag) resHeaders.set('ETag', etag);
 
@@ -39225,7 +39342,7 @@ export default {
         }
 
         if (session.role === 'teacher') {
-          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode);
+          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode, { nowMs: resolveEffectiveRequestNowMs(request, session, env) });
           if (!hasAccess) {
             return jsonResponse({
               ok: false,
@@ -39295,7 +39412,7 @@ export default {
           }, 403);
         }
         if (session.role === 'teacher') {
-          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode);
+          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode, { nowMs: resolveEffectiveRequestNowMs(request, session, env) });
           if (!hasAccess) {
             return jsonResponse({
               ok: false,
@@ -39955,7 +40072,7 @@ export default {
           (c) => String(c || '').trim().toUpperCase() === classCode
         );
         if (!isPrimaryTeacher) {
-          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode, { bypassCache: true });
+          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode, { bypassCache: true, nowMs: resolveEffectiveRequestNowMs(request, session, env) });
           if (!hasAccess) {
             return jsonResponse({
               ok: false,
@@ -39964,6 +40081,7 @@ export default {
             }, 403);
           }
           const primaryOnlyActions = [
+            'scheduled',
             'unconfirm',
             'delete_session',
             'compact_postponed',
@@ -43682,6 +43800,17 @@ export default {
         }
       }
       const reqNowMs = resolveEffectiveRequestNowMs(request, session, env);
+      if (session.role === 'teacher') {
+        const curVnMonth = getVnDateTimeParts(reqNowMs).dateStr.slice(0, 7);
+        const existingDateStr = String(existing.sessionDate || '').trim().slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(existingDateStr) && existingDateStr.slice(0, 7) < curVnMonth) {
+          return jsonResponse({
+            ok: false,
+            error: 'PAST_MONTH_LOCKED',
+            message: 'Phân công thuộc tháng trước đã khóa sổ nên giáo viên không thể tự thu hồi.'
+          }, 403);
+        }
+      }
       const nowIso = new Date(reqNowMs).toISOString();
       const cancelled = {
         ...existing,

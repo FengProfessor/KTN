@@ -2819,9 +2819,19 @@ export const ktnApi = {
     });
   },
 
-  async getTeacherClassSheet(classCode: string): Promise<KtnTeacherClassSheetResponse> {
+  async getTeacherClassSheet(
+    classCode: string,
+    opts?: { sessionDate?: string | null; sessionNum?: number | null }
+  ): Promise<KtnTeacherClassSheetResponse> {
+    const params = new URLSearchParams({ classCode });
+    if (opts?.sessionDate) {
+      params.set('sessionDate', String(opts.sessionDate).trim().slice(0, 10));
+    }
+    if (opts?.sessionNum && Number(opts.sessionNum) >= 1) {
+      params.set('sessionNum', String(Math.floor(Number(opts.sessionNum))));
+    }
     return ktnRequest<KtnTeacherClassSheetResponse>(
-      `/api/ktn/teacher/class-sheet?classCode=${encodeURIComponent(classCode)}`
+      `/api/ktn/teacher/class-sheet?${params.toString()}`
     );
   },
 

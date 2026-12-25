@@ -1968,10 +1968,22 @@ export function computeMonthlyTeacherAttendanceSummary({
     return null;
   };
 
-  const pickSubAssignForDate = (clsCode, dateStr) => {
-    const cand = (activeSubBySlot.get(`${clsCode}::${dateStr}`) || []).find(
+  const pickSubAssignForDate = (clsCode, dateStr, sessNum = null, sessStartTime = '') => {
+    const candidates = (activeSubBySlot.get(`${clsCode}::${dateStr}`) || []).filter(
       (a) => !usedSubAssignments.has(a)
-    ) || null;
+    );
+    if (candidates.length === 0) return null;
+    const numInt = Number(sessNum);
+    const normStart = normalizeTimeHHMM(sessStartTime || '', '');
+    const byNum =
+      Number.isInteger(numInt) && numInt >= 1
+        ? candidates.find((a) => Number(a.sessionNum) === numInt)
+        : null;
+    const byStart =
+      !byNum && normStart
+        ? candidates.find((a) => normalizeTimeHHMM(a.startTime || '', '') === normStart)
+        : null;
+    const cand = byNum || byStart || candidates[0] || null;
     if (cand) usedSubAssignments.add(cand);
     return cand;
   };
@@ -2115,7 +2127,7 @@ export function computeMonthlyTeacherAttendanceSummary({
 
     if (!isArchivedClass) {
       for (const s of classSessList) {
-        if (s.status !== 'taught' || !s.proofImageUrl) continue;
+        if (s.status !== 'taught') continue;
         const taughtVnDate = toVnYmd(s.taughtAt);
         if (
           s.sessionDate &&
@@ -2234,7 +2246,7 @@ export function computeMonthlyTeacherAttendanceSummary({
         let sessionStatus;
         let exclusionReason = '';
         if (subAssign) {
-          if (subAssign.status === 'completed' || (matched && matched.status === 'taught')) {
+          if (subAssign.status === 'completed') {
             sessionStatus = 'taught';
           } else if ((matched && matched.status === 'postponed') || occ.isCancelled) {
             sessionStatus = 'postponed_cancelled';
@@ -2282,10 +2294,14 @@ export function computeMonthlyTeacherAttendanceSummary({
           ? 'substitute'
           : (occ.isMakeup ? 'makeup' : 'scheduled');
         const proofImageUrl = String(
-          subAssign?.proofImageUrl || matched?.proofImageUrl || ''
+          subAssign
+            ? (subAssign.status === 'completed' ? (subAssign.proofImageUrl || matched?.proofImageUrl || '') : '')
+            : (matched?.proofImageUrl || '')
         ).trim();
         const recordingUrl = String(
-          subAssign?.recordingUrl || matched?.recordingUrl || ''
+          subAssign
+            ? (subAssign.status === 'completed' ? (subAssign.recordingUrl || matched?.recordingUrl || '') : '')
+            : (matched?.recordingUrl || '')
         ).trim();
         const baseNotes = matched?.summary || matched?.postponeReason || occ.note || '';
         const notes = subAssign
@@ -2331,7 +2347,7 @@ export function computeMonthlyTeacherAttendanceSummary({
       if (s.status !== 'taught' && s.status !== 'postponed') continue;
 
       const slotKey = `${classCode}::${s.effectiveDate}`;
-      const subAssign = pickSubAssignForDate(classCode, s.effectiveDate);
+      const subAssign = pickSubAssignForDate(classCode, s.effectiveDate, s.sessionNum, s.startTime);
       const isReplacedApproved = isSlotReplacedByMap(approvedReplacedPrimaryMap, slotKey, s.startTime, 1);
       const isReplacedPending = isSlotReplacedByMap(pendingReplacedPrimaryMap, slotKey, s.startTime, 1);
       if (!subAssign && isReplacedApproved) {
@@ -2351,13 +2367,32 @@ export function computeMonthlyTeacherAttendanceSummary({
             };
           })()
         : resolveSessionTeacherAttribution(s, clsRow, allTeachersByEmail, allTeachersByCode);
-      const sessionStatus = s.status === 'taught' ? 'taught' : 'postponed_cancelled';
+      let sessionStatus;
+      let exclusionReason = '';
+      if (subAssign) {
+        if (subAssign.status === 'completed') {
+          sessionStatus = 'taught';
+        } else if (s.status === 'postponed') {
+          sessionStatus = 'postponed_cancelled';
+          exclusionReason = s.postponeReason || '';
+        } else {
+          const subEndMs = vnDateTimeToEpochMs(
+            s.effectiveDate,
+            subAssign.endTime || subAssign.startTime || '23:59'
+          );
+          if (!Number.isFinite(subEndMs) || subEndMs <= safeNowMs) {
+            sessionStatus = 'uncompleted_excluded';
+            exclusionReason = 'Chưa chấm công';
+          } else {
+            sessionStatus = 'upcoming_scheduled';
+          }
+        }
+      } else {
+        sessionStatus = s.status === 'taught' ? 'taught' : 'postponed_cancelled';
+        exclusionReason = sessionStatus === 'postponed_cancelled' ? (s.postponeReason || '') : '';
+      }
       const isCountedForPayroll = sessionStatus === 'taught';
       const countedValue = isCountedForPayroll ? 1 : 0;
-      const exclusionReason =
-        sessionStatus === 'postponed_cancelled'
-          ? (s.postponeReason || '')
-          : '';
 
       classExistingDates.add(s.effectiveDate);
       classExistingNums.add(s.sessionNum);
@@ -2383,8 +2418,12 @@ export function computeMonthlyTeacherAttendanceSummary({
         notes: subAssign
           ? `Dạy thay ${subAssign.originalTeacherName || subAssign.originalTeacherEmail}${subAssign.completionNotes ? ` · ${subAssign.completionNotes}` : s.summary ? ` · ${s.summary}` : ''}`
           : (s.summary || s.postponeReason || ''),
-        proofImageUrl: subAssign?.proofImageUrl || s.proofImageUrl || '',
-        recordingUrl: subAssign?.recordingUrl || s.recordingUrl || '',
+        proofImageUrl: subAssign
+          ? (subAssign.status === 'completed' ? (subAssign.proofImageUrl || s.proofImageUrl || '') : '')
+          : (s.proofImageUrl || ''),
+        recordingUrl: subAssign
+          ? (subAssign.status === 'completed' ? (subAssign.recordingUrl || s.recordingUrl || '') : '')
+          : (s.recordingUrl || ''),
         assignmentId: subAssign?.id || undefined,
         originalTeacherName: subAssign?.originalTeacherName || undefined,
         studentAttendanceCount: resolveStudentAttendanceCount(classCode, s.sessionNum, s.effectiveDate)
@@ -2458,6 +2497,9 @@ export function computeMonthlyTeacherAttendanceSummary({
     let exclusionReason = '';
     if (trial.status === 'completed') {
       sessionStatus = 'taught';
+    } else if (trial.status === 'rejected') {
+      sessionStatus = 'rejected';
+      exclusionReason = trial.rejectionReason || 'Quản lý từ chối ghi nhận công';
     } else if (Number.isFinite(endEpochMs) && endEpochMs <= safeNowMs) {
       sessionStatus = 'uncompleted_excluded';
       exclusionReason = 'Chưa chấm công';
@@ -2716,6 +2758,9 @@ export function computeMonthlyTeacherAttendanceSummary({
   items.sort((a, b) => {
     if (b.uncompletedExcludedCount !== a.uncompletedExcludedCount) {
       return b.uncompletedExcludedCount - a.uncompletedExcludedCount;
+    }
+    if ((b.pendingApprovalCount || 0) !== (a.pendingApprovalCount || 0)) {
+      return (b.pendingApprovalCount || 0) - (a.pendingApprovalCount || 0);
     }
     if (b.completedCountedCount !== a.completedCountedCount) {
       return b.completedCountedCount - a.completedCountedCount;

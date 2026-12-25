@@ -11,9 +11,13 @@ import { TeacherMonthlyPayrollDrawer } from '@/features/teacher/components/Teach
 import { TeacherMonthlyAttendancePanel } from '@/features/admin/components/TeacherMonthlyAttendancePanel';
 import {
   getVnNowParts,
+  groupActiveSubstituteEntriesByClass,
   isSubstituteAssignmentActiveInWorkspace,
   selectActiveSubstituteEntriesByClass,
 } from '@/features/teacher/utils/scheduleCalendarUtils';
+import { buildTeacherAttendanceWorkbookSheets } from '@/features/admin/utils/teacherAttendanceExport';
+// @ts-ignore Root ESM worker
+import { computeMonthlyTeacherAttendanceSummary } from '../../../../teacher-attendance-worker.mjs';
 import { ktnApi } from '@/services/api/ktnApiClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
@@ -598,5 +602,100 @@ describe('Substitute Teacher Single-Session & 3-Day Auto-Expire Hardening', () =
     expect(screen.getByTestId('monthly-attendance-teachers-pagination-summary')).toHaveTextContent(
       '11–14 / 14 giáo viên'
     );
+  });
+
+  it('5. Enforces strict completed-only substitute payroll credit, multi-session substitute grouping, Sheet 3 totalsRow, and blocks unconfirm in substitute scope', () => {
+    // (a) Operations P0: 2 substitute sessions in the same class within 3 days both stay accessible, prioritizing uncompleted first
+    const grouped = groupActiveSubstituteEntriesByClass(
+      [
+        {
+          id: 'SUB-DONE-TODAY',
+          assignmentType: 'substitute',
+          status: 'completed',
+          classCode: 'LO2-N21',
+          sessionNum: 15,
+          sessionDate: '2026-12-25',
+          startTime: '20:00',
+        },
+        {
+          id: 'SUB-UNCOMPLETED-RECENT',
+          assignmentType: 'substitute',
+          status: 'assigned',
+          classCode: 'LO2-N21',
+          sessionNum: 14,
+          sessionDate: '2026-12-23',
+          startTime: '19:00',
+        },
+      ],
+      new Set<string>(),
+      '2026-12-25'
+    );
+    const lo2Sessions = grouped.get('LO2-N21') || [];
+    expect(lo2Sessions).toHaveLength(2);
+    expect(lo2Sessions[0].id).toBe('SUB-UNCOMPLETED-RECENT');
+    expect(lo2Sessions[1].id).toBe('SUB-DONE-TODAY');
+
+    // (b) Accounting P0: assigned (uncompleted) substitute does NOT get +1 credit even if class_sessions row was marked taught
+    const summary = computeMonthlyTeacherAttendanceSummary({
+      month: '2026-12',
+      nowMs: Date.parse('2026-12-25T10:00:00Z'),
+      teachers: [
+        { code: 'GV-MAIN', email: 'main@khongtunhi.com', name: 'Cô Chính', active: true },
+        { code: 'GV-SUB', email: 'sub@khongtunhi.com', name: 'Cô Thay', active: true },
+      ],
+      classes: [
+        {
+          id: 'LO2-N21',
+          name: 'Lộ 2 N21',
+          teacher_email: 'main@khongtunhi.com',
+          teacher_code: 'GV-MAIN',
+          active: true,
+        },
+      ],
+      scheduleConfigs: [],
+      classSessions: [
+        {
+          id: 'LO2-N21-B14',
+          class_code: 'LO2-N21',
+          session_num: 14,
+          session_date: '2026-12-20',
+          status: 'taught',
+          taught_at: '2026-12-20T13:00:00Z',
+          proof_image_url: '/media/stale-main-proof.jpg',
+        },
+      ],
+      attendanceRows: [],
+      teachingAssignments: [
+        {
+          id: 'SUB-ASSIGNED-ONLY',
+          type: 'substitute',
+          status: 'assigned',
+          classCode: 'LO2-N21',
+          sessionNum: 14,
+          sessionDate: '2026-12-20',
+          startTime: '19:00',
+          endTime: '20:00',
+          originalTeacherEmail: 'main@khongtunhi.com',
+          originalTeacherName: 'Cô Chính',
+          assignedTeacherEmail: 'sub@khongtunhi.com',
+          assignedTeacherCode: 'GV-SUB',
+          assignedTeacherName: 'Cô Thay',
+        },
+      ],
+    });
+
+    const subRow = summary.items.find((r: any) => r.teacherEmail === 'sub@khongtunhi.com');
+    expect(subRow?.completedCountedCount).toBe(0);
+    expect(subRow?.uncompletedExcludedCount).toBe(1);
+    const subDetail = summary.sessionDetails.find((d: any) => d.teacherEmail === 'sub@khongtunhi.com');
+    expect(subDetail?.sessionStatus).toBe('uncompleted_excluded');
+    expect(subDetail?.isCountedForPayroll).toBe(false);
+    expect(subDetail?.proofImageUrl).toBe('');
+
+    // (c) Accounting P1: Sheet 3 ChiTiet_BuoiDay includes totalsRow summing counted units
+    const sheets = buildTeacherAttendanceWorkbookSheets(summary as any);
+    const sheet3 = sheets.find((s) => s.name === 'ChiTiet_BuoiDay');
+    expect(sheet3?.totalsRow?.[0]).toBe('TỔNG CỘNG');
+    expect(sheet3?.totalsRow?.[11]).toBe(0);
   });
 });

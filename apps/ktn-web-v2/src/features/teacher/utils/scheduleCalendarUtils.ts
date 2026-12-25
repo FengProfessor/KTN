@@ -1934,6 +1934,64 @@ export function isSubstituteAssignmentActiveInWorkspace(
   return sDate >= cutoffYmd;
 }
 
+export function sortActiveSubstituteSessions<
+  T extends {
+    status?: string | null;
+    sessionDate?: string | null;
+    startTime?: string | null;
+  },
+>(list: readonly T[], vnTodayStr: string): T[] {
+  return [...list].sort((a, b) => {
+    const aDone = String(a.status || '').trim().toLowerCase() === 'completed';
+    const bDone = String(b.status || '').trim().toLowerCase() === 'completed';
+    if (aDone !== bDone) return aDone ? 1 : -1;
+
+    const aDate = String(a.sessionDate || '').trim().slice(0, 10);
+    const bDate = String(b.sessionDate || '').trim().slice(0, 10);
+    const aUpcoming = aDate >= vnTodayStr;
+    const bUpcoming = bDate >= vnTodayStr;
+    if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+
+    if (aUpcoming) {
+      return (
+        aDate.localeCompare(bDate) ||
+        String(a.startTime || '').localeCompare(String(b.startTime || ''))
+      );
+    }
+    return (
+      bDate.localeCompare(aDate) ||
+      String(b.startTime || '').localeCompare(String(a.startTime || ''))
+    );
+  });
+}
+
+export function groupActiveSubstituteEntriesByClass<
+  T extends {
+    assignmentType?: string | null;
+    type?: string | null;
+    status?: string | null;
+    classCode?: string | null;
+    sessionDate?: string | null;
+    startTime?: string | null;
+  },
+>(incoming: T[], primaryClassIds: Set<string>, vnTodayStr: string): Map<string, T[]> {
+  const result = new Map<string, T[]>();
+  if (!Array.isArray(incoming) || incoming.length === 0) return result;
+  const rawByClass = new Map<string, T[]>();
+  for (const inc of incoming) {
+    if (!isSubstituteAssignmentActiveInWorkspace(inc, vnTodayStr)) continue;
+    const cc = String(inc.classCode || '').trim().toUpperCase();
+    if (!cc || primaryClassIds.has(cc)) continue;
+    const arr = rawByClass.get(cc);
+    if (arr) arr.push(inc);
+    else rawByClass.set(cc, [inc]);
+  }
+  for (const [cc, list] of rawByClass.entries()) {
+    result.set(cc, sortActiveSubstituteSessions(list, vnTodayStr));
+  }
+  return result;
+}
+
 export function selectActiveSubstituteEntriesByClass<
   T extends {
     assignmentType?: string | null;
@@ -1944,35 +2002,10 @@ export function selectActiveSubstituteEntriesByClass<
     startTime?: string | null;
   },
 >(incoming: T[], primaryClassIds: Set<string>, vnTodayStr: string): T[] {
-  if (!Array.isArray(incoming) || incoming.length === 0) return [];
-  const byClass = new Map<string, T[]>();
-  for (const inc of incoming) {
-    if (!isSubstituteAssignmentActiveInWorkspace(inc, vnTodayStr)) continue;
-    const cc = String(inc.classCode || '').trim().toUpperCase();
-    if (!cc || primaryClassIds.has(cc)) continue;
-    const arr = byClass.get(cc);
-    if (arr) arr.push(inc);
-    else byClass.set(cc, [inc]);
-  }
+  const grouped = groupActiveSubstituteEntriesByClass(incoming, primaryClassIds, vnTodayStr);
   const picked: T[] = [];
-  for (const list of byClass.values()) {
-    const upcomingOrToday = list
-      .filter((a) => String(a.sessionDate || '').trim().slice(0, 10) >= vnTodayStr)
-      .sort(
-        (a, b) =>
-          String(a.sessionDate || '').localeCompare(String(b.sessionDate || '')) ||
-          String(a.startTime || '').localeCompare(String(b.startTime || ''))
-      );
-    if (upcomingOrToday.length > 0) {
-      picked.push(upcomingOrToday[0]);
-    } else {
-      const recent = [...list].sort(
-        (a, b) =>
-          String(b.sessionDate || '').localeCompare(String(a.sessionDate || '')) ||
-          String(b.startTime || '').localeCompare(String(a.startTime || ''))
-      );
-      picked.push(recent[0]);
-    }
+  for (const list of grouped.values()) {
+    if (list.length > 0) picked.push(list[0]);
   }
   return picked;
 }

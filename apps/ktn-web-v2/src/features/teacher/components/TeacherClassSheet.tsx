@@ -82,6 +82,8 @@ export interface TeacherClassSheetProps {
   classCode: string;
   classItem?: KtnClassItem | null;
   substituteAssignment?: KtnTeachingAssignment | null;
+  substituteSessionsForClass?: KtnTeachingAssignment[];
+  onSelectSubstituteAssignment?: (assignmentId: string) => void;
   focusSessionNum?: number;
   onOpenAssignPopup: (sessionNum: number, existingSession: KtnClassSession | null) => void;
   onOpenGradingPopup: (payload: {
@@ -119,6 +121,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
   classCode,
   classItem,
   substituteAssignment,
+  substituteSessionsForClass,
+  onSelectSubstituteAssignment,
   focusSessionNum,
   onOpenAssignPopup,
   onOpenGradingPopup,
@@ -363,8 +367,23 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     return () => document.removeEventListener('mousedown', onDocDown);
   }, [hoverStudent]);
 
+  const subReqSessionDate = substituteAssignment?.sessionDate
+    ? String(substituteAssignment.sessionDate).trim().slice(0, 10)
+    : '';
+  const subReqSessionNum =
+    substituteAssignment?.sessionNum && Number(substituteAssignment.sessionNum) >= 1
+      ? Math.floor(Number(substituteAssignment.sessionNum))
+      : null;
+
   const sheetQuery = useQuery<KtnTeacherClassSheetResponse>({
-    queryKey: ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode],
+    queryKey: [
+      'ktn-teacher-class-sheet',
+      classCode,
+      user?.email,
+      isDemoMode,
+      subReqSessionDate || null,
+      subReqSessionNum,
+    ],
     queryFn: async () => {
       if (isDemoMode) {
         const students: KtnTeacherSheetStudent[] = Object.values(DEMO_USERS)
@@ -402,7 +421,12 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         };
       }
       try {
-        return await ktnApi.getTeacherClassSheet(classCode);
+        return subReqSessionDate || subReqSessionNum
+          ? await ktnApi.getTeacherClassSheet(classCode, {
+              sessionDate: subReqSessionDate || undefined,
+              sessionNum: subReqSessionNum,
+            })
+          : await ktnApi.getTeacherClassSheet(classCode);
       } catch (err) {
         // Fallback only for unit-test mocks or legacy pre-endpoint backends (never bypass 401/403)
         if (err instanceof KtnApiError && (err.status === 401 || err.status === 403)) {
@@ -631,6 +655,21 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     retry: false,
   });
   const classParentMeetingSummary = classParentMeetingsQuery.data?.summary || null;
+
+  const myParentMeetingsQuery = useQuery({
+    queryKey: ['parent-meetings-my-classes', user?.email, isDemoMode],
+    queryFn: async () => {
+      if (isDemoMode || typeof ktnApi?.getMyParentMeetings !== 'function') return null;
+      try {
+        return await ktnApi.getMyParentMeetings();
+      } catch {
+        return null;
+      }
+    },
+    enabled: Boolean(parentMeetingModalOpen && !isDemoMode && !isSubstituteOnly && Boolean(user)),
+    staleTime: 60_000,
+    retry: false,
+  });
 
   useLayoutEffect(() => {
     if (!attMenuState) return;
@@ -2009,34 +2048,69 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
               {classCode}
             </h2>
             {isSubstituteOnly ? (
-              <span
-                data-testid="sheet-substitute-mode-badge"
-                className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-950"
-              >
-                {(() => {
-                  const sNum = sessionNumbers[0] || 1;
-                  const rawD = String(
-                    effectiveSubstituteSession?.sessionDate ||
-                      sessions[0]?.session_date ||
-                      sessions[0]?.sessionDate ||
-                      ''
-                  ).trim();
-                  const dShort = /^\d{4}-\d{2}-\d{2}$/.test(rawD)
-                    ? formatVnDateShort(rawD).slice(0, 5)
-                    : '';
-                  const tRange =
-                    effectiveSubstituteSession?.startTime && effectiveSubstituteSession?.endTime
-                      ? `${effectiveSubstituteSession.startTime}–${effectiveSubstituteSession.endTime}`
-                      : effectiveSubstituteSession?.startTime || '';
-                  const parts = [
-                    tr('Dạy thay', 'Substitute'),
-                    `${tr('Buổi', 'Session')} ${sNum}`,
-                    dShort,
-                    tRange,
-                  ].filter(Boolean);
-                  return parts.join(' · ');
-                })()}
-              </span>
+              <>
+                <span
+                  data-testid="sheet-substitute-mode-badge"
+                  className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-950"
+                >
+                  {(() => {
+                    const sNum = sessionNumbers[0] || 1;
+                    const rawD = String(
+                      effectiveSubstituteSession?.sessionDate ||
+                        sessions[0]?.session_date ||
+                        sessions[0]?.sessionDate ||
+                        ''
+                    ).trim();
+                    const dShort = /^\d{4}-\d{2}-\d{2}$/.test(rawD)
+                      ? formatVnDateShort(rawD).slice(0, 5)
+                      : '';
+                    const tRange =
+                      effectiveSubstituteSession?.startTime && effectiveSubstituteSession?.endTime
+                        ? `${effectiveSubstituteSession.startTime}–${effectiveSubstituteSession.endTime}`
+                        : effectiveSubstituteSession?.startTime || '';
+                    const parts = [
+                      tr('Dạy thay', 'Substitute'),
+                      `${tr('Buổi', 'Session')} ${sNum}`,
+                      dShort,
+                      tRange,
+                    ].filter(Boolean);
+                    return parts.join(' · ');
+                  })()}
+                </span>
+                {Array.isArray(substituteSessionsForClass) &&
+                  substituteSessionsForClass.length > 1 &&
+                  onSelectSubstituteAssignment && (
+                    <div
+                      data-testid="sheet-substitute-session-switcher"
+                      className="inline-flex flex-wrap items-center gap-1"
+                    >
+                      {substituteSessionsForClass.map((subItem) => {
+                        const isCurrentSub = substituteAssignment?.id === subItem.id;
+                        const dRaw = String(subItem.sessionDate || '').trim().slice(0, 10);
+                        const dLbl = /^\d{4}-\d{2}-\d{2}$/.test(dRaw)
+                          ? `${dRaw.slice(8, 10)}/${dRaw.slice(5, 7)}`
+                          : '';
+                        return (
+                          <button
+                            key={subItem.id}
+                            type="button"
+                            data-testid={`substitute-session-pill-${subItem.id}`}
+                            onClick={() => onSelectSubstituteAssignment(subItem.id)}
+                            className={`rounded-full border px-2 py-0.5 text-[10.5px] font-extrabold transition-colors ${
+                              isCurrentSub
+                                ? 'border-[#991B1B] bg-[#991B1B] text-white'
+                                : 'border-amber-300 bg-white text-amber-950 hover:bg-amber-50'
+                            }`}
+                          >
+                            {[subItem.sessionNum ? `B${subItem.sessionNum}` : '', dLbl]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+              </>
             ) : (
               effectiveClassInfo?.name && (
                 <span className="truncate text-xs font-medium text-stone-500">
@@ -3208,6 +3282,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           <TeacherParentMeetingsModal
             open={parentMeetingModalOpen}
             summary={classParentMeetingSummary}
+            allClasses={myParentMeetingsQuery.data?.classes || []}
+            initialClassCode={classCode}
             students={classParentMeetingsQuery.data?.students}
             onClose={() => {
               setParentMeetingModalOpen(false);
@@ -3458,7 +3534,9 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   </button>
                 )}
 
-                {activeSessionObj?.status === 'taught' && !isActiveSessionPastMonthLocked && (
+                {!isSubstituteOnly &&
+                  activeSessionObj?.status === 'taught' &&
+                  !isActiveSessionPastMonthLocked && (
                   <button
                     type="button"
                     data-testid="sheet-unconfirm-session-btn"
@@ -3475,7 +3553,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                   </button>
                 )}
 
-                {activeLegacyPostponedHasLaterSessions &&
+                {!isSubstituteOnly &&
+                  activeLegacyPostponedHasLaterSessions &&
                   !activeColumnHasStudentData &&
                   !isActiveSessionPastMonthLocked && (
                   <button

@@ -8648,9 +8648,10 @@ async function hasTeacherClassOrActiveAssignmentAccess(env, teacherEmail, classC
     return true;
   }
 
-  const assignRes = await supabaseRequest(
+  const assignRes = await fetchAllSupabaseRows(
     env,
-    'ktn_dlp_alerts?room_id=eq.CLASS_TEACHING_ASSIGNMENT&select=blocked_content&order=created_at.desc,id.asc&limit=500'
+    'ktn_dlp_alerts?room_id=eq.CLASS_TEACHING_ASSIGNMENT&select=blocked_content&order=created_at.desc,id.asc',
+    { pageSize: 1000, maxPages: 5 }
   ).catch(() => ({ ok: false, data: [] }));
   const rows = assignRes?.ok && Array.isArray(assignRes.data) ? assignRes.data : [];
   for (const row of rows) {
@@ -39949,13 +39950,36 @@ export default {
         return jsonResponse({ ok: false, message: 'Thông tin lớp học, buổi học hoặc thao tác không hợp lệ.' }, 400);
       }
       if (session.role === 'teacher') {
-        const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode, { bypassCache: true });
-        if (!hasAccess) {
-          return jsonResponse({
-            ok: false,
-            error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
-            message: `Cô không phụ trách lớp ${classCode}.`
-          }, 403);
+        const primaryAssigned = await getTeacherAssignedClassCodes(env, session.email, null, undefined, { bypassCache: true });
+        const isPrimaryTeacher = primaryAssigned.some(
+          (c) => String(c || '').trim().toUpperCase() === classCode
+        );
+        if (!isPrimaryTeacher) {
+          const hasAccess = await hasTeacherClassOrActiveAssignmentAccess(env, session.email, classCode, { bypassCache: true });
+          if (!hasAccess) {
+            return jsonResponse({
+              ok: false,
+              error: 'TEACHER_CLASS_SCOPE_FORBIDDEN',
+              message: `Cô không phụ trách lớp ${classCode}.`
+            }, 403);
+          }
+          const primaryOnlyActions = [
+            'unconfirm',
+            'delete_session',
+            'compact_postponed',
+            'set_web_start_anchor',
+            'set_current_lesson',
+            'postpone',
+            'switch_to_postponed',
+            'update_session'
+          ];
+          if (primaryOnlyActions.includes(action)) {
+            return jsonResponse({
+              ok: false,
+              error: 'SUBSTITUTE_ACTION_FORBIDDEN',
+              message: 'Giáo viên dạy thay không được thực hiện thao tác thay đổi lịch hoặc hủy công của lớp chính.'
+            }, 403);
+          }
         }
       }
 
@@ -42011,27 +42035,40 @@ export default {
           const reqSessDate = String(url.searchParams.get('sessionDate') || '').trim().slice(0, 10);
           const reqSessNum = Math.floor(Number(url.searchParams.get('sessionNum') || 0));
           const explicitMatch =
+            (reqSessDate &&
+              reqSessNum >= 1 &&
+              activeSubList.find(
+                (a) =>
+                  String(a.sessionDate || '').trim().slice(0, 10) === reqSessDate &&
+                  Number(a.sessionNum || 0) === reqSessNum
+              )) ||
             (reqSessDate && activeSubList.find((a) => String(a.sessionDate || '').trim().slice(0, 10) === reqSessDate)) ||
             (reqSessNum >= 1 && activeSubList.find((a) => Number(a.sessionNum || 0) === reqSessNum)) ||
             null;
           if (explicitMatch) {
             targetSubAssignment = explicitMatch;
           } else {
-            const upcomingOrToday = activeSubList
-              .filter((a) => String(a.sessionDate || '').trim().slice(0, 10) >= vnTodayYmd)
-              .sort((a, b) =>
-                String(a.sessionDate || '').localeCompare(String(b.sessionDate || '')) ||
-                String(a.startTime || '').localeCompare(String(b.startTime || ''))
-              );
-            if (upcomingOrToday.length > 0) {
-              targetSubAssignment = upcomingOrToday[0];
-            } else {
-              const recentWithinWindow = [...activeSubList].sort((a, b) =>
-                String(b.sessionDate || '').localeCompare(String(a.sessionDate || '')) ||
+            const sortedActiveSubs = [...activeSubList].sort((a, b) => {
+              const aDone = String(a.status || '').trim().toLowerCase() === 'completed';
+              const bDone = String(b.status || '').trim().toLowerCase() === 'completed';
+              if (aDone !== bDone) return aDone ? 1 : -1;
+              const aDate = String(a.sessionDate || '').trim().slice(0, 10);
+              const bDate = String(b.sessionDate || '').trim().slice(0, 10);
+              const aUp = aDate >= vnTodayYmd;
+              const bUp = bDate >= vnTodayYmd;
+              if (aUp !== bUp) return aUp ? -1 : 1;
+              if (aUp) {
+                return (
+                  aDate.localeCompare(bDate) ||
+                  String(a.startTime || '').localeCompare(String(b.startTime || ''))
+                );
+              }
+              return (
+                bDate.localeCompare(aDate) ||
                 String(b.startTime || '').localeCompare(String(a.startTime || ''))
               );
-              targetSubAssignment = recentWithinWindow[0];
-            }
+            });
+            targetSubAssignment = sortedActiveSubs[0];
           }
           isSubstituteOnlyScope = true;
         }

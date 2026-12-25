@@ -475,11 +475,13 @@ export const TeacherMonthlyAttendancePanel: React.FC<
     if (!filteredSummary || appliedInitialEmailRef.current === normTarget) {
       return;
     }
-    const matched = filteredSummary.items.find(
+    const matchedIdx = filteredSummary.items.findIndex(
       (item) => (item.teacherEmail || '').trim().toLowerCase() === normTarget
     );
-    if (matched) {
+    if (matchedIdx >= 0) {
+      const matched = filteredSummary.items[matchedIdx];
       appliedInitialEmailRef.current = normTarget;
+      setTeacherPage(Math.floor(matchedIdx / 10) + 1);
       setSelectedTeacherKey(
         makeTeacherRowKey(matched.teacherEmail, matched.teacherCode)
       );
@@ -615,16 +617,6 @@ export const TeacherMonthlyAttendancePanel: React.FC<
 
   const DEFAULT_VISIBLE_ATTENDANCE_ROWS = 10;
   const items = filteredSummary?.items || [];
-  useEffect(() => {
-    if (!selectedTeacherKey || items.length <= DEFAULT_VISIBLE_ATTENDANCE_ROWS) return;
-    const idx = items.findIndex(
-      (r) => makeTeacherRowKey(r.teacherEmail, r.teacherCode) === selectedTeacherKey
-    );
-    if (idx >= 0) {
-      const targetPage = Math.floor(idx / DEFAULT_VISIBLE_ATTENDANCE_ROWS) + 1;
-      setTeacherPage((prev) => (prev === targetPage ? prev : targetPage));
-    }
-  }, [selectedTeacherKey, items]);
   const teacherPagination = useMemo(
     () => paginateItems(items, teacherPage, DEFAULT_VISIBLE_ATTENDANCE_ROWS),
     [items, teacherPage]
@@ -1588,7 +1580,15 @@ export const TeacherMonthlyAttendancePanel: React.FC<
 
       {/* Collapsible Cross-Month Date Review Strip */}
       {(() => {
-        const anomalies = summaryQuery.data?.crossMonthAnomalies || [];
+        const rawAnomalies = summaryQuery.data?.crossMonthAnomalies || [];
+        const qAnom = searchInput.trim().toLowerCase();
+        const anomalies = qAnom
+          ? rawAnomalies.filter((a) =>
+              [a.classCode, a.className, a.teacherName, a.teacherCode, a.teacherEmail]
+                .filter(Boolean)
+                .some((v) => String(v).toLowerCase().includes(qAnom))
+            )
+          : rawAnomalies;
         if (anomalies.length === 0) return null;
         return (
           <div
@@ -1666,26 +1666,28 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                           <span>{tr('Sổ lớp', 'Sheet')}</span>
                         </button>
                       )}
-                      <button
-                        type="button"
-                        data-testid={`fix-cross-month-btn-${item.id}`}
-                        disabled={fixCrossMonthDateMutation.isPending}
-                        onClick={() =>
-                          fixCrossMonthDateMutation.mutate({
-                            classCode: item.classCode,
-                            sessionNum: item.sessionNum,
-                            targetDate: item.taughtVnDate,
-                          })
-                        }
-                        className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-amber-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-800 disabled:opacity-60"
-                      >
-                        <span>
-                          {tr(
-                            `Đưa về ngày ${formatYmdToDdMmYyyy(item.taughtVnDate)}`,
-                            `Move to ${formatYmdToDdMmYyyy(item.taughtVnDate)}`
-                          )}
-                        </span>
-                      </button>
+                      {!isOpsManager && (
+                        <button
+                          type="button"
+                          data-testid={`fix-cross-month-btn-${item.id}`}
+                          disabled={fixCrossMonthDateMutation.isPending}
+                          onClick={() =>
+                            fixCrossMonthDateMutation.mutate({
+                              classCode: item.classCode,
+                              sessionNum: item.sessionNum,
+                              targetDate: item.taughtVnDate,
+                            })
+                          }
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-amber-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-800 disabled:opacity-60"
+                        >
+                          <span>
+                            {tr(
+                              `Đưa về ngày ${formatYmdToDdMmYyyy(item.taughtVnDate)}`,
+                              `Move to ${formatYmdToDdMmYyyy(item.taughtVnDate)}`
+                            )}
+                          </span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -2087,7 +2089,10 @@ export const TeacherMonthlyAttendancePanel: React.FC<
                 page={teacherPagination.safePage}
                 pageSize={DEFAULT_VISIBLE_ATTENDANCE_ROWS}
                 totalItems={items.length}
-                onPageChange={setTeacherPage}
+                onPageChange={(next) => {
+                  setSelectedTeacherKey(null);
+                  setTeacherPage(next);
+                }}
                 testIdPrefix="monthly-attendance-teachers-pagination"
                 unitVi="giáo viên"
                 unitEn="teachers"

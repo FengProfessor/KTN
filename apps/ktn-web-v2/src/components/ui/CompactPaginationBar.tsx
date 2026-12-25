@@ -72,20 +72,21 @@ export const CompactPaginationBar: React.FC<CompactPaginationBarProps> = ({
   className = '',
 }) => {
   const { tr } = useI18n();
-  const { safePage, totalPages, startIndex, endIndex } = paginateItems(
-    Array.from({ length: totalItems }),
-    page,
-    pageSize
-  );
+  const safeSize = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(totalItems / safeSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const offset = (safePage - 1) * safeSize;
+  const startIndex = totalItems === 0 ? 0 : offset + 1;
+  const endIndex = Math.min(totalItems, offset + safeSize);
 
-  if (totalItems <= pageSize || totalPages <= 1) {
+  if (totalItems <= safeSize || totalPages <= 1) {
     return null;
   }
 
   const tokens = buildPaginationTokens(safePage, totalPages);
   const btnSizeClass = compact
-    ? 'h-6 min-w-[24px] px-1.5 text-[11px]'
-    : 'h-7 min-w-[28px] px-2 text-xs';
+    ? 'min-h-[32px] min-w-[32px] px-1.5 text-[11px] sm:h-6 sm:min-h-0 sm:min-w-[24px]'
+    : 'min-h-[34px] min-w-[34px] px-2 text-xs sm:h-7 sm:min-h-0 sm:min-w-[28px]';
 
   return (
     <nav

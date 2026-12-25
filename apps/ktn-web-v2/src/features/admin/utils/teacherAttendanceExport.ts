@@ -316,10 +316,14 @@ export function buildTeacherAttendanceWorkbookSheets(
                 });
               }
               const entry = byClass.get(cid)!;
-              if (det.sessionStatus === 'taught' && det.isCountedForPayroll !== false) {
+              const detIsCounted =
+                det.isCountedForPayroll === true ||
+                (det.isCountedForPayroll === undefined && det.sessionStatus === 'taught');
+              if (detIsCounted) {
+                const rawVal = Number(det.countedValue);
                 entry.taughtCount +=
-                  det.isCountedForPayroll === true
-                    ? Number(det.countedValue) || 1
+                  det.countedValue !== undefined && det.countedValue !== null && Number.isFinite(rawVal)
+                    ? rawVal
                     : 1;
               } else if (det.sessionStatus === 'uncompleted_excluded') {
                 entry.uncompletedCount += 1;
@@ -406,10 +410,23 @@ export function buildTeacherAttendanceWorkbookSheets(
   };
 
   // Sheet 3: ChiTiet_BuoiDay (Audit flat table)
+  let sheet3CountedRowCount = 0;
+  let sheet3TotalCountedUnits = 0;
   const sheet3Rows = details.map((det) => {
     const timeRange = [det.startTime, det.endTime].filter(Boolean).join(' - ');
-    const isCounted = det.isCountedForPayroll === true;
-    const countedValue = isCounted ? (Number(det.countedValue) || 1) : 0;
+    const isCounted =
+      det.isCountedForPayroll === true ||
+      (det.isCountedForPayroll === undefined && det.sessionStatus === 'taught');
+    const rawVal = Number(det.countedValue);
+    const countedValue = isCounted
+      ? (det.countedValue !== undefined && det.countedValue !== null && Number.isFinite(rawVal)
+          ? rawVal
+          : 1)
+      : 0;
+    if (isCounted && countedValue > 0) {
+      sheet3CountedRowCount += 1;
+    }
+    sheet3TotalCountedUnits += countedValue;
     const extraContext = [
       det.originalTeacherName ? `Dạy thay cho ${det.originalTeacherName}` : '',
       det.trialStudentName ? `HS học thử: ${det.trialStudentName}` : '',
@@ -469,6 +486,25 @@ export function buildTeacherAttendanceWorkbookSheets(
       'Link record',
     ],
     rows: sheet3Rows,
+    totalsRow: [
+      'TỔNG CỘNG',
+      '',
+      '',
+      `${details.length} dòng nhật ký`,
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      `${sheet3CountedRowCount} buổi tính`,
+      sheet3TotalCountedUnits,
+      '',
+      '',
+      '',
+      '',
+      '',
+    ],
   };
 
   return [sheet1, sheet2, sheet3];
@@ -618,8 +654,15 @@ export function buildTeacherAttendanceExportCsv(
     ],
     ...details.map((det) => {
       const timeRange = [det.startTime, det.endTime].filter(Boolean).join(' - ');
-      const isCounted = det.isCountedForPayroll === true;
-      const countedValue = isCounted ? (Number(det.countedValue) || 1) : 0;
+      const isCounted =
+        det.isCountedForPayroll === true ||
+        (det.isCountedForPayroll === undefined && det.sessionStatus === 'taught');
+      const rawVal = Number(det.countedValue);
+      const countedValue = isCounted
+        ? (det.countedValue !== undefined && det.countedValue !== null && Number.isFinite(rawVal)
+            ? rawVal
+            : 1)
+        : 0;
       const extraContext = [
         det.originalTeacherName ? `Dạy thay cho ${det.originalTeacherName}` : '',
         det.trialStudentName ? `HS học thử: ${det.trialStudentName}` : '',

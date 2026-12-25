@@ -33,7 +33,7 @@ import { SearchableEntityCombobox } from '@/features/classrooms/components/Searc
 import {
   filterTeacherAssignedClasses,
   getVnNowParts,
-  selectActiveSubstituteEntriesByClass,
+  groupActiveSubstituteEntriesByClass,
 } from '../utils/scheduleCalendarUtils';
 import type {
   KtnClassItem,
@@ -88,6 +88,9 @@ export const TeacherWorkspace: React.FC = () => {
   const [webStatusFilter, setWebStatusFilter] = useState<
     'pending' | 'all' | 'graded' | 'revision_requested'
   >('pending');
+  const [selectedSubAssignIdByClass, setSelectedSubAssignIdByClass] = useState<
+    Record<string, string>
+  >({});
 
   useEffect(() => {
     if (urlCourseIdParam) {
@@ -147,27 +150,32 @@ export const TeacherWorkspace: React.FC = () => {
     return filterTeacherAssignedClasses(raw, user, isDemoMode);
   }, [classesQuery.data, isDemoMode, user]);
 
-  const { substituteClassesList, substituteEntryByClass } = useMemo(() => {
+  const { substituteClassesList, substituteEntryByClass, substituteListByClass } = useMemo(() => {
     const primaryIdSet = new Set(primaryClassesList.map((c) => c.id.toUpperCase()));
     const incoming: KtnTeachingAssignment[] = Array.isArray(teachingAssignData?.incoming)
       ? teachingAssignData.incoming
       : [];
-    const picked = selectActiveSubstituteEntriesByClass(incoming, primaryIdSet, vnNow.dateStr);
+    const grouped = groupActiveSubstituteEntriesByClass(incoming, primaryIdSet, vnNow.dateStr);
     const byClass = new Map<string, KtnTeachingAssignment>();
     const subClasses: KtnClassItem[] = [];
-    for (const inc of picked) {
-      const cc = String(inc.classCode || '').trim().toUpperCase();
-      if (!cc) continue;
+    for (const [cc, list] of grouped.entries()) {
+      if (!cc || list.length === 0) continue;
+      const chosenId = selectedSubAssignIdByClass[cc];
+      const inc = (chosenId && list.find((item) => item.id === chosenId)) || list[0];
       byClass.set(cc, inc);
       const sDate = String(inc.sessionDate || '').trim().slice(0, 10);
       const ddMm = /^\d{4}-\d{2}-\d{2}$/.test(sDate) ? `${sDate.slice(8, 10)}/${sDate.slice(5, 7)}` : '';
-      const metaLabel = [
+      const baseMeta = [
         inc.sessionNum ? `${tr('Buổi', 'S')} ${inc.sessionNum}` : '',
         ddMm,
         inc.startTime ? inc.startTime : '',
       ]
         .filter(Boolean)
         .join(' · ');
+      const metaLabel =
+        list.length > 1
+          ? `${baseMeta} (+${list.length - 1} ${tr('buổi', 'more')})`
+          : baseMeta;
       subClasses.push({
         id: cc,
         name: inc.className || cc,
@@ -180,8 +188,12 @@ export const TeacherWorkspace: React.FC = () => {
         isSubstituteOnly: true,
       });
     }
-    return { substituteClassesList: subClasses, substituteEntryByClass: byClass };
-  }, [primaryClassesList, teachingAssignData?.incoming, vnNow.dateStr, tr]);
+    return {
+      substituteClassesList: subClasses,
+      substituteEntryByClass: byClass,
+      substituteListByClass: grouped,
+    };
+  }, [primaryClassesList, teachingAssignData?.incoming, vnNow.dateStr, tr, selectedSubAssignIdByClass]);
 
   const classesList = useMemo(
     () => [...primaryClassesList, ...substituteClassesList],
@@ -205,6 +217,10 @@ export const TeacherWorkspace: React.FC = () => {
   const activeSubstituteAssignment = useMemo(
     () => (effectiveClassId ? substituteEntryByClass.get(effectiveClassId) || null : null),
     [effectiveClassId, substituteEntryByClass]
+  );
+  const activeSubstituteSessionsForClass = useMemo(
+    () => (effectiveClassId ? substituteListByClass.get(effectiveClassId) || [] : []),
+    [effectiveClassId, substituteListByClass]
   );
 
   const showClassSidebarSearch = classesList.length > 8;
@@ -286,9 +302,18 @@ export const TeacherWorkspace: React.FC = () => {
   // Prefetch BFF class sheet on class hover
   const handlePrefetchClassSheet = (classCode: string) => {
     if (!classCode || isDemoMode) return;
+    const subEntry = substituteEntryByClass.get(classCode.toUpperCase());
+    const sDate = subEntry?.sessionDate ? String(subEntry.sessionDate).trim().slice(0, 10) : '';
+    const sNum =
+      subEntry?.sessionNum && Number(subEntry.sessionNum) >= 1
+        ? Math.floor(Number(subEntry.sessionNum))
+        : null;
     void queryClient.prefetchQuery({
-      queryKey: ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode],
-      queryFn: () => ktnApi.getTeacherClassSheet(classCode),
+      queryKey: ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode, sDate || null, sNum],
+      queryFn: () =>
+        sDate || sNum
+          ? ktnApi.getTeacherClassSheet(classCode, { sessionDate: sDate || undefined, sessionNum: sNum })
+          : ktnApi.getTeacherClassSheet(classCode),
       staleTime: 45_000,
     });
   };
@@ -1294,6 +1319,13 @@ export const TeacherWorkspace: React.FC = () => {
               classCode={effectiveClassId}
               classItem={activeClassItem}
               substituteAssignment={activeSubstituteAssignment}
+              substituteSessionsForClass={activeSubstituteSessionsForClass}
+              onSelectSubstituteAssignment={(assignId) =>
+                setSelectedSubAssignIdByClass((prev) => ({
+                  ...prev,
+                  [effectiveClassId]: assignId,
+                }))
+              }
               focusSessionNum={urlSessionParam}
               extraStudents={localCreatedStudents}
               onOpenAssignPopup={(sNum, existingSess) =>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
@@ -43,6 +43,27 @@ function addCalendarDaysToYmd(baseYmd: string, offsetDays: number): string {
   return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
 }
 
+function getHoChiMinhHhMm(epochMs: number): string {
+  const vn = new Date(epochMs + 7 * 3600_000);
+  return `${String(vn.getUTCHours()).padStart(2, '0')}:${String(vn.getUTCMinutes()).padStart(2, '0')}`;
+}
+
+function isAssignmentSessionEnded(
+  sessionDate?: string | null,
+  endTime?: string | null,
+  todayYmd?: string,
+  currentHm?: string
+): boolean {
+  const d = String(sessionDate || '').trim().slice(0, 10);
+  if (!d || !todayYmd) return false;
+  if (d < todayYmd) return true;
+  const hm = String(endTime || '').trim();
+  if (d === todayYmd && currentHm && /^\d{2}:\d{2}$/.test(hm)) {
+    return hm <= currentHm;
+  }
+  return false;
+}
+
 export interface TeacherAssignmentsPanelProps {
   isDemoMode?: boolean;
 }
@@ -53,10 +74,18 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
   const { tr } = useI18n();
   const queryClient = useQueryClient();
   const addToast = useUiStore((s) => s.addToast);
+  const [nowTickMs, setNowTickMs] = useState<number>(() => getServerNowMs());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNowTickMs(getServerNowMs());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const todayStr = useMemo(
-    () => getHoChiMinhCalendarDateString(getServerNowMs()),
-    []
+    () => getHoChiMinhCalendarDateString(nowTickMs),
+    [nowTickMs]
   );
+  const currentVnHm = useMemo(() => getHoChiMinhHhMm(nowTickMs), [nowTickMs]);
 
   const [selectedSubTeacherById, setSelectedSubTeacherById] = useState<
     Record<string, string>
@@ -67,6 +96,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
   const [historySearch, setHistorySearch] = useState<string>('');
   const [pendingPage, setPendingPage] = useState<number>(1);
   const [historyPage, setHistoryPage] = useState<number>(1);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string>('');
 
   // Trial session form states
@@ -202,7 +232,14 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
   const cancelMutation = useMutation({
     mutationFn: (assignmentId: string) =>
       ktnApi.cancelTeachingAssignment({ assignmentId }),
-    onSuccess: () => {
+    onSuccess: (_res, cancelledId) => {
+      setConfirmCancelId(null);
+      setSelectedSubTeacherById((prev) => {
+        if (!(cancelledId in prev)) return prev;
+        const next = { ...prev };
+        delete next[cancelledId];
+        return next;
+      });
       invalidateAllAssignmentViews();
       addToast({ title: tr('Đã hủy phân công buổi dạy', 'Cancelled teaching assignment'), variant: 'success' });
     },
@@ -277,12 +314,15 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
       active += 1;
       if (it.assignmentType === 'substitute') substitute += 1;
       if (it.assignmentType === 'trial') trial += 1;
-      if (it.status !== 'completed' && Boolean(it.sessionDate && it.sessionDate < todayStr)) {
+      if (
+        it.status !== 'completed' &&
+        isAssignmentSessionEnded(it.sessionDate, it.endTime, todayStr, currentVnHm)
+      ) {
         overdue += 1;
       }
     }
     return { active, substitute, trial, overdue, cancelled };
-  }, [baseHistoryItems, todayStr]);
+  }, [baseHistoryItems, todayStr, currentVnHm]);
 
   const historyItems = useMemo(() => {
     const normQuery = normalizeAssignmentSearchText(historySearch);
@@ -291,7 +331,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
       const isOverdue =
         !isCancelled &&
         it.status !== 'completed' &&
-        Boolean(it.sessionDate && it.sessionDate < todayStr);
+        isAssignmentSessionEnded(it.sessionDate, it.endTime, todayStr, currentVnHm);
 
       if (historyFilter === 'cancelled') {
         if (!isCancelled) return false;
@@ -324,7 +364,7 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
       }
       return true;
     });
-  }, [baseHistoryItems, historyFilter, historySearch, todayStr]);
+  }, [baseHistoryItems, historyFilter, historySearch, todayStr, currentVnHm]);
 
   const historyPagination = useMemo(
     () =>
@@ -932,7 +972,152 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
           </div>
         ) : (
           <div className="space-y-2">
-            <div className="overflow-x-auto">
+            {/* Mobile Cards (<768px) */}
+            <div data-testid="assignments-history-mobile-list" className="space-y-2 md:hidden">
+              {visibleHistoryItems.map((it) => {
+                const isSub = it.assignmentType === 'substitute';
+                const isPastDay = Boolean(it.sessionDate && it.sessionDate < todayStr);
+                const isOverdueProof =
+                  it.status !== 'completed' &&
+                  it.status !== 'cancelled' &&
+                  isAssignmentSessionEnded(it.sessionDate, it.endTime, todayStr, currentVnHm);
+                const needsCancelConfirm =
+                  it.status === 'assigned' && Boolean(it.sessionDate && it.sessionDate <= todayStr);
+                const subTitle =
+                  isSub && it.originalTeacherName
+                    ? `${tr('Thay:', 'Covering:')} ${it.originalTeacherName}`
+                    : !isSub && it.trialLevelNote
+                      ? it.trialLevelNote
+                      : '';
+                return (
+                  <div
+                    key={it.id}
+                    data-testid={`assignment-history-card-${it.id}`}
+                    className={`rounded-xl border p-2.5 text-xs space-y-1.5 ${
+                      isOverdueProof
+                        ? 'border-rose-200 bg-rose-50/40'
+                        : 'border-stone-200 bg-stone-50/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex items-center gap-1.5">
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            isSub ? 'bg-sky-100 text-sky-900' : 'bg-violet-100 text-violet-900'
+                          }`}
+                        >
+                          {isSub ? tr('Dạy thay', 'Substitute') : tr('Dạy thử', 'Trial')}
+                        </span>
+                        <span className="truncate font-bold text-stone-900">
+                          {isSub ? it.classCode : it.trialStudentName || it.classCode}
+                        </span>
+                        {isSub && it.sessionNum && (
+                          <span className="shrink-0 rounded bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-bold text-stone-700">
+                            B{it.sessionNum}
+                          </span>
+                        )}
+                      </div>
+                      {it.status === 'completed' ? (
+                        <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
+                          <CheckCircle2 className="h-3 w-3" /> {tr('Đã dạy xong', 'Completed')}
+                        </span>
+                      ) : it.status === 'cancelled' ? (
+                        <span className="shrink-0 rounded-full bg-stone-200 px-2 py-0.5 text-[10px] font-bold text-stone-600">
+                          {tr('Đã hủy', 'Cancelled')}
+                        </span>
+                      ) : isOverdueProof ? (
+                        <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                          <AlertCircle className="h-3 w-3" />
+                          {isPastDay
+                            ? tr('Quá ngày · Chưa nộp công', 'Overdue · Missing proof')
+                            : tr('Đã qua giờ · Chờ nộp công', 'Ended · Missing proof')}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                          <Clock className="h-3 w-3" /> {tr('Chờ dạy', 'Upcoming')}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-stone-600">
+                      <span className="truncate">
+                        <strong className="text-stone-800">{formatYmdToDdMmYyyy(it.sessionDate)}</strong>{' '}
+                        ({it.startTime}–{it.endTime}) ·{' '}
+                        <strong className="text-stone-800">
+                          {it.assignedTeacherName || it.assignedTeacherEmail || '—'}
+                        </strong>
+                        {subTitle ? ` · ${subTitle}` : ''}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                      <div className="flex items-center gap-1.5">
+                        {it.proofImageUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setLightboxUrl(resolveMediaUrl(it.proofImageUrl))}
+                            className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-800"
+                          >
+                            <ImageIcon className="h-3 w-3 text-[#991B1B]" />
+                            <span>{tr('Xem ảnh', 'View photo')}</span>
+                          </button>
+                        )}
+                        {(() => {
+                          const safeRecUrl = it.recordingUrl ? sanitizeMeetingUrl(it.recordingUrl) : '';
+                          return safeRecUrl ? (
+                            <a
+                              href={safeRecUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-bold text-[#991B1B]"
+                            >
+                              <span>{tr('Xem lại', 'Recording')}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : null;
+                        })()}
+                      </div>
+                      {(it.status === 'assigned' || it.status === 'pending_assign') && (
+                        confirmCancelId === it.id ? (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={cancelMutation.isPending}
+                              onClick={() => cancelMutation.mutate(it.id)}
+                              className="rounded-md bg-rose-700 px-2 py-1 text-[11px] font-bold text-white"
+                            >
+                              {tr('Xác nhận hủy', 'Confirm cancel')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmCancelId(null)}
+                              className="rounded-md border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-stone-600"
+                            >
+                              {tr('Giữ', 'Keep')}
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={cancelMutation.isPending}
+                            onClick={() => {
+                              if (needsCancelConfirm) setConfirmCancelId(it.id);
+                              else cancelMutation.mutate(it.id);
+                            }}
+                            className="rounded-md px-2 py-1 text-[11px] font-bold text-stone-500 hover:bg-stone-100 hover:text-rose-700"
+                          >
+                            {tr('Hủy', 'Cancel')}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table (>=768px) */}
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-stone-200 text-[11px] text-stone-500">
@@ -947,10 +1132,13 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                 <tbody className="divide-y divide-stone-100">
                   {visibleHistoryItems.map((it) => {
                     const isSub = it.assignmentType === 'substitute';
+                    const isPastDay = Boolean(it.sessionDate && it.sessionDate < todayStr);
                     const isOverdueProof =
                       it.status !== 'completed' &&
                       it.status !== 'cancelled' &&
-                      Boolean(it.sessionDate && it.sessionDate < todayStr);
+                      isAssignmentSessionEnded(it.sessionDate, it.endTime, todayStr, currentVnHm);
+                    const needsCancelConfirm =
+                      it.status === 'assigned' && Boolean(it.sessionDate && it.sessionDate <= todayStr);
                     const subTitle =
                       isSub && it.originalTeacherName
                         ? `${tr('Thay:', 'Covering:')} ${it.originalTeacherName}`
@@ -1031,7 +1219,10 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                               data-testid={`assignment-overdue-badge-${it.id}`}
                               className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10.5px] font-bold text-rose-800"
                             >
-                              <AlertCircle className="h-3 w-3" /> {tr('Quá ngày · Chưa nộp công', 'Overdue · Missing proof')}
+                              <AlertCircle className="h-3 w-3" />{' '}
+                              {isPastDay
+                                ? tr('Quá ngày · Chưa nộp công', 'Overdue · Missing proof')
+                                : tr('Đã qua giờ · Chờ nộp công', 'Ended · Missing proof')}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-900">
@@ -1071,14 +1262,39 @@ export const TeacherAssignmentsPanel: React.FC<TeacherAssignmentsPanelProps> = (
                         </td>
                         <td className="whitespace-nowrap py-1.5 text-right">
                           {(it.status === 'assigned' || it.status === 'pending_assign') && (
-                            <button
-                              type="button"
-                              disabled={cancelMutation.isPending}
-                              onClick={() => cancelMutation.mutate(it.id)}
-                              className="rounded-md px-2 py-0.5 text-[11px] font-bold text-stone-500 hover:bg-stone-100 hover:text-rose-700"
-                            >
-                              {tr('Hủy', 'Cancel')}
-                            </button>
+                            confirmCancelId === it.id ? (
+                              <div className="inline-flex items-center justify-end gap-1">
+                                <button
+                                  type="button"
+                                  data-testid={`confirm-cancel-history-btn-${it.id}`}
+                                  disabled={cancelMutation.isPending}
+                                  onClick={() => cancelMutation.mutate(it.id)}
+                                  className="rounded-md bg-rose-700 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-rose-800"
+                                >
+                                  {tr('Xác nhận hủy', 'Confirm')}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmCancelId(null)}
+                                  className="rounded-md border border-stone-200 bg-white px-1.5 py-0.5 text-[11px] font-bold text-stone-600 hover:bg-stone-50"
+                                >
+                                  {tr('Giữ', 'Keep')}
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                data-testid={`cancel-history-btn-${it.id}`}
+                                disabled={cancelMutation.isPending}
+                                onClick={() => {
+                                  if (needsCancelConfirm) setConfirmCancelId(it.id);
+                                  else cancelMutation.mutate(it.id);
+                                }}
+                                className="rounded-md px-2 py-0.5 text-[11px] font-bold text-stone-500 hover:bg-stone-100 hover:text-rose-700"
+                              >
+                                {tr('Hủy', 'Cancel')}
+                              </button>
+                            )
                           )}
                         </td>
                       </tr>

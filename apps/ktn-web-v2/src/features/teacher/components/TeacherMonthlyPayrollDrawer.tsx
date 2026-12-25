@@ -104,21 +104,17 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
           sessionDetails: [],
         };
       }
-      try {
-        return await ktnApi.getTeacherMonthlyAttendanceSummary({ month });
-      } catch {
-        return null;
-      }
+      return ktnApi.getTeacherMonthlyAttendanceSummary({ month });
     },
-    enabled: (Boolean(user) || isDemoMode) && (user?.role === 'teacher' || user?.role === 'admin' || isDemoMode),
+    enabled: (Boolean(user) || isDemoMode) && (user?.role === 'teacher' || isDemoMode),
     staleTime: 30_000,
     retry: false,
   });
 
   const data = summaryQuery.data;
   const teacherRow = data?.items?.[0] || null;
-  const countedCount = teacherRow?.completedCountedCount ?? data?.kpi?.totalCountedSessions ?? null;
-  const missingCount = teacherRow?.uncompletedExcludedCount ?? data?.kpi?.totalUncompletedExcluded ?? 0;
+  const countedCount = teacherRow?.completedCountedCount ?? null;
+  const missingCount = teacherRow?.uncompletedExcludedCount ?? 0;
 
   const sessionDetails = useMemo<KtnTeacherSessionAuditItem[]>(() => {
     const raw = Array.isArray(data?.sessionDetails) ? data.sessionDetails : [];
@@ -144,6 +140,10 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
     if (selectedClass === 'ALL') return sessionDetails;
     return sessionDetails.filter((d) => d.classCode === selectedClass);
   }, [sessionDetails, selectedClass]);
+  const filteredClassCounted = useMemo(
+    () => filteredDetails.filter((d) => d.isCountedForPayroll === true || d.sessionStatus === 'taught').length,
+    [filteredDetails]
+  );
 
   const payrollPagination = useMemo(
     () => paginateItems(filteredDetails, page, DEFAULT_VISIBLE_PAYROLL_ROWS),
@@ -273,18 +273,30 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
                   <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2 py-0.5 text-emerald-900">
                     <span className="font-extrabold">{teacherRow.completedCountedCount}</span>
-                    <span className="font-semibold text-emerald-800">{tr('Đã tính công', 'Counted')}</span>
+                    <span className="font-semibold text-emerald-800">{tr('Tổng công tháng', 'Month counted')}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50/80 px-2 py-0.5 text-sky-900">
-                    <span className="font-extrabold">
-                      {(teacherRow.substituteTaughtCount || 0) + (teacherRow.trialTaughtCount || 0)}
+                  {(teacherRow.substituteTaughtCount || 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50/80 px-2 py-0.5 text-sky-900">
+                      <span className="font-extrabold">{teacherRow.substituteTaughtCount}</span>
+                      <span className="font-semibold text-sky-800">{tr('Dạy thay', 'Sub')}</span>
                     </span>
-                    <span className="font-semibold text-sky-800">{tr('Thay / Thử', 'Sub / Trial')}</span>
-                  </span>
+                  )}
+                  {(teacherRow.trialTaughtCount || 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50/80 px-2 py-0.5 text-violet-900">
+                      <span className="font-extrabold">{teacherRow.trialTaughtCount}</span>
+                      <span className="font-semibold text-violet-800">{tr('Dạy thử', 'Trial')}</span>
+                    </span>
+                  )}
                   {teacherRow.uncompletedExcludedCount > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/80 px-2 py-0.5 text-amber-900">
                       <span className="font-extrabold">{teacherRow.uncompletedExcludedCount}</span>
                       <span className="font-semibold text-amber-800">{tr('Chưa chấm', 'Unconfirmed')}</span>
+                    </span>
+                  )}
+                  {(teacherRow.postponedExcludedCount || 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-100 px-2 py-0.5 text-stone-700">
+                      <span className="font-extrabold">{teacherRow.postponedExcludedCount}</span>
+                      <span className="font-semibold text-stone-600">{tr('Hoãn', 'Postponed')}</span>
                     </span>
                   )}
                   {(teacherRow.nativeTaughtCount || 0) > 0 && (
@@ -300,6 +312,11 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
                   {(teacherRow.pendingApprovalCount || 0) > 0 && (
                     <span className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-900">
                       {tr(`Chờ duyệt: ${teacherRow.pendingApprovalCount}`, `Pending: ${teacherRow.pendingApprovalCount}`)}
+                    </span>
+                  )}
+                  {selectedClass !== 'ALL' && (
+                    <span className="rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-red-900">
+                      {tr(`Lớp ${selectedClass}: ${filteredClassCounted} công`, `${selectedClass}: ${filteredClassCounted}`)}
                     </span>
                   )}
                 </div>
@@ -348,6 +365,23 @@ export const TeacherMonthlyPayrollDrawer: React.FC = () => {
                 <div className="flex items-center justify-center gap-2 p-8 text-xs text-stone-500">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>{tr('Đang tải bảng công...', 'Loading...')}</span>
+                </div>
+              ) : summaryQuery.isError ? (
+                <div className="space-y-2 p-6 text-center text-xs text-rose-700">
+                  <p className="font-semibold">
+                    {tr(
+                      'Không tải được bảng công lúc này. Vui lòng thử lại.',
+                      'Could not load attendance summary. Please retry.'
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="teacher-payroll-retry-btn"
+                    onClick={() => void summaryQuery.refetch()}
+                    className="inline-flex items-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-800 hover:bg-rose-100"
+                  >
+                    {tr('Thử lại', 'Retry')}
+                  </button>
                 </div>
               ) : filteredDetails.length === 0 ? (
                 <div className="p-8 text-center text-xs text-stone-500">

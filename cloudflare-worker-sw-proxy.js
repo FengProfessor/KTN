@@ -7301,7 +7301,26 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
     );
   };
 
-  // Stream directly to R2 or single-target S3 when declaredLen > 4 MiB to prevent 95 MiB V8 RAM OOM
+  if (request.bodyUsed || request.body?.locked) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'UPLOAD_STREAM_ALREADY_CONSUMED',
+        message: 'Luồng dữ liệu tải tệp đã được xử lý trước đó. Vui lòng thử tải lại tệp.'
+      },
+      409
+    );
+  }
+
+  const activeR2Bucket =
+    env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function'
+      ? env.KTN_MEDIA_R2
+      : env?.KTN_MEDIA_BUCKET && typeof env.KTN_MEDIA_BUCKET.put === 'function'
+        ? env.KTN_MEDIA_BUCKET
+        : null;
+
+  // Stream directly to R2, IzTeach S3, or Supabase Storage when declaredLen > 4 MiB
+  // without locking request.body until a target sink is ready (prevents double-read 500 & 95 MiB RAM OOM).
   const STREAM_RELAY_THRESHOLD = 4 * 1024 * 1024;
   if (
     request.body &&
@@ -7309,34 +7328,118 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
     declaredLen > STREAM_RELAY_THRESHOLD
   ) {
     let streamedBytes = 0;
-    let headerChecked = false;
-    const guardedStream = typeof TransformStream === 'function'
-      ? request.body.pipeThrough(
-          new TransformStream({
-            transform(chunk, controller) {
-              const u8 = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
-              if (!headerChecked && u8.byteLength > 0) {
-                headerChecked = true;
-                if (hasRelayActiveMarkup(u8)) {
-                  controller.error(new Error('DANGEROUS_MAGIC_BYTES'));
-                  return;
-                }
-              }
-              streamedBytes += u8.byteLength;
-              if (streamedBytes > maxBytes) {
-                controller.error(new Error('FILE_TOO_LARGE'));
-                return;
-              }
-              controller.enqueue(chunk);
-            }
-          })
-        )
-      : request.body;
+    let streamOpened = false;
 
-    if (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function') {
+    const openValidatedUploadStream = async () => {
+      streamOpened = true;
+      const reader = request.body.getReader();
+      const headChunks = [];
+      let headLen = 0;
+      const targetPeekBytes = Math.min(512, declaredLen > 0 ? declaredLen : 512);
+      let hitEofDuringPeek = false;
+
+      while (headLen < targetPeekBytes) {
+        const step = await reader.read();
+        if (step.done) {
+          hitEofDuringPeek = true;
+          break;
+        }
+        const u8 = step.value instanceof Uint8Array ? step.value : ArrayBuffer.isView(step.value) ? new Uint8Array(step.value.buffer, step.value.byteOffset, step.value.byteLength) : new Uint8Array(step.value);
+        if (u8.byteLength > 0) {
+          headChunks.push(u8);
+          headLen += u8.byteLength;
+        }
+      }
+
+      if (headLen <= 0) {
+        await reader.cancel('EMPTY_FILE').catch(() => {});
+        return {
+          ok: false,
+          response: jsonResponse({ ok: false, error: 'EMPTY_FILE', message: 'Tệp tải lên bị rỗng (0 byte).' }, 400)
+        };
+      }
+
+      const sampleLen = Math.min(512, headLen);
+      const headSample = new Uint8Array(sampleLen);
+      let copied = 0;
+      for (const c of headChunks) {
+        if (copied >= sampleLen) break;
+        const take = Math.min(c.byteLength, sampleLen - copied);
+        headSample.set(c.subarray(0, take), copied);
+        copied += take;
+      }
+      if (hasRelayActiveMarkup(headSample)) {
+        await reader.cancel('DANGEROUS_MAGIC_BYTES').catch(() => {});
+        return {
+          ok: false,
+          response: jsonResponse(
+            { ok: false, error: 'DANGEROUS_FILE_TYPE', message: 'Nội dung tệp chứa mã HTML/SVG không an toàn.' },
+            400
+          )
+        };
+      }
+
+      if (headLen > maxBytes) {
+        await reader.cancel('FILE_TOO_LARGE').catch(() => {});
+        return {
+          ok: false,
+          response: jsonResponse(
+            { ok: false, error: 'FILE_TOO_LARGE', maxBytes, message: 'Dung lượng tệp vượt quá giới hạn cho phép.' },
+            413
+          )
+        };
+      }
+
+      streamedBytes = headLen;
+      let headIdx = 0;
+      const StreamCtor =
+        typeof ReadableStream === 'function' ? ReadableStream : request.body.constructor;
+      const rawStream = new StreamCtor({
+        async pull(controller) {
+          if (headIdx < headChunks.length) {
+            controller.enqueue(headChunks[headIdx++]);
+            if (headIdx >= headChunks.length && hitEofDuringPeek) {
+              controller.close();
+            }
+            return;
+          }
+          if (hitEofDuringPeek) {
+            controller.close();
+            return;
+          }
+          const next = await reader.read();
+          if (next.done) {
+            controller.close();
+            return;
+          }
+          const chunkU8 = next.value instanceof Uint8Array ? next.value : ArrayBuffer.isView(next.value) ? new Uint8Array(next.value.buffer, next.value.byteOffset, next.value.byteLength) : new Uint8Array(next.value);
+          streamedBytes += chunkU8.byteLength;
+          if (streamedBytes > maxBytes) {
+            await reader.cancel('FILE_TOO_LARGE').catch(() => {});
+            controller.error(new Error('FILE_TOO_LARGE'));
+            return;
+          }
+          controller.enqueue(chunkU8);
+        },
+        async cancel(reason) {
+          await reader.cancel(reason).catch(() => {});
+        }
+      });
+
+      const effectiveLength = hitEofDuringPeek ? headLen : declaredLen;
+      const finalStream =
+        typeof FixedLengthStream === 'function' && Number.isFinite(effectiveLength) && effectiveLength > 0
+          ? rawStream.pipeThrough(new FixedLengthStream(effectiveLength))
+          : rawStream;
+      return { ok: true, stream: finalStream, contentLength: effectiveLength };
+    };
+
+    if (activeR2Bucket) {
+      const opened = await openValidatedUploadStream();
+      if (!opened.ok) return opened.response;
       const r2Key = primaryKey.replace(/^resource\//, '');
       try {
-        await env.KTN_MEDIA_R2.put(r2Key, guardedStream, {
+        await activeR2Bucket.put(r2Key, opened.stream, {
           httpMetadata: { contentType },
           customMetadata: {
             owner: String(payload.u || ''),
@@ -7359,7 +7462,7 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
         fileUrl: r2Url,
         publicUrl: r2Url,
         cdnUrl: r2Url,
-        size: streamedBytes || declaredLen,
+        size: streamedBytes || opened.contentLength,
         contentType
       });
     }
@@ -7370,6 +7473,8 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
       for (const candidateKey of candidateKeysStream) {
         const presignRes = await fetchIzTeachSignedPutUrl(env, candidateKey, contentType);
         if (!presignRes.ok || !presignRes.signedUrl) continue;
+        const opened = await openValidatedUploadStream();
+        if (!opened.ok) return opened.response;
         const putTarget = presignRes.signedUrl.startsWith('/')
           ? `${requestUrlObj.origin}${presignRes.signedUrl}`
           : presignRes.signedUrl;
@@ -7378,9 +7483,9 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
             method: 'PUT',
             headers: {
               'Content-Type': presignRes.fileType,
-              'Content-Length': String(declaredLen)
+              'Content-Length': String(opened.contentLength)
             },
-            body: guardedStream,
+            body: opened.stream,
             duplex: 'half'
           });
           if (putRes && putRes.ok) {
@@ -7392,7 +7497,7 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
               fileUrl: finalCdnUrl,
               publicUrl: finalCdnUrl,
               cdnUrl: finalCdnUrl,
-              size: streamedBytes || declaredLen,
+              size: streamedBytes || opened.contentLength,
               contentType: presignRes.fileType
             });
           }
@@ -7403,7 +7508,75 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
         }
         break;
       }
-      return jsonResponse({ ok: false, error: 'STREAM_UPLOAD_FAILED', message: 'Không thể truyền luồng tệp lớn lên kho lưu trữ.' }, 502);
+      if (streamOpened || request.bodyUsed || request.body?.locked) {
+        return jsonResponse({ ok: false, error: 'STREAM_UPLOAD_FAILED', message: 'Không thể truyền luồng tệp lớn lên kho lưu trữ.' }, 502);
+      }
+    }
+
+    if (!streamOpened && !request.bodyUsed && !request.body?.locked) {
+      const { hasSupabaseStorageConfig, putObjectToSupabaseStorage } = await import('./r2-media-worker.mjs');
+      if (hasSupabaseStorageConfig(env)) {
+        const opened = await openValidatedUploadStream();
+        if (!opened.ok) return opened.response;
+        const rawKey = primaryKey.replace(/^resource\//, '');
+        const sbKey = /^(homeworks|forum|chat|blog|session-proofs)\//i.test(rawKey)
+          ? rawKey
+          : `${String(payload.sc || 'homeworks').replace(/[^a-z0-9_-]/gi, '') || 'homeworks'}/${rawKey}`;
+        let sbPut;
+        try {
+          sbPut = await putObjectToSupabaseStorage(env, sbKey, opened.stream, contentType, undefined, {
+            contentLength: opened.contentLength
+          });
+        } catch (e) {
+          const em = String(e?.message || '');
+          if (em.includes('DANGEROUS_MAGIC_BYTES')) return jsonResponse({ ok: false, error: 'DANGEROUS_FILE_TYPE', message: 'Nội dung tệp chứa mã HTML/SVG không an toàn.' }, 400);
+          if (em.includes('FILE_TOO_LARGE')) return jsonResponse({ ok: false, error: 'FILE_TOO_LARGE', maxBytes, message: 'Dung lượng tệp vượt quá giới hạn cho phép.' }, 413);
+          throw e;
+        }
+        if (sbPut.ok) {
+          const mediaUrl = `${requestUrlObj.origin}/api/ktn/media/r2/${sbKey}`;
+          return jsonResponse({
+            ok: true,
+            storage: 'supabase',
+            s3Key: sbKey,
+            fileUrl: mediaUrl,
+            publicUrl: mediaUrl,
+            cdnUrl: mediaUrl,
+            size: streamedBytes || opened.contentLength,
+            contentType
+          });
+        }
+        if (sbPut.status === 413) {
+          return jsonResponse(
+            {
+              ok: false,
+              error: 'FILE_TOO_LARGE',
+              maxBytes: 50 * 1024 * 1024,
+              message: 'Dung lượng tệp vượt quá giới hạn 50MB của kho lưu trữ hiện tại. Vui lòng nén nhỏ hơn hoặc gửi link Google Drive.'
+            },
+            413
+          );
+        }
+        return jsonResponse(
+          {
+            ok: false,
+            error: 'STORAGE_UPLOAD_FAILED',
+            message: 'Không thể tải tệp lên kho lưu trữ. Vui lòng thử lại sau ít phút.'
+          },
+          sbPut.status || 502
+        );
+      }
+    }
+
+    if (streamOpened || request.bodyUsed || request.body?.locked) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'STORAGE_UPLOAD_FAILED',
+          message: 'Không thể tải tệp lên kho lưu trữ. Vui lòng thử lại sau ít phút.'
+        },
+        502
+      );
     }
   }
 
@@ -7426,10 +7599,10 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
     return jsonResponse({ ok: false, error: 'DANGEROUS_FILE_TYPE', message: 'Nội dung tệp chứa mã HTML/SVG không được phép tải lên.' }, 400);
   }
 
-  // Optional R2 fallback if KTN_MEDIA_R2 binding is active
-  if (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function') {
+  // Optional R2 fallback if KTN_MEDIA_R2 / KTN_MEDIA_BUCKET binding is active
+  if (activeR2Bucket) {
     const r2Key = primaryKey.replace(/^resource\//, '');
-    await env.KTN_MEDIA_R2.put(r2Key, bodyBuf, {
+    await activeR2Bucket.put(r2Key, bodyBuf, {
       httpMetadata: { contentType },
       customMetadata: {
         owner: String(payload.u || ''),

@@ -196,8 +196,12 @@ export async function handleR2DirectPut(request, url, env, deps) {
           })
         )
       : request.body;
+    const knownLenStream =
+      typeof FixedLengthStream === 'function' && cappedStream !== request.body
+        ? cappedStream.pipeThrough(new FixedLengthStream(declaredLen))
+        : cappedStream;
     try {
-      await bucket.put(safeKey, cappedStream, putOptions);
+      await bucket.put(safeKey, knownLenStream, putOptions);
     } catch (streamErr) {
       const msg = String(streamErr?.message || '');
       if (msg.includes('DANGEROUS_MAGIC_BYTES')) {
@@ -320,7 +324,8 @@ export async function putObjectToSupabaseStorage(
   objectKey,
   body,
   contentType = 'application/octet-stream',
-  bucketName = SUPABASE_MEDIA_BUCKET
+  bucketName = SUPABASE_MEDIA_BUCKET,
+  options = {}
 ) {
   if (!hasSupabaseStorageConfig(env)) {
     return { ok: false, status: 503, error: 'SUPABASE_STORAGE_NOT_CONFIGURED' };
@@ -336,19 +341,38 @@ export async function putObjectToSupabaseStorage(
   const normalizedType =
     String(contentType || 'application/octet-stream').split(';')[0].trim() ||
     'application/octet-stream';
+  const isReadableStream = Boolean(
+    body && typeof body === 'object' && typeof body.getReader === 'function'
+  );
+  const declaredContentLength = Number(options?.contentLength);
+  const extraHeaders = {
+    'Content-Type': normalizedType,
+    'x-upsert': 'true',
+    'cache-control': '31536000',
+    ...(Number.isFinite(declaredContentLength) && declaredContentLength > 0
+      ? { 'Content-Length': String(Math.floor(declaredContentLength)) }
+      : {}),
+  };
 
   const attemptUpload = () =>
     fetch(uploadUrl, {
       method: 'POST',
-      headers: getSupabaseStorageHeaders(env, {
-        'Content-Type': normalizedType,
-        'x-upsert': 'true',
-        'cache-control': '31536000',
-      }),
+      headers: getSupabaseStorageHeaders(env, extraHeaders),
       body,
+      ...(isReadableStream ? { duplex: 'half' } : {}),
     });
 
-  let res = await attemptUpload().catch(() => null);
+  let uploadErr = null;
+  let res = await attemptUpload().catch((err) => {
+    uploadErr = err;
+    return null;
+  });
+  if (uploadErr) {
+    const errMsg = String(uploadErr?.message || '');
+    if (errMsg.includes('DANGEROUS_MAGIC_BYTES') || errMsg.includes('FILE_TOO_LARGE')) {
+      throw uploadErr;
+    }
+  }
   if (res && !res.ok) {
     const firstErr = await res.text().catch(() => '');
     if (
@@ -359,10 +383,14 @@ export async function putObjectToSupabaseStorage(
     }
     if ((res.status === 400 || res.status === 404) && /bucket not found|not found/i.test(firstErr)) {
       const created = await ensureSupabaseMediaBucket(env, bucketName);
-      if (created) {
+      if (created && !isReadableStream) {
         res = await attemptUpload().catch(() => null);
       } else {
-        return { ok: false, status: res.status, error: firstErr.slice(0, 240) };
+        return {
+          ok: false,
+          status: created && isReadableStream ? 503 : res.status,
+          error: firstErr.slice(0, 240),
+        };
       }
     } else {
       return { ok: false, status: res.status, error: firstErr.slice(0, 240) };

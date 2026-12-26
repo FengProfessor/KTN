@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -109,6 +109,16 @@ export const RadicalAlchemyLab: React.FC<RadicalAlchemyLabProps> = ({
     formula: AnyAlchemyFormula;
     needId: string;
   } | null>(null);
+  const unlockBurstTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (unlockBurstTimerRef.current !== null) {
+        window.clearTimeout(unlockBurstTimerRef.current);
+        unlockBurstTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (initialSlotA && ALL_RADICAL_BY_ID[initialSlotA]) {
@@ -177,6 +187,20 @@ export const RadicalAlchemyLab: React.FC<RadicalAlchemyLabProps> = ({
     return findTriplePartnersForSelection(partialSelection);
   }, [alchemyMode, partialSelection]);
 
+  const canDropIntoSlot = (id: string, targetSlot: 'a' | 'b' | 'c'): boolean => {
+    if (!id || !ALL_RADICAL_BY_ID[id] || !traySourceIds.includes(id)) return false;
+    const otherSlots = [
+      targetSlot !== 'a' ? slotA : null,
+      targetSlot !== 'b' ? slotB : null,
+      alchemyMode === '3' && targetSlot !== 'c' ? slotC : null,
+    ].filter(Boolean) as string[];
+    if (otherSlots.length === 0) return true;
+    if (alchemyMode === '2') {
+      return Boolean(findFormulaByIngredients(otherSlots[0], id));
+    }
+    return findTriplePartnersForSelection(otherSlots).has(id);
+  };
+
   const ensurePartnersVisible = (selectedIds: string[]) => {
     if (worldFilter === 'all') return;
     const partners =
@@ -209,7 +233,13 @@ export const RadicalAlchemyLab: React.FC<RadicalAlchemyLabProps> = ({
       if (isNew) {
         onUnlockFormula(match.id);
         setJustUnlockedBurst(true);
-        window.setTimeout(() => setJustUnlockedBurst(false), 1100);
+        if (unlockBurstTimerRef.current !== null) {
+          window.clearTimeout(unlockBurstTimerRef.current);
+        }
+        unlockBurstTimerRef.current = window.setTimeout(() => {
+          unlockBurstTimerRef.current = null;
+          setJustUnlockedBurst(false);
+        }, 1100);
         if (soundEnabled) playSfx('win');
       } else if (soundEnabled) {
         playSfx('ok');
@@ -528,7 +558,7 @@ export const RadicalAlchemyLab: React.FC<RadicalAlchemyLabProps> = ({
             onDrop={(e) => {
               e.preventDefault();
               const id = e.dataTransfer.getData('text/plain');
-              if (id && ALL_RADICAL_BY_ID[id]) {
+              if (canDropIntoSlot(id, 'a')) {
                 setSlotA(id);
                 if (alchemyMode === '2' && slotB) tryCombinePair(id, slotB);
                 if (alchemyMode === '3' && slotB && slotC) tryCombineTriple(id, slotB, slotC);
@@ -565,7 +595,7 @@ export const RadicalAlchemyLab: React.FC<RadicalAlchemyLabProps> = ({
             onDrop={(e) => {
               e.preventDefault();
               const id = e.dataTransfer.getData('text/plain');
-              if (id && ALL_RADICAL_BY_ID[id]) {
+              if (canDropIntoSlot(id, 'b')) {
                 setSlotB(id);
                 if (alchemyMode === '2' && slotA) tryCombinePair(slotA, id);
                 if (alchemyMode === '3' && slotA && slotC) tryCombineTriple(slotA, id, slotC);
@@ -604,7 +634,7 @@ export const RadicalAlchemyLab: React.FC<RadicalAlchemyLabProps> = ({
                 onDrop={(e) => {
                   e.preventDefault();
                   const id = e.dataTransfer.getData('text/plain');
-                  if (id && ALL_RADICAL_BY_ID[id]) {
+                  if (canDropIntoSlot(id, 'c')) {
                     setSlotC(id);
                     if (slotA && slotB) tryCombineTriple(slotA, slotB, id);
                   }

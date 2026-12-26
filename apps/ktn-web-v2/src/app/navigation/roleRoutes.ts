@@ -72,8 +72,8 @@ export function resolveHeaderTitle(
     return {
       title: trStatic('Flashcard Từ Vựng', 'Vocabulary Flashcards', lang),
       subtitle: trStatic(
-        '596 thẻ · 7 Lộ · Mễ Tự Cách',
-        '596 cards · 7 Tracks · Mi Zi Ge',
+        '605 thẻ · 7 Lộ · Mễ Tự Cách',
+        '605 cards · 7 Tracks · Mi Zi Ge',
         lang
       ),
     };

@@ -69,7 +69,7 @@ export const GameHeaderHud: React.FC<GameHeaderHudProps> = ({
   return (
     <header
       data-testid="game-header-hud"
-      className="relative overflow-hidden flex flex-nowrap items-center justify-between gap-1.5 rounded-2xl border-2 border-[#7C4D25] bg-gradient-to-b from-[#FFFDF7] via-[#FCF4E3] to-[#F3E3C3] px-2 py-1.5 shadow-[0_3px_0_#5C3718,0_6px_14px_rgba(45,22,8,0.16)] sm:gap-2 sm:px-4 sm:py-2.5"
+      className="relative overflow-hidden flex flex-nowrap items-center justify-between gap-1 rounded-2xl border-2 border-[#7C4D25] bg-gradient-to-b from-[#FFFDF7] via-[#FCF4E3] to-[#F3E3C3] px-1.5 py-1.5 shadow-[0_3px_0_#5C3718,0_6px_14px_rgba(45,22,8,0.16)] sm:gap-2 sm:px-4 sm:py-2.5"
     >
       {/* Subtle Golden Brass L-Corner Accents */}
       <span
@@ -90,18 +90,18 @@ export const GameHeaderHud: React.FC<GameHeaderHudProps> = ({
       />
 
       {/* Left: Back button + Mode Badge + Title & Level */}
-      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
+      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
         <button
           type="button"
           data-testid="game-hud-back-btn"
           onClick={onBack}
           aria-label={tr('Quay lại sảnh trò chơi', 'Back to game lobby')}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#B8893E]/70 border-b-[2.5px] border-b-[#7C4D25] bg-gradient-to-b from-[#FFFDF8] to-[#F4E1BF] text-[#5C3718] shadow-xs transition-all hover:from-amber-50 hover:to-amber-100 active:translate-y-[1px] active:scale-95 sm:h-9 sm:w-9"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[#B8893E]/70 border-b-[2.5px] border-b-[#7C4D25] bg-gradient-to-b from-[#FFFDF8] to-[#F4E1BF] text-[#5C3718] shadow-xs transition-all hover:from-amber-50 hover:to-amber-100 active:translate-y-[1px] active:scale-95 sm:h-9 sm:w-9"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </button>
 
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-[110px] items-center gap-1.5 sm:gap-2">
           <div
             className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/25 border-b-2 border-b-black/25 shadow-xs sm:flex ${
               modeId === 'zombie-defender'
@@ -118,7 +118,7 @@ export const GameHeaderHud: React.FC<GameHeaderHudProps> = ({
 
           <div className="flex min-w-0 flex-col">
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate font-display text-xs font-bold text-[#3F230E] sm:text-sm">
+              <span className="truncate whitespace-nowrap font-display text-[11px] font-bold text-[#3F230E] sm:text-sm">
                 {title}
               </span>
               {levelLabel && (
@@ -141,7 +141,7 @@ export const GameHeaderHud: React.FC<GameHeaderHudProps> = ({
       </div>
 
       {/* Right HUD: Wave/Timer + Hearts + Score + Sound Toggle + Restart */}
-      <div className="relative z-10 flex shrink-0 items-center gap-1 sm:gap-2.5">
+      <div className="relative z-10 flex shrink-0 items-center gap-0.5 sm:gap-2.5">
         {/* Wave indicator if provided */}
         {waveText && (
           <div

@@ -43,6 +43,36 @@ export class KtnArenaMatchDO extends DurableObject {
     const isStale = !startedMs || Date.now() - startedMs >= ROOM_ACTIVE_TTL_MS;
 
     if (activeSockets.length === 0 || isFinished || isStale) {
+      if (
+        room &&
+        room.matchId &&
+        !isFinished &&
+        room.status === 'active' &&
+        this.env?.SUPABASE_URL &&
+        this.env?.SUPABASE_SERVICE_ROLE_KEY
+      ) {
+        try {
+          const baseUrl = String(this.env.SUPABASE_URL).replace(/\/$/, '');
+          await fetch(
+            `${baseUrl}/rest/v1/ktn_arena_matches?id=eq.${encodeURIComponent(room.matchId)}&status=eq.active`,
+            {
+              method: 'PATCH',
+              headers: {
+                apikey: String(this.env.SUPABASE_SERVICE_ROLE_KEY),
+                Authorization: `Bearer ${this.env.SUPABASE_SERVICE_ROLE_KEY}`,
+                'Content-Type': 'application/json',
+                Prefer: 'return=minimal',
+              },
+              body: JSON.stringify({
+                status: 'cancelled',
+                ends_at: new Date().toISOString(),
+              }),
+            }
+          );
+        } catch {
+          // best-effort DB cleanup on DO alarm
+        }
+      }
       for (const sock of activeSockets) {
         try {
           sock.close(1000, 'Room expired');
@@ -302,10 +332,13 @@ export class KtnArenaMatchDO extends DurableObject {
       const nextCombo = Number.isFinite(rawComboNum) ? Math.max(0, Math.min(90, Math.round(rawComboNum))) : 0;
       const nextAcc = Number.isFinite(rawAccNum) ? Math.max(0, Math.min(100, Math.round(rawAccNum))) : 100;
 
-      targetSide.score = Math.max(Number(targetSide.score || 0), nextScore);
-      targetSide.wordsCrushed = Math.max(Number(targetSide.wordsCrushed || 0), nextWords);
+      const prevScore = Number(targetSide.score || 0);
+      const prevWords = Number(targetSide.wordsCrushed || 0);
+      targetSide.score = Math.max(prevScore, nextScore);
+      targetSide.wordsCrushed = Math.max(prevWords, nextWords);
       targetSide.bestCombo = Math.max(Number(targetSide.bestCombo || 0), nextCombo);
       targetSide.accuracy = nextAcc;
+      const hasProgressIncrement = targetSide.wordsCrushed > prevWords || targetSide.score > prevScore;
 
       const atMs = Math.max(0, Date.now() - Date.parse(room.startedAt || new Date().toISOString()));
       if (!Array.isArray(room.timeline)) room.timeline = [];
@@ -323,7 +356,8 @@ export class KtnArenaMatchDO extends DurableObject {
       const nowMs = Date.now();
       if (!room.lastSabotageAt) room.lastSabotageAt = {};
       const lastSabMs = Number(room.lastSabotageAt[side] || 0);
-      if (Number(msg.combo || 0) >= 3 && nowMs - lastSabMs >= SABOTAGE_DURATION_MS + 1500) {
+      const minSabCooldownMs = Math.max(3500, SABOTAGE_DURATION_MS + 1500);
+      if (hasProgressIncrement && Number(msg.combo || 0) >= 3 && nowMs - lastSabMs >= minSabCooldownMs) {
         room.lastSabotageAt[side] = nowMs;
         const sabKind = Number(msg.combo || 0) >= 5 ? 'freeze' : 'mist';
         this.broadcastJson(

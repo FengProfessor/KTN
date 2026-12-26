@@ -171,6 +171,18 @@ export const TeacherTuitionModal: React.FC<TeacherTuitionModalProps> = ({
                         <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.pillClass}`}>
                           {badge.labelVi}
                         </span>
+                        {stu.transferClaimedAt && !isPaid && (
+                          <span
+                            data-testid={`teacher-tuition-claimed-${stu.email}`}
+                            title={tr(
+                              `Phụ huynh báo đã chuyển khoản lúc ${stu.transferClaimedAt}${stu.transferNote ? ` · ${stu.transferNote}` : ''}`,
+                              `Transfer claimed at ${stu.transferClaimedAt}`
+                            )}
+                            className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-900"
+                          >
+                            {tr('PH đã báo CK', 'Transfer Claimed')}
+                          </span>
+                        )}
                       </div>
                       <p className="mt-0.5 text-[11px] text-stone-500">
                         {formatTuitionVnd(stu.remainingAmount || stu.amountDue)}
@@ -186,7 +198,7 @@ export const TeacherTuitionModal: React.FC<TeacherTuitionModalProps> = ({
                           data-testid={`teacher-tuition-remind-${stu.email}`}
                           disabled={remindMutation.isPending}
                           onClick={() => remindMutation.mutate({ studentEmail: stu.email })}
-                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                          className="inline-flex min-h-[36px] sm:min-h-[30px] items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
                         >
                           <Bell className="h-3 w-3" />
                           <span>{tr('Nhắc nhẹ app', 'Remind')}</span>
@@ -209,7 +221,7 @@ export const TeacherTuitionModal: React.FC<TeacherTuitionModalProps> = ({
                               });
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100"
+                          className="inline-flex min-h-[36px] sm:min-h-[30px] items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-stone-100"
                         >
                           {copiedEmail === stu.email ? (
                             <Check className="h-3 w-3 text-emerald-700" />
@@ -225,7 +237,7 @@ export const TeacherTuitionModal: React.FC<TeacherTuitionModalProps> = ({
                             setReportingEmail(isReporting ? null : stu.email);
                             setReportNote(tr('Phụ huynh đã gửi ảnh chuyển khoản qua Zalo.', 'Parent sent receipt via Zalo.'));
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-900 hover:bg-sky-100"
+                          className="inline-flex min-h-[36px] sm:min-h-[30px] items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-900 hover:bg-sky-100"
                         >
                           <span>{tr('Báo Quản lý', 'Report Paid')}</span>
                         </button>
@@ -239,13 +251,13 @@ export const TeacherTuitionModal: React.FC<TeacherTuitionModalProps> = ({
                         type="text"
                         value={reportNote}
                         onChange={(e) => setReportNote(e.target.value)}
-                        className="min-w-[180px] flex-1 rounded-lg border border-sky-200 bg-white px-2.5 py-1 text-xs"
+                        className="min-w-[180px] flex-1 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-base sm:text-xs"
                       />
                       <button
                         type="button"
                         disabled={reportMutation.isPending}
                         onClick={() => reportMutation.mutate({ studentEmail: stu.email, note: reportNote })}
-                        className="rounded-lg bg-sky-700 px-3 py-1 text-[11px] font-bold text-white hover:bg-sky-800"
+                        className="min-h-[36px] sm:min-h-[30px] rounded-lg bg-sky-700 px-3 py-1 text-[11px] font-bold text-white hover:bg-sky-800"
                       >
                         {tr('Gửi Quản lý', 'Send to Admin')}
                       </button>
@@ -257,25 +269,42 @@ export const TeacherTuitionModal: React.FC<TeacherTuitionModalProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-stone-200 bg-stone-50 px-4 py-3 text-xs">
-          <button
-            type="button"
-            data-testid="teacher-tuition-remind-all-btn"
-            disabled={remindMutation.isPending || rollup.markedFullyPaid || rollup.unpaidCount === 0}
-            onClick={() => remindMutation.mutate({})}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-1.5 font-bold text-white hover:bg-amber-700 disabled:opacity-40"
-          >
-            <Send className="h-3.5 w-3.5" />
-            <span>{tr('Nhắc tất cả HS đến hạn', 'Remind All Due')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 font-bold text-stone-700 hover:bg-stone-100"
-          >
-            {tr('Đóng', 'Close')}
-          </button>
-        </div>
+        {(() => {
+          const actionableStudents = Array.isArray(rollup.students)
+            ? rollup.students.filter(
+                (stu) =>
+                  !stu.transferClaimedAt &&
+                  (stu.effectiveStatus === 'overdue' ||
+                    stu.effectiveStatus === 'due_today' ||
+                    stu.effectiveStatus === 'due_soon' ||
+                    stu.effectiveStatus === 'partial')
+              )
+            : [];
+          const actionableCount = Array.isArray(rollup.students) && rollup.students.length > 0
+            ? actionableStudents.length
+            : Number(rollup.overdueCount || 0) + Number(rollup.dueSoonCount || 0) + Number(rollup.partialCount || 0);
+          return (
+            <div className="flex items-center justify-between gap-2 border-t border-stone-200 bg-stone-50 px-4 py-3 text-xs">
+              <button
+                type="button"
+                data-testid="teacher-tuition-remind-all-btn"
+                disabled={remindMutation.isPending || rollup.markedFullyPaid || actionableCount === 0}
+                onClick={() => remindMutation.mutate({})}
+                className="inline-flex min-h-[36px] sm:min-h-[30px] items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-1.5 font-bold text-white hover:bg-amber-700 disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>{tr('Nhắc tất cả HS đến hạn', 'Remind All Due')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[36px] sm:min-h-[30px] rounded-xl border border-stone-300 bg-white px-3 py-1.5 font-bold text-stone-700 hover:bg-stone-100"
+              >
+                {tr('Đóng', 'Close')}
+              </button>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

@@ -69,13 +69,78 @@ function parseWorkbookAnswersView(
   let emptyCount = 0;
   let wrongCount = 0;
 
+  const flattenValueToItems = (
+    prefixKey: string,
+    val: unknown,
+    target: ParsedWorkbookGroup['items']
+  ): void => {
+    if (val === undefined) return;
+    if (Array.isArray(val)) {
+      if (val.length === 0) {
+        const isWrong = wrongSet.has(prefixKey);
+        emptyCount += 1;
+        if (isWrong) wrongCount += 1;
+        target.push({ key: prefixKey, value: '', isEmpty: true, isWrong });
+        return;
+      }
+      const allPrimitive = val.every(
+        (item) =>
+          item === null ||
+          typeof item === 'string' ||
+          typeof item === 'number' ||
+          typeof item === 'boolean'
+      );
+      if (allPrimitive) {
+        const valStr = val
+          .map((item) => String(item ?? '').trim())
+          .filter((s) => s.length > 0)
+          .join(', ');
+        const isEmpty = valStr.length === 0;
+        const isWrong = wrongSet.has(prefixKey);
+        if (isEmpty) emptyCount += 1;
+        else answeredCount += 1;
+        if (isWrong) wrongCount += 1;
+        target.push({ key: prefixKey, value: valStr, isEmpty, isWrong });
+        return;
+      }
+      val.forEach((item, idx) => {
+        flattenValueToItems(`${prefixKey}[${idx + 1}]`, item, target);
+      });
+      return;
+    }
+    if (val && typeof val === 'object') {
+      for (const [nestedK, nestedV] of Object.entries(val as Record<string, unknown>)) {
+        if (META_KEYS.has(nestedK) || nestedK.startsWith('_')) continue;
+        flattenValueToItems(prefixKey ? `${prefixKey}.${nestedK}` : nestedK, nestedV, target);
+      }
+      return;
+    }
+    const valStr = String(val ?? '').trim();
+    const isEmpty = valStr.length === 0;
+    const isWrong = wrongSet.has(prefixKey);
+    if (isEmpty) emptyCount += 1;
+    else answeredCount += 1;
+    if (isWrong) wrongCount += 1;
+    target.push({ key: prefixKey, value: valStr, isEmpty, isWrong });
+  };
+
   for (const [k, v] of Object.entries(sourceMap)) {
     if (META_KEYS.has(k) || k.startsWith('_')) continue;
     if (v && typeof v === 'object' && !Array.isArray(v)) {
       const subEntries: ParsedWorkbookGroup['items'] = [];
       for (const [subK, subV] of Object.entries(v as Record<string, unknown>)) {
         if (META_KEYS.has(subK) || subK.startsWith('_')) continue;
-        if (typeof subV === 'object' && subV !== null) continue;
+        if (subV && typeof subV === 'object') {
+          const beforeLen = subEntries.length;
+          flattenValueToItems(subK, subV, subEntries);
+          for (let i = beforeLen; i < subEntries.length; i += 1) {
+            if (!subEntries[i].isWrong && (wrongSet.has(`${k}.${subEntries[i].key}`) || wrongSet.has(`${k}.${subK}`))) {
+              subEntries[i].isWrong = true;
+              wrongCount += 1;
+            }
+          }
+          continue;
+        }
         const valStr = String(subV ?? '').trim();
         const isEmpty = valStr.length === 0;
         const isWrong = wrongSet.has(`${k}.${subK}`) || wrongSet.has(subK);
@@ -87,6 +152,8 @@ function parseWorkbookAnswersView(
       if (subEntries.length > 0) {
         groups.push({ groupTitle: k, items: subEntries });
       }
+    } else if (Array.isArray(v)) {
+      flattenValueToItems(k, v, flatItems);
     } else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || v === null) {
       const valStr = String(v ?? '').trim();
       const isEmpty = valStr.length === 0;
@@ -187,6 +254,7 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
   const [isReminding, setIsReminding] = useState<boolean>(false);
   const [remindedDone, setRemindedDone] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+  const [failedMediaKeys, setFailedMediaKeys] = useState<Record<string, boolean>>({});
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   const pauseDialogMedia = useCallback(() => {
@@ -634,15 +702,94 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
                         </div>
                       )}
                       {att.isAudio && (
-                        <audio controls preload="metadata" src={att.url} className="h-9 w-full" />
+                        failedMediaKeys[att.key] ? (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900">
+                            <span>
+                              {tr(
+                                'Không thể tải tệp âm thanh (có thể đã hết hạn).',
+                                'Could not load audio (link may have expired).'
+                              )}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFailedMediaKeys((prev) => {
+                                    const next = { ...prev };
+                                    delete next[att.key];
+                                    return next;
+                                  })
+                                }
+                                className="font-bold text-red-800 hover:underline"
+                              >
+                                {tr('Thử lại', 'Retry')}
+                              </button>
+                              <a
+                                href={att.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-bold text-red-800 hover:underline"
+                              >
+                                {tr('Mở trực tiếp', 'Open link')}
+                              </a>
+                            </div>
+                          </div>
+                        ) : (
+                          <audio
+                            controls
+                            preload="none"
+                            src={att.url}
+                            onError={() =>
+                              setFailedMediaKeys((prev) => ({ ...prev, [att.key]: true }))
+                            }
+                            className="h-9 w-full"
+                          />
+                        )
                       )}
                       {att.isVideo && (
-                        <video
-                          controls
-                          preload="metadata"
-                          src={att.url}
-                          className="max-h-64 w-full rounded-lg bg-black"
-                        />
+                        failedMediaKeys[att.key] ? (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-900">
+                            <span>
+                              {tr(
+                                'Không thể tải video (có thể đã hết hạn hoặc thiếu quyền).',
+                                'Could not load video (link may have expired or unauthorized).'
+                              )}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFailedMediaKeys((prev) => {
+                                    const next = { ...prev };
+                                    delete next[att.key];
+                                    return next;
+                                  })
+                                }
+                                className="font-bold text-red-800 hover:underline"
+                              >
+                                {tr('Thử lại', 'Retry')}
+                              </button>
+                              <a
+                                href={att.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-bold text-red-800 hover:underline"
+                              >
+                                {tr('Mở trực tiếp', 'Open link')}
+                              </a>
+                            </div>
+                          </div>
+                        ) : (
+                          <video
+                            controls
+                            preload="none"
+                            src={att.url}
+                            onError={() =>
+                              setFailedMediaKeys((prev) => ({ ...prev, [att.key]: true }))
+                            }
+                            className="max-h-64 w-full rounded-lg bg-black"
+                          />
+                        )
                       )}
                     </div>
                   ))}
@@ -960,22 +1107,28 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
                 <button
                   type="button"
                   data-testid="teacher-save-grade-btn"
-                  disabled={isSaving}
+                  disabled={isSaving || isUploadingVoice}
                   onClick={() => handleSaveGrade(false)}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-red-800 px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-red-900 disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  {isSaving ? tr('Đang lưu...', 'Saving...') : tr('Lưu', 'Save')}
+                  {isUploadingVoice
+                    ? tr('Đang tải ghi âm...', 'Uploading audio...')
+                    : isSaving
+                    ? tr('Đang lưu...', 'Saving...')
+                    : tr('Lưu', 'Save')}
                 </button>
                 {hasNextStudent && onNextStudent && (
                   <button
                     type="button"
                     data-testid="teacher-save-and-next-btn"
-                    disabled={isSaving}
+                    disabled={isSaving || isUploadingVoice}
                     onClick={() => handleSaveGrade(true)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-emerald-800 disabled:opacity-60"
                   >
-                    {tr('Lưu & Học sinh kế tiếp', 'Save & Next')}
+                    {isUploadingVoice
+                      ? tr('Đang tải ghi âm...', 'Uploading audio...')
+                      : tr('Lưu & Học sinh kế tiếp', 'Save & Next')}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 )}

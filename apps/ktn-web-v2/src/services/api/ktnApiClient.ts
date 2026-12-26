@@ -1360,6 +1360,16 @@ async function uploadBinaryWithRelayFallback(params: {
   return { ok: false, status: directRes.status || 502, fileUrl: presign.fileUrl, errorMessage: directMsg };
 }
 
+let explicitLogoutInTab = false;
+
+export function markExplicitLogoutInTab(): void {
+  explicitLogoutInTab = true;
+}
+
+export function clearExplicitLogoutInTab(): void {
+  explicitLogoutInTab = false;
+}
+
 export const ktnApi = {
   async login(email: string, password: string): Promise<{ session: KtnUserSession; token: string }> {
     const res = await ktnRequest<{
@@ -1370,6 +1380,7 @@ export const ktnApi = {
       method: 'POST',
       body: JSON.stringify({ email, password })
     });
+    explicitLogoutInTab = false;
     clearConsultationStaffToken();
     const saved = saveStoredSession(res.session, res.token);
     return { session: saved, token: res.token };
@@ -1377,7 +1388,25 @@ export const ktnApi = {
 
   async verifySession(): Promise<KtnUserSession | null> {
     const stored = getStoredSession();
-    if (!stored?.token) return null;
+    if (!stored?.token) {
+      if (typeof window === 'undefined' || explicitLogoutInTab) return null;
+      try {
+        const res = await ktnRequest<{
+          ok: boolean;
+          authenticated: boolean;
+          session: KtnUserSession;
+          token: string;
+        }>('/api/ktn/auth/session', {
+          credentials: 'include'
+        });
+        if (res.authenticated && res.session) {
+          return saveStoredSession(res.session, res.token || '');
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    }
     const tokenAtStart = stored.token;
     try {
       const res = await ktnRequest<{
@@ -1385,7 +1414,9 @@ export const ktnApi = {
         authenticated: boolean;
         session: KtnUserSession;
         token: string;
-      }>('/api/ktn/auth/session');
+      }>('/api/ktn/auth/session', {
+        credentials: 'include'
+      });
       const latest = getStoredSession();
       if (latest?.token && latest.token !== tokenAtStart) {
         return latest;
@@ -2889,12 +2920,18 @@ export const ktnApi = {
     mimeType: string;
     sizeBytes: number;
   }> {
-    const comp = await compressImageIfNeeded(file).catch(() => ({
-      file,
-      compressed: false,
-      originalBytes: file.size,
-      finalBytes: file.size
-    }));
+    const alreadyCompressed = Boolean(
+      (file as File & { __ktnCompressed?: boolean }).__ktnCompressed ||
+      (file.size > 0 && file.size <= 250 * 1024 && /^image\/(jpeg|webp)$/i.test(file.type || ''))
+    );
+    const comp = alreadyCompressed
+      ? { file, compressed: false, originalBytes: file.size, finalBytes: file.size }
+      : await compressImageIfNeeded(file).catch(() => ({
+          file,
+          compressed: false,
+          originalBytes: file.size,
+          finalBytes: file.size
+        }));
     const finalFile = comp.file || file;
     const mimeType =
       (finalFile.type && finalFile.type.split(';')[0].trim()) || 'image/jpeg';

@@ -375,15 +375,21 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       ? Math.floor(Number(substituteAssignment.sessionNum))
       : null;
 
+  const sheetQueryKey = useMemo(
+    () =>
+      [
+        'ktn-teacher-class-sheet',
+        classCode,
+        user?.email,
+        isDemoMode,
+        subReqSessionDate || null,
+        subReqSessionNum,
+      ] as const,
+    [classCode, user?.email, isDemoMode, subReqSessionDate, subReqSessionNum]
+  );
+
   const sheetQuery = useQuery<KtnTeacherClassSheetResponse>({
-    queryKey: [
-      'ktn-teacher-class-sheet',
-      classCode,
-      user?.email,
-      isDemoMode,
-      subReqSessionDate || null,
-      subReqSessionNum,
-    ],
+    queryKey: sheetQueryKey,
     queryFn: async () => {
       if (isDemoMode) {
         const students: KtnTeacherSheetStudent[] = Object.values(DEMO_USERS)
@@ -494,6 +500,8 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     retry: false,
   });
 
+  const [dismissedRejectedCloseIds, setDismissedRejectedCloseIds] = useState<string[]>([]);
+
   const closeRequestsQuery = useQuery<KtnClassCloseRequest[]>({
     queryKey: ['ktn-teacher-close-requests', classCode, user?.email, isDemoMode],
     queryFn: async () => {
@@ -503,7 +511,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       }
       if (typeof ktnApi?.getClassCloseRequests !== 'function') return [];
       try {
-        const res = await ktnApi.getClassCloseRequests({ classCode, status: 'pending' });
+        const res = await ktnApi.getClassCloseRequests({ classCode, status: 'all' });
         return Array.isArray(res?.requests) ? res.requests : [];
       } catch {
         return [];
@@ -521,6 +529,20 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     }
     return (closeRequestsQuery.data || []).find((r) => r.status === 'pending') || null;
   }, [isDemoMode, demoCloseRequestByClass, classCode, closeRequestsQuery.data]);
+
+  const latestRejectedCloseRequest = useMemo(() => {
+    if (pendingCloseRequest) return null;
+    const list = (closeRequestsQuery.data || []).filter((r) => r.status === 'rejected');
+    if (list.length === 0) return null;
+    const sorted = [...list].sort((a, b) =>
+      String(b.reviewedAt || b.updatedAt || b.createdAt || '').localeCompare(
+        String(a.reviewedAt || a.updatedAt || a.createdAt || '')
+      )
+    );
+    const latest = sorted[0];
+    if (!latest || dismissedRejectedCloseIds.includes(latest.id)) return null;
+    return latest;
+  }, [pendingCloseRequest, closeRequestsQuery.data, dismissedRejectedCloseIds]);
 
   const requestCloseClassMutation = useMutation({
     mutationFn: async (vars: { reasonText: string; requestType: 'close' | 'advance_level' }) => {
@@ -1055,12 +1077,21 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       });
     },
     onMutate: async (vars) => {
-      const qKey = ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode];
+      const qKey = sheetQueryKey;
       await queryClient.cancelQueries({ queryKey: qKey });
       const prev = queryClient.getQueryData<KtnTeacherClassSheetResponse>(qKey);
       const sessionDate = getSessionDateForNum(vars.sessionNum);
       if (prev) {
         const emLower = vars.student.email.trim().toLowerCase();
+        const existingRec = prev.attendance.find(
+          (r) =>
+            String(r.student_email || '').trim().toLowerCase() === emLower &&
+            Number(r.session_num || r.lesson_num) === vars.sessionNum
+        );
+        const existingNote =
+          existingRec?.note !== undefined
+            ? existingRec.note
+            : attendanceNoteMap.get(`${emLower}|${vars.sessionNum}`);
         const filtered = prev.attendance.filter(
           (r) =>
             !(
@@ -1078,6 +1109,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             lesson_num: vars.sessionNum,
             date: sessionDate,
             status: vars.status,
+            ...(existingNote !== undefined ? { note: existingNote } : {}),
           },
         ];
         const nextStudents = prev.students.map((stu) => {
@@ -1198,7 +1230,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       });
     },
     onMutate: async ({ sessionNum, prevStatuses, preserveExceptions }) => {
-      const qKey = ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode];
+      const qKey = sheetQueryKey;
       await queryClient.cancelQueries({ queryKey: qKey });
       const prev = queryClient.getQueryData<KtnTeacherClassSheetResponse>(qKey);
       const sessionDate = getSessionDateForNum(sessionNum);
@@ -1337,7 +1369,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
     const snap = allPresentUndoSnapshot;
     setAllPresentUndoSnapshot(null);
     if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
-    const qKey = ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode];
+    const qKey = sheetQueryKey;
     if (snap.prevQueryData) {
       queryClient.setQueryData(qKey, snap.prevQueryData);
     }
@@ -1746,7 +1778,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
       setRecordingEditorOpen(false);
       setRecordingError('');
       queryClient.setQueryData<KtnTeacherClassSheetResponse>(
-        ['ktn-teacher-class-sheet', classCode, user?.email, isDemoMode],
+        sheetQueryKey,
         (prev) => {
           if (!prev) return prev;
           const prevList = prev.sessions || [];
@@ -2036,6 +2068,38 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
 
   return (
     <div data-testid="teacher-class-sheet" className="space-y-2.5">
+      {latestRejectedCloseRequest && (
+        <div
+          data-testid="sheet-close-request-rejected-notice"
+          role="status"
+          className="flex items-start justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-950"
+        >
+          <div className="min-w-0">
+            <span className="font-bold">
+              {tr('Yêu cầu đóng lớp chưa được duyệt:', 'Close request was rejected:')}
+            </span>{' '}
+            <span>
+              {latestRejectedCloseRequest.reviewNote ||
+                tr('Vui lòng liên hệ Quản lý để biết thêm chi tiết.', 'Please contact Admin for details.')}
+            </span>
+          </div>
+          <button
+            type="button"
+            data-testid="sheet-dismiss-rejected-close-btn"
+            onClick={() =>
+              setDismissedRejectedCloseIds((prev) =>
+                prev.includes(latestRejectedCloseRequest.id)
+                  ? prev
+                  : [...prev, latestRejectedCloseRequest.id]
+              )
+            }
+            aria-label={tr('Đóng thông báo', 'Dismiss notice')}
+            className="shrink-0 rounded p-0.5 text-rose-700 hover:bg-rose-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
       {/* Compact Sheet Toolbar */}
       <div
         className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2.5 shadow-2xs ${
@@ -2710,7 +2774,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
-              <thead>
+              <thead className="sticky top-0 z-20">
                 {/* Row 1: Session grouped headers */}
                 <tr className="border-b border-stone-200 bg-stone-50">
                   <th
@@ -4263,6 +4327,23 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         sessionNum={activeSessionNum >= 1 ? activeSessionNum : null}
         sessionDate={resolvedSessionDate || vnTodayStr}
         sessionStatus={activeSessionObj?.status}
+        startTime={
+          String(
+            activeSessionObj?.slotStartTime ||
+              activeSessionObj?.slot_start_time ||
+              effectiveClassInfo?.scheduleConfig?.startTime ||
+              ''
+          )
+            .trim()
+            .slice(0, 5) || undefined
+        }
+        endTime={
+          String(
+            effectiveClassInfo?.scheduleConfig?.endTime || ''
+          )
+            .trim()
+            .slice(0, 5) || undefined
+        }
         existingSessions={sessions}
         existingProofUrl={
           activeSessionObj?.proofImageUrl || activeSessionObj?.proof_image_url || undefined

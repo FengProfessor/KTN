@@ -98,9 +98,35 @@ export function inspectDlpClient(text: string): DlpCheckResult {
   const s = String(text || '').trim();
   if (!s) return { blocked: false, reasons: [] };
   const reasons: string[] = [];
+  const safeUrlHostRegex = /^https?:\/\/(?:[a-z0-9-]+\.)?(?:zoom\.us|voovmeeting\.com|meeting\.tencent\.com|meet\.google\.com|drive\.google\.com|docs\.google\.com|youtube\.com|youtu\.be|khongtunhi\.com|onedrive\.live\.com|sharepoint\.com|cloudfront\.net)(?:[/?#]|$)/i;
   const textWithoutUrls = s
-    .replace(/https?:\/\/[^\s<>")]+/gi, ' ')
-    .replace(/\b(?:meeting\s*id|id\s*(?:phòng|zoom|lớp|cuộc\s*họp)|mã\s*phòng|passcode|mật\s*khẩu\s*phòng)\s*[:#-]?\s*[\d\s.-]{6,14}/gi, ' ');
+    .replace(/https?:\/\/[^\s<>")]+/gi, (match) => {
+      if (
+        safeUrlHostRegex.test(match) &&
+        !/(?:^|\D)0\s*(?:3|5|7|8|9)(?:[\s.-]*\d){8}(?!\d)/.test(match) &&
+        !/[?&](?:phone|tel|sdt|mobile|zalo)=/i.test(match)
+      ) {
+        return ' ';
+      }
+      return match;
+    })
+    .replace(
+      /\b(?:meeting\s*id|id\s*(?:phòng|zoom|lớp|cuộc\s*họp)|mã\s*phòng|passcode|mật\s*khẩu\s*phòng)\s*[:#-]?\s*([a-z0-9\s.-]{4,16})/gi,
+      (full, token) => {
+        const digitsOnly = String(token || '').replace(/\D/g, '');
+        if (/^(?:84|0)(?:3|5|7|8|9)\d{8}$/.test(digitsOnly)) {
+          return full;
+        }
+        const trimmedToken = String(token || '').trim();
+        if (/^\d[\d\s.-]{3,13}$/.test(trimmedToken) && digitsOnly.length >= 4 && digitsOnly.length <= 12) {
+          return ' ';
+        }
+        if (/^[a-z0-9]{4,8}$/i.test(trimmedToken)) {
+          return ' ';
+        }
+        return full;
+      }
+    );
   if (/(?:^|\D)(?:\+?84|0)\s*(?:3|5|7|8|9)(?:[\s.-]*\d){8}(?!\d)/.test(textWithoutUrls)) {
     reasons.push(
       trStatic(
@@ -485,26 +511,36 @@ export function resolveNotificationLink(
     return applyRoleSafety(cleanRoute);
   }
 
+  const isRealClassCodeForRoute = (val?: string | null): boolean => {
+    const norm = normalizeClassCodeValue(val);
+    if (!norm) return false;
+    if (norm === 'DẠY THỬ' || norm === 'DAY THU' || norm === 'TRIAL') return false;
+    return true;
+  };
+
   // 0.43. Class Close Lifecycle notifications (teacher request -> admin review -> teacher result)
   if (
     type === 'class_close_requested' ||
+    type === 'class_close_request' ||
+    type === 'class_close_approved' ||
     type === 'class_closed' ||
     type === 'class_close_rejected'
   ) {
     const cls = normalizeClassCodeValue(notifClassCodeRaw || queryClass);
-    if (type === 'class_close_requested') {
+    const hasRealCls = isRealClassCodeForRoute(cls);
+    if (type === 'class_close_requested' || type === 'class_close_request') {
       if (effectiveRole === 'admin') {
-        return cls
+        return hasRealCls
           ? `/admin/classes?closeRequest=${encodeURIComponent(cls)}`
           : '/admin/classes';
       }
-      return applyRoleSafety(cls ? `/teacher/classes?class=${encodeURIComponent(cls)}` : '/teacher/classes');
+      return applyRoleSafety(hasRealCls ? `/teacher?class=${encodeURIComponent(cls)}` : '/teacher');
     }
-    if (type === 'class_closed') {
-      return applyRoleSafety('/teacher/classes');
+    if (type === 'class_closed' || type === 'class_close_approved') {
+      return applyRoleSafety(hasRealCls ? `/teacher?class=${encodeURIComponent(cls)}` : '/teacher');
     }
     return applyRoleSafety(
-      cls ? `/teacher/classes?class=${encodeURIComponent(cls)}` : '/teacher/classes'
+      hasRealCls ? `/teacher?class=${encodeURIComponent(cls)}` : '/teacher'
     );
   }
 
@@ -587,7 +623,23 @@ export function resolveNotificationLink(
     return applyRoleSafety(qs ? `/teacher/forum${qs}` : '/teacher/forum');
   }
 
-  // 0.55. Teacher Lesson Completion & Teaching Assignment Notifications -> open TeacherHome (/) or /teacher?class=...
+  // 0.55. Teacher Lesson Completion & Teaching Assignment Notifications -> open /teacher?class=... (never ?class=DẠY%20THỬ)
+  if (
+    type === 'teacher_trial_assigned' ||
+    type === 'co_teacher_added' ||
+    type === 'co_teacher_reviewed'
+  ) {
+    const cls = normalizeClassCodeValue(
+      notifClassCodeRaw ||
+        queryClass ||
+        (/^class:/i.test(String(notif.roomId || '')) ? notif.roomId : '')
+    );
+    if (type === 'teacher_trial_assigned' || !isRealClassCodeForRoute(cls)) {
+      return applyRoleSafety('/teacher');
+    }
+    return applyRoleSafety(`/teacher?class=${encodeURIComponent(cls)}`);
+  }
+
   if (
     type === 'teaching_assignment_created' ||
     type === 'teaching_assignment_updated' ||
@@ -596,8 +648,7 @@ export function resolveNotificationLink(
     type === 'teaching_assignment_cancelled' ||
     type === 'substitute_requested' ||
     type === 'substitute_assigned' ||
-    type === 'co_teacher_requested' ||
-    type === 'co_teacher_reviewed'
+    type === 'co_teacher_requested'
   ) {
     if (effectiveRole === 'admin') {
       return '/admin/payroll';
@@ -611,7 +662,7 @@ export function resolveNotificationLink(
         queryClass ||
         (/^class:/i.test(String(notif.roomId || '')) ? notif.roomId : '')
     );
-    return applyRoleSafety(cls ? `/teacher?class=${encodeURIComponent(cls)}` : '/teacher');
+    return applyRoleSafety(isRealClassCodeForRoute(cls) ? `/teacher?class=${encodeURIComponent(cls)}` : '/teacher');
   }
 
   // 0.6. Class Created / Teacher Reassigned / Course Request Reviewed / Teacher Classes
@@ -623,13 +674,33 @@ export function resolveNotificationLink(
     actionUrl.startsWith('#/nhom-lop') ||
     actionUrl.includes('view=groups');
 
+  const metaRecipientRole = String(
+    notif.meta?.recipientRole ||
+      (notif as { recipientRole?: string; recipient_role?: string }).recipientRole ||
+      (notif as { recipientRole?: string; recipient_role?: string }).recipient_role ||
+      ''
+  )
+    .trim()
+    .toLowerCase();
+  const isTeacherScheduleTarget =
+    type === 'schedule_changed' &&
+    (metaRecipientRole === 'teacher' ||
+      cleanRoute.startsWith('/teacher') ||
+      (effectiveRole === 'teacher' && !cleanRoute.startsWith('/classrooms')));
+
+  if (!isExplicitChatTarget && isTeacherScheduleTarget) {
+    const cls = normalizeClassCodeValue(
+      notifClassCodeRaw ||
+        queryClass ||
+        (/^class:/i.test(String(notif.roomId || '')) ? notif.roomId : '')
+    );
+    return applyRoleSafety(isRealClassCodeForRoute(cls) ? `/teacher?class=${encodeURIComponent(cls)}` : '/teacher');
+  }
+
   if (
     !isExplicitChatTarget &&
     (type === 'class_created' ||
       type === 'class_teacher_changed' ||
-      (type === 'schedule_changed' &&
-        effectiveRole === 'teacher' &&
-        !cleanRoute.startsWith('/classrooms')) ||
       type === 'course_request_reviewed' ||
       cleanRoute.startsWith('/teacher/classes') ||
       (cleanRoute.startsWith('/teacher') && (queryTab === 'students' || queryTab === 'classes')))

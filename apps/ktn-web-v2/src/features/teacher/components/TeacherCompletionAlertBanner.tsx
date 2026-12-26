@@ -133,7 +133,15 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
       }
       try {
         return await ktnApi.getTeacherPendingCompletions();
-      } catch {
+      } catch (err) {
+        addToast({
+          title: tr(
+            'Không tải được danh sách buổi chưa chấm công',
+            'Could not load unconfirmed sessions'
+          ),
+          description: err instanceof Error ? err.message : undefined,
+          variant: 'error',
+        });
         return null;
       }
     },

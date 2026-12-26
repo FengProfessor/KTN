@@ -416,6 +416,13 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
 
       const perfNow = getNowMs();
       const dateNow = Date.now();
+      if (typeof document !== 'undefined' && document.hidden) {
+        lastRafTimeRef.current = null;
+        lastTickTimeRef.current = perfNow;
+        lastDateTimeRef.current = dateNow;
+        animationFrameRef.current = requestAnimationFrame(tick);
+        return;
+      }
       const dateDeltaMs = Math.max(0, dateNow - lastDateTimeRef.current);
       const hasValidRafTs = typeof rafTimestamp === 'number' && Number.isFinite(rafTimestamp);
       const primaryDeltaMs =

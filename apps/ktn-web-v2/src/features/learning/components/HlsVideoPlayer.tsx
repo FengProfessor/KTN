@@ -199,7 +199,8 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   const [isMuted, setIsMuted] = useState(false);
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
   const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
-  const [wmPos, setWmPos] = useState<{ top: number; left: number }>({ top: 14, left: 10 });
+  const wmPosRef = useRef<{ top: number; left: number }>({ top: 14, left: 10 });
+  const watermarkRef = useRef<HTMLDivElement | null>(null);
   const [clockTick, setClockTick] = useState<number>(() => Date.now());
   const [drmError, setDrmError] = useState<DrmStructuredError | null>(null);
   const [activeDrmSystem, setActiveDrmSystem] = useState<KtnDrmSystem | null>(null);
@@ -321,13 +322,22 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
   const primaryWmLine = watermarkLabel || watermarkLines.primaryLine;
   const secondaryWmLine = watermarkLines.secondaryLine;
 
-  // Jump watermark position every 9 seconds and update HH:MM clock every 30s
+  // Jump watermark position every 9 seconds via direct DOM update and update HH:MM clock every 30s
   useEffect(() => {
     if (!showWatermark) return;
     const posTimer = window.setInterval(() => {
       const nextTop = 8 + Math.floor(Math.random() * 64); // 8%..72%
       const nextLeft = 5 + Math.floor(Math.random() * 55); // 5%..60%
-      setWmPos({ top: nextTop, left: nextLeft });
+      wmPosRef.current = { top: nextTop, left: nextLeft };
+      const el =
+        watermarkRef.current ||
+        (wmHostRef.current?.querySelector(
+          '[data-testid="video-dynamic-watermark"]'
+        ) as HTMLDivElement | null);
+      if (el) {
+        el.style.top = `${nextTop}%`;
+        el.style.left = `${nextLeft}%`;
+      }
     }, 9000);
     const clockTimer = window.setInterval(() => {
       setClockTick(Date.now());
@@ -371,6 +381,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
           wmEl.setAttribute('aria-hidden', 'true');
           currentHost.appendChild(wmEl);
         }
+        watermarkRef.current = wmEl;
 
         if (wmEl.children.length < 2) {
           wmEl.textContent = '';
@@ -385,7 +396,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
         wmEl.removeAttribute('hidden');
         wmEl.className =
           'pointer-events-none absolute z-10 select-none rounded-lg bg-stone-950/60 px-2.5 py-1 text-left font-mono text-[10px] leading-tight text-amber-100 shadow-sm backdrop-blur-[1px] transition-all duration-700 sm:text-[11px]';
-        wmEl.style.cssText = `top: ${wmPos.top}%; left: ${wmPos.left}%; opacity: 0.34; display: block; visibility: visible;`;
+        wmEl.style.cssText = `top: ${wmPosRef.current.top}%; left: ${wmPosRef.current.left}%; opacity: 0.34; display: block; visibility: visible;`;
         wmEl.children[0].textContent = primaryWmLine;
         wmEl.children[1].textContent = secondaryWmLine;
       } finally {
@@ -463,7 +474,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
       isDisposed = true;
       observer.disconnect();
     };
-  }, [showWatermark, wmPos.top, wmPos.left, primaryWmLine, secondaryWmLine]);
+  }, [showWatermark, primaryWmLine, secondaryWmLine]);
 
   // Fullscreen & Escape listener
   useEffect(() => {

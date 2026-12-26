@@ -6,6 +6,7 @@ import {
   clearStoredSession,
   getStoredSession,
   ktnApi,
+  markExplicitLogoutInTab,
   saveStoredSession
 } from '@/services/api/ktnApiClient';
 
@@ -183,6 +184,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   async logout() {
     const logoutEpoch = ++authEpoch;
     restoreInFlight = null;
+    markExplicitLogoutInTab();
     const tokenToRevoke =
       getStoredSession()?.token || get().authUser?.token || get().user?.token || '';
     clearStoredSession();
@@ -226,6 +228,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   clearLocalSessionOnly() {
     ++authEpoch;
     restoreInFlight = null;
+    markExplicitLogoutInTab();
     clearStoredSession();
     clearConsultationStaffToken();
     useUiStore.getState().resetSessionUiState();
@@ -251,12 +254,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return restoreInFlight;
     }
     const existing = getStoredSession();
-    if (!existing) {
-      set({ user: null, authUser: null, isRestoring: false });
-      return null;
-    }
     const epochAtStart = authEpoch;
-    set({ isRestoring: true });
+    set({ isRestoring: Boolean(existing) || true });
     let currentPromise: Promise<KtnUserSession | null> | null = null;
     currentPromise = (async () => {
       try {

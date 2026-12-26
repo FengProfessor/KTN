@@ -3,6 +3,8 @@
 // GET /api/ktn/attendance | POST /api/ktn/attendance
 // ============================================================================
 
+const OFFICIAL_WEB_PAYROLL_START_MONTH = '2026-12';
+
 const VALID_ATT_STATUS = new Set([
   'present',
   'absent',
@@ -173,8 +175,12 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
       }
     }
 
+    const effectiveNowMs =
+      typeof deps.resolveEffectiveRequestNowMs === 'function'
+        ? deps.resolveEffectiveRequestNowMs(request, session, env)
+        : Date.now();
     const sessionNum = Math.max(1, Number(body.sessionNum || 1));
-    let attDate = String(body.date || body.sessionDate || getVnDateTimeParts(Date.now()).dateStr).trim();
+    let attDate = String(body.date || body.sessionDate || getVnDateTimeParts(effectiveNowMs).dateStr).trim();
     if (typeof supabaseRequest === 'function') {
       const sessLookup = await supabaseRequest(
         env,
@@ -185,18 +191,20 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
         attDate = dbSessDate;
       }
     }
-    const currentVnMonth = String(getVnDateTimeParts(Date.now()).dateStr || '').slice(0, 7);
+    const currentVnMonth = String(getVnDateTimeParts(effectiveNowMs).dateStr || '').slice(0, 7);
+    const attMonth = attDate.slice(0, 7);
     if (
       session.role === 'teacher' &&
       /^\d{4}-\d{2}/.test(attDate) &&
+      attMonth >= OFFICIAL_WEB_PAYROLL_START_MONTH &&
       currentVnMonth &&
-      attDate.slice(0, 7) < currentVnMonth
+      attMonth < currentVnMonth
     ) {
       return jsonResponse(
         {
           ok: false,
           error: 'PAST_MONTH_ATTENDANCE_LOCKED',
-          message: `Bảng điểm danh tháng ${attDate.slice(0, 7)} đã chốt công, giáo viên không thể tự chỉnh sửa. Vui lòng liên hệ Quản lý.`,
+          message: `Bảng điểm danh tháng ${attMonth} đã chốt công, giáo viên không thể tự chỉnh sửa. Vui lòng liên hệ Quản lý.`,
         },
         403
       );
@@ -217,14 +225,26 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
       (entry) => entry && entry.note === undefined && entry.teacher_note === undefined
     );
     if (needsNoteLookup && typeof supabaseRequest === 'function') {
-      const prevAttRes = await supabaseRequest(
+      let prevAttRes = await supabaseRequest(
         env,
-        `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&select=student_email,session_num,lesson_num,note,teacher_note&limit=500`
+        `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&session_num=eq.${sessionNum}&select=student_email,session_num,lesson_num,note,teacher_note&limit=1000`
       ).catch(() => ({ ok: false, data: [] }));
+      if ((!prevAttRes || !prevAttRes.ok) && prevAttRes?.status === 400) {
+        prevAttRes = await supabaseRequest(
+          env,
+          `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&lesson_num=eq.${sessionNum}&select=student_email,lesson_num,note,teacher_note&limit=1000`
+        ).catch(() => ({ ok: false, data: [] }));
+      }
+      if ((!prevAttRes || !prevAttRes.ok) && prevAttRes?.status === 400) {
+        prevAttRes = await supabaseRequest(
+          env,
+          `ktn_attendance?class_code=eq.${encodeURIComponent(classCode)}&date=eq.${encodeURIComponent(attDate)}&select=student_email,note,teacher_note&limit=1000`
+        ).catch(() => ({ ok: false, data: [] }));
+      }
       if (prevAttRes?.ok && Array.isArray(prevAttRes.data)) {
         for (const r of prevAttRes.data) {
           const rEmail = normalizeEmail(r?.student_email || '');
-          const rNum = Number(r?.session_num ?? r?.lesson_num ?? 0);
+          const rNum = Number(r?.session_num ?? r?.lesson_num ?? sessionNum);
           if (rEmail && rNum === sessionNum) {
             const existingNote = String(r?.note ?? r?.teacher_note ?? '').trim();
             if (existingNote) existingNotesByEmail.set(rEmail, existingNote);

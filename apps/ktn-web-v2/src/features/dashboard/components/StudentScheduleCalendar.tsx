@@ -1169,7 +1169,8 @@ export const StudentScheduleCalendar: React.FC<StudentScheduleCalendarProps> = (
               (b) => b.status !== 'postponed' && b.status !== 'cancelled' && b.status !== 'holiday'
             );
             const hasActiveClass = activeItems.length > 0 || dayPmCount > 0;
-            const allTaught = hasActiveClass && activeItems.every((b) => b.status === 'taught');
+            const allTaught =
+              activeItems.length > 0 && activeItems.every((b) => b.status === 'taught');
             const hasOnlyPostponed = dayItems.length > 0 && !hasActiveClass;
 
             const tileStyle = wd.isToday

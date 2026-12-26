@@ -1142,7 +1142,10 @@ export function connectPvPMatchSocket(
     ws.addEventListener('message', (ev) => {
       try {
         const msg = JSON.parse(String(ev.data || '{}'));
-        if ((msg.type === 'state_sync' || msg.type === 'match_started') && msg.match) {
+        if (
+          (msg.type === 'state_sync' || msg.type === 'match_started' || msg.type === 'match_state') &&
+          msg.match
+        ) {
           handlers.onMatchSync?.(msg.match as PvPMatchState);
         } else if (msg.type === 'opp_cursor' && typeof msg.row === 'number' && typeof msg.col === 'number') {
           handlers.onOppCursor?.({ row: msg.row, col: msg.col });

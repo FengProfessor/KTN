@@ -945,6 +945,26 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
     "thumbImg": "assets/images/cards/lo5/thumb_47.webp"
   },
   {
+    "id": 48,
+    "key": "lo5:48",
+    "level": "lo5",
+    "word": "青菜",
+    "pinyin": "qīng cài",
+    "meaningVi": "Rau xanh",
+    "meaningEn": "Green vegetables",
+    "category": "Từ vựng Lộ 5",
+    "lesson": "Lộ 5 • Thẻ 48",
+    "hanziChars": [
+      "青",
+      "菜"
+    ],
+    "audioFile": "assets/audio/cmn-青菜.mp3",
+    "audioApproved": true,
+    "frontImg": "assets/images/cards/lo5/card_48_front.webp",
+    "backImg": "assets/images/cards/lo5/card_48_back.webp",
+    "thumbImg": "assets/images/cards/lo5/thumb_48.webp"
+  },
+  {
     "id": 49,
     "key": "lo5:49",
     "level": "lo5",
@@ -1250,6 +1270,26 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
     "frontImg": "assets/images/cards/lo5/card_63_front.webp",
     "backImg": "assets/images/cards/lo5/card_63_back.webp",
     "thumbImg": "assets/images/cards/lo5/thumb_63.webp"
+  },
+  {
+    "id": 64,
+    "key": "lo5:64",
+    "level": "lo5",
+    "word": "汽车",
+    "pinyin": "qì chē",
+    "meaningVi": "Xe ô tô",
+    "meaningEn": "Car",
+    "category": "Từ vựng Lộ 5",
+    "lesson": "Lộ 5 • Thẻ 64",
+    "hanziChars": [
+      "汽",
+      "车"
+    ],
+    "audioFile": "assets/audio/cmn-汽车.mp3",
+    "audioApproved": true,
+    "frontImg": "assets/images/cards/lo5/card_64_front.webp",
+    "backImg": "assets/images/cards/lo5/card_64_back.webp",
+    "thumbImg": "assets/images/cards/lo5/thumb_64.webp"
   },
   {
     "id": 65,
@@ -1570,6 +1610,26 @@ export const FLASHCARDS_LO5: FlashcardItem[] = [
     "frontImg": "assets/images/cards/lo5/card_80_front.webp",
     "backImg": "assets/images/cards/lo5/card_80_back.webp",
     "thumbImg": "assets/images/cards/lo5/thumb_80.webp"
+  },
+  {
+    "id": 81,
+    "key": "lo5:81",
+    "level": "lo5",
+    "word": "电影",
+    "pinyin": "diàn yǐng",
+    "meaningVi": "Phim ảnh",
+    "meaningEn": "Movie",
+    "category": "Từ vựng Lộ 5",
+    "lesson": "Lộ 5 • Thẻ 81",
+    "hanziChars": [
+      "电",
+      "影"
+    ],
+    "audioFile": "assets/audio/cmn-电影.mp3",
+    "audioApproved": true,
+    "frontImg": "assets/images/cards/lo5/card_81_front.webp",
+    "backImg": "assets/images/cards/lo5/card_81_back.webp",
+    "thumbImg": "assets/images/cards/lo5/thumb_81.webp"
   },
   {
     "id": 82,

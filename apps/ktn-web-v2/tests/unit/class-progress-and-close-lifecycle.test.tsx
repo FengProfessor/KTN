@@ -221,10 +221,10 @@ describe('Class 80%+ Progress Filter, Weekly Export, Close/Reopen UI & Notificat
     ).toBe('/admin/classes?closeRequest=YCT2-23');
     expect(
       resolveNotificationLink({ type: 'class_closed', classCode: 'YCT2-23' }, 'teacher')
-    ).toBe('/teacher/classes');
+    ).toBe('/teacher?class=YCT2-23');
     expect(
       resolveNotificationLink({ type: 'class_close_rejected', classCode: 'YCT2-23' }, 'teacher')
-    ).toBe('/teacher/classes?class=YCT2-23');
+    ).toBe('/teacher?class=YCT2-23');
   });
 
   it('builds accurate weekly Excel rows and Zalo summary text sorted by highest progress', () => {

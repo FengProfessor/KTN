@@ -68,6 +68,7 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
     mobile: [],
   });
   const hintTimerRef = useRef<number | null>(null);
+  const stallTimerRef = useRef<number | null>(null);
   const previousFocusedRef = useRef<HTMLElement | null>(null);
 
   const [variant, setVariant] = useState<StudentIntroVariant>(
@@ -75,6 +76,7 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
   );
   const [sourceIndex, setSourceIndex] = useState<number>(0);
   const [mediaFailed, setMediaFailed] = useState<boolean>(false);
+  const [videoStalled, setVideoStalled] = useState<boolean>(false);
   const [durationSec, setDurationSec] = useState<number>(
     () => DEFAULT_ESTIMATED_DURATION_BY_VARIANT[initialVariant ?? detectPreferredIntroVariant()]
   );
@@ -91,6 +93,24 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
   const sources = useMemo(() => resolveStudentIntroVideoSources(variant, lang), [variant, lang]);
   const activeSrc = sources[Math.min(sourceIndex, Math.max(0, sources.length - 1))] || '';
 
+  const clearStallTimer = useCallback(() => {
+    if (stallTimerRef.current !== null && typeof window !== 'undefined') {
+      window.clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+  }, []);
+
+  const armStallTimer = useCallback(() => {
+    if (typeof window === 'undefined' || isJsdomEnvironment()) return;
+    clearStallTimer();
+    stallTimerRef.current = window.setTimeout(() => {
+      setVideoStalled(true);
+      setIsUnlocked(true);
+      setWatchedPct(100);
+      setRemainingSec(0);
+    }, 12000);
+  }, [clearStallTimer]);
+
   const showTemporaryHint = useCallback((msg: string) => {
     setLockHint(msg);
     if (hintTimerRef.current !== null && typeof window !== 'undefined') {
@@ -105,12 +125,16 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
 
   // Reset modal playback tracking cleanly each time modal opens or mandatory mode changes
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      clearStallTimer();
+      return;
+    }
 
     const detected = initialVariant ?? detectPreferredIntroVariant();
     setVariant(detected);
     setSourceIndex(0);
     setMediaFailed(false);
+    setVideoStalled(false);
     setDurationSec(DEFAULT_ESTIMATED_DURATION_BY_VARIANT[detected]);
     setIsPlaying(false);
     setIsMuted(false);
@@ -125,12 +149,15 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
       setIsUnlocked(false);
       setWatchedPct(0);
       setRemainingSec(DEFAULT_ESTIMATED_DURATION_BY_VARIANT[detected]);
+      armStallTimer();
     } else {
+      clearStallTimer();
       setIsUnlocked(true);
       setWatchedPct(100);
       setRemainingSec(0);
     }
-  }, [open, mandatory, initialVariant]);
+    return () => clearStallTimer();
+  }, [open, mandatory, initialVariant, armStallTimer, clearStallTimer]);
 
   // Manage focus restoration on open/close without letting Escape dismiss a mandatory first watch
   useEffect(() => {
@@ -343,10 +370,15 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
     }
 
     lastTimeRef.current = curr;
+    clearStallTimer();
+    if (videoStalled) {
+      setVideoStalled(false);
+    }
     recalculateWatchState(dur, false);
   };
 
   const handleEnded = () => {
+    clearStallTimer();
     setIsPlaying(false);
     setHasEnded(true);
     const el = videoRef.current;
@@ -609,6 +641,12 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
                 }}
                 onSeeking={handleSeeking}
                 onTimeUpdate={handleTimeUpdate}
+                onStalled={() => {
+                  if (mandatory && !isUnlocked) armStallTimer();
+                }}
+                onWaiting={() => {
+                  if (mandatory && !isUnlocked) armStallTimer();
+                }}
                 onEnded={handleEnded}
                 onError={handleMediaError}
                 className="h-full w-full object-contain"
@@ -744,9 +782,11 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
                   <Lock className="h-3.5 w-3.5 shrink-0" />
                 )}
                 <span>
-                  {mandatory || !onCloseRewatch
-                    ? tr('Đã hiểu, không hiển thị lại nữa', "Got it, don't show again")
-                    : tr('Đã hiểu, đóng lại', 'Got it, close')}
+                  {mandatory && (videoStalled || mediaFailed)
+                    ? tr('Bỏ qua & Vào học ngay', 'Skip & Start Learning')
+                    : mandatory || !onCloseRewatch
+                      ? tr('Đã hiểu, không hiển thị lại nữa', "Got it, don't show again")
+                      : tr('Đã hiểu, đóng lại', 'Got it, close')}
                 </span>
               </button>
             </div>

@@ -1380,7 +1380,27 @@ async function loadRosterContext(env, deps, scopedClassCodes = null, options = {
     ).catch(() => ({ ok: false, data: [] }));
   }
 
+  const singleClassCode =
+    Array.isArray(scopedClassCodes) && scopedClassCodes.length === 1
+      ? normalizeClassCode(scopedClassCodes[0])
+      : '';
+
   const fetchStudents = async () => {
+    if (singleClassCode) {
+      const encCls = encodeURIComponent(singleClassCode);
+      const sRes = await deps.supabaseRequest(
+        env,
+        `ktn_students?or=(class_code.eq.${encCls},enrolled_classes.cs.{${encCls}})&select=email,code,name,class_code,aliases,account_status,enrolled_classes&limit=1000`
+      ).catch(() => ({ ok: false, status: 500, data: [] }));
+      if (sRes?.ok && Array.isArray(sRes.data) && sRes.data.length > 0) return sRes;
+      if (sRes && !sRes.ok && sRes.status === 400) {
+        const sFallback = await deps.supabaseRequest(
+          env,
+          `ktn_students?class_code=eq.${encCls}&select=email,code,name,class_code,aliases&limit=1000`
+        ).catch(() => ({ ok: false, status: 500, data: [] }));
+        if (sFallback?.ok && Array.isArray(sFallback.data) && sFallback.data.length > 0) return sFallback;
+      }
+    }
     if (typeof deps?.fetchAllKtnStudents !== 'function') return { ok: false, data: [] };
     const r1 = await deps.fetchAllKtnStudents(env, 'email,code,name,class_code,aliases,account_status,enrolled_classes').catch(() => ({ ok: false, status: 500, data: [] }));
     if (r1 && !r1.ok && r1.status === 400) {
@@ -1389,7 +1409,23 @@ async function loadRosterContext(env, deps, scopedClassCodes = null, options = {
     return r1;
   };
 
-  const fetchTeachers = async () => {
+  const fetchTeachers = async (resolvedClasses = null) => {
+    if (singleClassCode && Array.isArray(resolvedClasses) && resolvedClasses.length > 0) {
+      const encCls = encodeURIComponent(singleClassCode);
+      const orParts = [`assigned_classes.cs.{${encCls}}`];
+      for (const c of resolvedClasses) {
+        const tEm = normEm(c?.teacher_email || '');
+        const tCode = String(c?.teacher_code || '').trim();
+        if (tEm) orParts.push(`email.eq.${encodeURIComponent(tEm)}`);
+        if (tCode) orParts.push(`code.eq.${encodeURIComponent(tCode)}`);
+      }
+      const dedupOr = Array.from(new Set(orParts)).join(',');
+      const tFiltered = await deps.supabaseRequest(
+        env,
+        `ktn_teachers?or=(${dedupOr})&select=code,email,name,active,aliases,assigned_classes&limit=200`
+      ).catch(() => ({ ok: false, status: 500, data: [] }));
+      if (tFiltered?.ok && Array.isArray(tFiltered.data) && tFiltered.data.length > 0) return tFiltered;
+    }
     const r1 = await deps.supabaseRequest(env, 'ktn_teachers?select=code,email,name,active,aliases,assigned_classes&limit=1000').catch(() => ({ ok: false, status: 500, data: [] }));
     if (r1 && !r1.ok && r1.status === 400) {
       return deps.supabaseRequest(env, 'ktn_teachers?select=code,email,name,active,aliases&limit=1000').catch(() => ({ ok: false, data: [] }));
@@ -1397,14 +1433,32 @@ async function loadRosterContext(env, deps, scopedClassCodes = null, options = {
     return r1;
   };
 
-  const [clsRes, stuRes, teaRes, lifeMap] = await Promise.all([
-    clsPromise,
-    fetchStudents(),
-    fetchTeachers(),
-    typeof deps?.loadAllStudentLifecycleStates === 'function'
-      ? deps.loadAllStudentLifecycleStates(env).catch(() => new Map())
-      : Promise.resolve(new Map())
-  ]);
+  let clsRes;
+  let stuRes;
+  let teaRes;
+  let lifeMap;
+  if (singleClassCode) {
+    const [resolvedCls, resolvedStu, resolvedLife] = await Promise.all([
+      clsPromise,
+      fetchStudents(),
+      typeof deps?.loadAllStudentLifecycleStates === 'function'
+        ? deps.loadAllStudentLifecycleStates(env).catch(() => new Map())
+        : Promise.resolve(new Map())
+    ]);
+    clsRes = resolvedCls;
+    stuRes = resolvedStu;
+    lifeMap = resolvedLife;
+    teaRes = await fetchTeachers(clsRes?.ok && Array.isArray(clsRes.data) ? clsRes.data : []);
+  } else {
+    [clsRes, stuRes, teaRes, lifeMap] = await Promise.all([
+      clsPromise,
+      fetchStudents(),
+      fetchTeachers(),
+      typeof deps?.loadAllStudentLifecycleStates === 'function'
+        ? deps.loadAllStudentLifecycleStates(env).catch(() => new Map())
+        : Promise.resolve(new Map())
+    ]);
+  }
 
   const classes = clsRes?.ok && Array.isArray(clsRes.data) ? clsRes.data : [];
   const allStudents = stuRes?.ok && Array.isArray(stuRes.data) ? stuRes.data : [];
@@ -2414,17 +2468,29 @@ export async function handleParentMeetingRequest(request, env, ctx, deps) {
     }
 
     let stuRow = null;
-    const directRes = await deps.supabaseRequest(
+    let directRes = await deps.supabaseRequest(
       env,
       `ktn_students?email=eq.${encodeURIComponent(studentEmail)}&select=email,code,name,class_code,aliases,account_status,enrolled_classes&limit=1`
-    ).catch(() => ({ ok: false, data: [] }));
+    ).catch(() => ({ ok: false, status: 500, data: [] }));
+    if (directRes && !directRes.ok && directRes.status === 400) {
+      directRes = await deps.supabaseRequest(
+        env,
+        `ktn_students?email=eq.${encodeURIComponent(studentEmail)}&select=email,code,name,class_code,aliases&limit=1`
+      ).catch(() => ({ ok: false, status: 500, data: [] }));
+    }
     if (directRes?.ok && Array.isArray(directRes.data) && directRes.data[0]) {
       stuRow = directRes.data[0];
     } else if (typeof deps?.fetchAllKtnStudents === 'function') {
-      const allStuRes = await deps.fetchAllKtnStudents(
+      let allStuRes = await deps.fetchAllKtnStudents(
         env,
         'email,code,name,class_code,aliases,account_status,enrolled_classes'
-      ).catch(() => ({ ok: false, data: [] }));
+      ).catch(() => ({ ok: false, status: 500, data: [] }));
+      if (allStuRes && !allStuRes.ok && allStuRes.status === 400) {
+        allStuRes = await deps.fetchAllKtnStudents(
+          env,
+          'email,code,name,class_code,aliases'
+        ).catch(() => ({ ok: false, status: 500, data: [] }));
+      }
       if (allStuRes?.ok && Array.isArray(allStuRes.data)) {
         stuRow = allStuRes.data.find((r) => normEm(r?.email || '') === studentEmail) || null;
       }

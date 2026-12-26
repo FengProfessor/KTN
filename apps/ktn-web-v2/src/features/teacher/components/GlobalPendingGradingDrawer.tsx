@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Clock, X, ChevronRight, FileCheck2 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { CANONICAL_IZTEACH_COURSE_TITLES, formatChatTimestamp } from '@/lib/utils';
@@ -16,11 +16,23 @@ export const GlobalPendingGradingPillAndDrawer: React.FC<GlobalPendingGradingDra
   const { tr } = useI18n();
   const [open, setOpen] = useState(false);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
   const sortedPending = useMemo(
     () =>
       [...pendingHomeworks]
-        .filter((h) => h.status === 'pending')
-        .sort((a, b) => Date.parse(a.submitted_at || '') - Date.parse(b.submitted_at || '')),
+        .filter((h) => h.status === 'pending' || (h.status as string) === 'submitted')
+        .sort(
+          (a, b) =>
+            (Date.parse(a.submitted_at || '') || 0) - (Date.parse(b.submitted_at || '') || 0)
+        ),
     [pendingHomeworks]
   );
 

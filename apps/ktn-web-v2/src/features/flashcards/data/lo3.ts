@@ -692,6 +692,27 @@ export const FLASHCARDS_LO3: FlashcardItem[] = [
     "thumbImg": "assets/images/cards/lo3/thumb_33.webp"
   },
   {
+    "id": 34,
+    "key": "lo3:34",
+    "level": "lo3",
+    "word": "表演",
+    "pinyin": "biǎo yǎn",
+    "meaningVi": "Biểu diễn",
+    "meaningEn": "Perform / show",
+    "category": "Nghệ thuật & Giải trí",
+    "lesson": "Lộ 3 • Thẻ 34",
+    "example": "精彩表演",
+    "hanziChars": [
+      "表",
+      "演"
+    ],
+    "audioFile": "assets/audio/cmn-表演.mp3",
+    "audioApproved": true,
+    "frontImg": "assets/images/cards/lo3/card_34_front.webp",
+    "backImg": "assets/images/cards/lo3/card_34_back.webp",
+    "thumbImg": "assets/images/cards/lo3/thumb_34.webp"
+  },
+  {
     "id": 35,
     "key": "lo3:35",
     "level": "lo3",

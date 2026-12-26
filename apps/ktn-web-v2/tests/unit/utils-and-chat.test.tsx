@@ -2034,7 +2034,8 @@ describe('KTN UI V2 — Unit & State Machine Tests', () => {
       expect(inspectDlpClient('SĐT:+84 988.123.456').blocked).toBe(true);
       expect(inspectDlpClient('\n(0912.345.678)').blocked).toBe(true);
       expect(inspectDlpClient('Mã 10912345678').blocked).toBe(false);
-      expect(inspectDlpClient('Meeting ID: 091 234 5678').blocked).toBe(false);
+      expect(inspectDlpClient('Meeting ID: 891 2345 6789').blocked).toBe(false);
+      expect(inspectDlpClient('Meeting ID: 091 234 5678').blocked).toBe(true);
       expect(inspectDlpClient('Zoom https://us06web.zoom.us/j/09123456789?pwd=abc').blocked).toBe(false);
     });
   });

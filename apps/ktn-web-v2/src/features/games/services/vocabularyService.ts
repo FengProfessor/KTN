@@ -5,6 +5,7 @@ import {
 } from '../data/staticVocabulary';
 import { ENGLISH_VOCAB_BY_ID } from '../data/englishVocabularyMap';
 import { getCurrentLang, type AppLanguage } from '@/i18n';
+import { useAuthStore } from '@/stores/useAuthStore';
 import type { GameWord, GameLevelDef, GameRecordsMap } from '../types/game.types';
 
 const STORAGE_KEY_HIGH_SCORES = 'ktn_games_high_scores';
@@ -475,11 +476,29 @@ function loadPersistedDynamicVocab(levelId: string): GameWord[] | null {
 // High Scores & Records
 // ============================================================================
 
+export function getHighScoresStorageKey(): string {
+  try {
+    const email = useAuthStore.getState?.()?.user?.email;
+    if (typeof email === 'string' && email.trim()) {
+      return `${STORAGE_KEY_HIGH_SCORES}:${email.trim().toLowerCase()}`;
+    }
+  } catch {
+    // ignore auth store read errors
+  }
+  return STORAGE_KEY_HIGH_SCORES;
+}
+
 export function getHighScoresMap(): GameRecordsMap {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_HIGH_SCORES);
-    return raw ? JSON.parse(raw) : {};
+    const scopedKey = getHighScoresStorageKey();
+    const raw = window.localStorage.getItem(scopedKey);
+    if (raw) return JSON.parse(raw);
+    if (scopedKey !== STORAGE_KEY_HIGH_SCORES) {
+      const legacyRaw = window.localStorage.getItem(STORAGE_KEY_HIGH_SCORES);
+      return legacyRaw ? JSON.parse(legacyRaw) : {};
+    }
+    return {};
   } catch {
     return {};
   }
@@ -494,12 +513,13 @@ export function getHighScore(modeId: string, levelId: string): number {
 export function saveHighScore(modeId: string, levelId: string, score: number): boolean {
   if (typeof window === 'undefined' || score <= 0) return false;
   try {
+    const scopedKey = getHighScoresStorageKey();
     const key = `${modeId}_${levelId}`;
     const map = getHighScoresMap();
     const prev = map[key] || 0;
     if (score > prev) {
       map[key] = score;
-      window.localStorage.setItem(STORAGE_KEY_HIGH_SCORES, JSON.stringify(map));
+      window.localStorage.setItem(scopedKey, JSON.stringify(map));
       return true;
     }
     return false;

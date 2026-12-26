@@ -508,8 +508,8 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
           </p>
           <p className="mt-1 text-stone-700">
             {tr(
-              'Nên đăng video buổi học lên Google Drive hoặc VooV Cloud rồi dán link vào mục Video xem lại ở trang Lớp học (hoặc dán vào chat lớp) để mở nhanh và không bị xóa sau 60 ngày.',
-              'Tip: upload long class recordings to Google Drive or VooV Cloud and paste the link in Class Replay Video (or chat). Direct chat videos expire automatically after 60 days.'
+              'Nên đăng video buổi học lên Google Drive hoặc VooV Cloud rồi dán link vào mục Video xem lại ở trang Lớp học (hoặc dán vào chat lớp) để mở nhanh và không bị xóa sau 7 ngày.',
+              'Tip: upload long class recordings to Google Drive or VooV Cloud and paste the link in Class Replay Video (or chat). Direct chat videos expire automatically after 7 days.'
             )}
           </p>
           {longVideoConfirm.file.size > 500 * 1024 * 1024 && (
@@ -548,7 +548,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
               }}
               className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-[11px] font-bold text-stone-800 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-45"
             >
-              {tr('Vẫn tải lên trực tiếp (lưu 60 ngày)', 'Upload directly (60-day retention)')}
+              {tr('Vẫn tải lên trực tiếp (lưu 7 ngày)', 'Upload directly (7-day retention)')}
             </button>
           </div>
         </div>

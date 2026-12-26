@@ -148,8 +148,14 @@ interface HomeworkPanelProps {
 
 const MAX_HOMEWORK_DRAFT_LEN = 4000;
 
-function getHomeworkDraftKey(courseId: string, lessonNum: number): string {
+function getLegacyHomeworkDraftKey(courseId: string, lessonNum: number): string {
   return `ktn_hw_draft_${courseId}_L${lessonNum}`;
+}
+
+function getHomeworkDraftKey(courseId: string, lessonNum: number, userEmail?: string | null): string {
+  const normEmail = String(userEmail || '').trim().toLowerCase();
+  if (!normEmail) return getLegacyHomeworkDraftKey(courseId, lessonNum);
+  return `ktn_hw_draft_${normEmail}_${courseId}_L${lessonNum}`;
 }
 
 function getAllowedTypeLabels(lang: AppLanguage): Record<string, string> {
@@ -189,11 +195,23 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   const allowedTypeLabels = getAllowedTypeLabels(lang);
   const setActiveLightboxAttachment = useUiStore((s) => s.setActiveLightboxAttachment);
   const isDemoMode = useUiStore((s) => s.isDemoMode);
-  const draftStorageKey = getHomeworkDraftKey(courseId, lessonNum);
+  const isStaffPreview = user?.role === 'teacher' || user?.role === 'admin';
+  const draftStorageKey = getHomeworkDraftKey(courseId, lessonNum, user?.email);
+  const legacyDraftStorageKey = getLegacyHomeworkDraftKey(courseId, lessonNum);
   const [note, setNote] = useState(() => {
     if (existingSubmission?.student_note) return existingSubmission.student_note;
     try {
-      return localStorage.getItem(draftStorageKey) || '';
+      const scoped = localStorage.getItem(draftStorageKey);
+      if (scoped !== null) return scoped;
+      if (draftStorageKey !== legacyDraftStorageKey) {
+        const legacy = localStorage.getItem(legacyDraftStorageKey) || '';
+        if (legacy) {
+          localStorage.setItem(draftStorageKey, legacy);
+          localStorage.removeItem(legacyDraftStorageKey);
+          return legacy;
+        }
+      }
+      return '';
     } catch {
       return '';
     }
@@ -637,17 +655,23 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       if (isAudCheck && processedFile.size > 50 * 1024 * 1024) {
         skippedReasons.push(
           tr(
-            `Tệp âm thanh "${rawFile.name}" vượt quá giới hạn dung lượng cho phép (100MB tài liệu / 500MB video).`,
-            `Audio "${rawFile.name}" exceeds the size limit (100MB document / 500MB video).`
+            `Tệp âm thanh "${rawFile.name}" vượt quá giới hạn 50MB.`,
+            `Audio "${rawFile.name}" exceeds the 50MB limit.`
           )
         );
         continue;
       }
-      if (processedFile.size > (isVideoFile(processedFile) ? 500 : 100) * 1024 * 1024) {
+      const isVidCheck = isVideoFile(processedFile);
+      const maxSizeMb = isVidCheck ? 95 : 100;
+      if (processedFile.size > maxSizeMb * 1024 * 1024) {
         skippedReasons.push(
           tr(
-            `"${rawFile.name}" vượt quá giới hạn 50MB.`,
-            `"${rawFile.name}" exceeds the 50MB limit.`
+            isVidCheck
+              ? `Video "${rawFile.name}" vượt quá giới hạn 95MB.`
+              : `Tệp "${rawFile.name}" vượt quá giới hạn 100MB.`,
+            isVidCheck
+              ? `Video "${rawFile.name}" exceeds the 95MB limit.`
+              : `File "${rawFile.name}" exceeds the 100MB limit.`
           )
         );
         continue;
@@ -732,6 +756,15 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmittingRef.current || isSubmitting) return;
+    if (isStaffPreview) {
+      setSubmitError(
+        tr(
+          'Chế độ Giáo viên xem thử — không ghi nhận nộp BTVN học viên',
+          'Teacher preview mode — student homework submission is disabled'
+        )
+      );
+      return;
+    }
     setSubmitError(null);
 
     const fileToUpload = selectedFile?.blob || null;
@@ -987,6 +1020,18 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
           )}
         </div>
       </div>
+
+      {isStaffPreview && (
+        <div
+          data-testid="homework-staff-preview-notice"
+          className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
+        >
+          {tr(
+            'Chế độ Giáo viên xem thử — không ghi nhận nộp BTVN học viên',
+            'Teacher preview mode — student homework submission is disabled'
+          )}
+        </div>
+      )}
 
       {/* Admin / Teacher Inline Homework Config Editor */}
       {isEditingConfig && (
@@ -2088,7 +2133,21 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
               <button
                 type="button"
                 data-testid="resubmit-homework-toggle-btn"
-                onClick={() => setIsRevising(true)}
+                onClick={() => {
+                  const isGradedOrScored =
+                    existingSubmission?.status === 'graded' ||
+                    (existingSubmission?.score !== null && existingSubmission?.score !== undefined);
+                  if (isGradedOrScored && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+                    const ok = window.confirm(
+                      tr(
+                        'Bài tập này đã được chấm điểm. Nếu nộp lại, điểm số và nhận xét hiện tại của giáo viên sẽ bị đặt lại để chờ chấm lại. Em có chắc muốn nộp lại không?',
+                        'This homework has already been graded. Resubmitting will reset the current score and teacher feedback for re-grading. Are you sure you want to resubmit?'
+                      )
+                    );
+                    if (!ok) return;
+                  }
+                  setIsRevising(true);
+                }}
                 className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" />

@@ -361,17 +361,21 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
 
     setIsSubmitting(true);
     try {
+      const cleanDeadline = deadline.trim();
       const exercisePayload = {
         id: primaryEx?.id || `${classCode}-B${sessionNum}-E1`,
-        num: 1,
+        num: primaryEx?.num ?? 1,
         title: cleanTitle,
         prompt: cleanPrompt,
-        ...(deadline.trim() ? { deadline: deadline.trim() } : {}),
+        dueDate: cleanDeadline || (null as unknown as string),
+        deadline: cleanDeadline,
         type: 'mixed',
         submissionType: 'mixed',
         status: targetStatus,
         attachments: readyAttachments,
       };
+      const trailingExercises = existingExercises.slice(1);
+      const mergedExercises = [exercisePayload, ...trailingExercises];
 
       let savedSession: KtnClassSession;
       if (isDemoMode) {
@@ -385,7 +389,7 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
           summary: cleanPrompt,
           recordingUrl: sanitizedRecUrl,
           recording_url: sanitizedRecUrl,
-          exercises: [exercisePayload],
+          exercises: mergedExercises,
           updatedAt: new Date().toISOString(),
         };
       } else {
@@ -409,7 +413,13 @@ export const TeacherAssignHomeworkPopup: React.FC<TeacherAssignHomeworkPopupProp
           expectedUpdatedAt: existingSession?.updatedAt || undefined,
           suppressDuplicateNotification: Boolean(primaryEx && !notifyStudentsOnUpdate),
           forceNotify: Boolean(primaryEx && notifyStudentsOnUpdate) ? true : undefined,
-          exercises: [exercisePayload],
+          exercises: mergedExercises.map((ex, idx) => ({
+            ...ex,
+            num: ex.num ?? idx + 1,
+            title: ex.title || '',
+            prompt: ex.prompt || '',
+            type: ex.type || 'mixed',
+          })),
         });
         setNotifyStudentsOnUpdate(false);
       }

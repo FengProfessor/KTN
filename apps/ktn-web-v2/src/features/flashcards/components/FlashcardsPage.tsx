@@ -279,6 +279,7 @@ export const FlashcardsPage: React.FC = () => {
 
   const handlePrev = useCallback(() => {
     if (queue.length <= 1) return;
+    stopFlashcardAudio();
     setSingleCardNotice(null);
     setIsFlipped(false);
     setCurrentIndex((prev) => (prev - 1 + queue.length) % queue.length);
@@ -286,6 +287,7 @@ export const FlashcardsPage: React.FC = () => {
 
   const handleNext = useCallback(() => {
     if (queue.length <= 1) return;
+    stopFlashcardAudio();
     setSingleCardNotice(null);
     setIsFlipped(false);
     setCurrentIndex((prev) => (prev + 1) % queue.length);
@@ -293,6 +295,7 @@ export const FlashcardsPage: React.FC = () => {
 
   const handleRemember = useCallback(() => {
     if (!currentCard || sessionCompleted) return;
+    stopFlashcardAudio();
     const now = Date.now();
     playFlashcardSfx('ok', store.prefs.soundEffects);
     setSingleCardNotice(null);
@@ -317,6 +320,7 @@ export const FlashcardsPage: React.FC = () => {
 
   const handleForgot = useCallback(() => {
     if (!currentCard || sessionCompleted) return;
+    stopFlashcardAudio();
     const now = Date.now();
     playFlashcardSfx('err', store.prefs.soundEffects);
 

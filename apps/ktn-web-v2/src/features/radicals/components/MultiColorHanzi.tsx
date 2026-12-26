@@ -33,7 +33,7 @@ function getSharedCdnLoader() {
   return sharedCdnLoader;
 }
 
-export const MultiColorHanzi: React.FC<MultiColorHanziProps> = ({
+export const MultiColorHanzi: React.FC<MultiColorHanziProps> = React.memo(({
   char,
   size = 40,
   highlightRadicalId,
@@ -168,4 +168,6 @@ export const MultiColorHanzi: React.FC<MultiColorHanziProps> = ({
       </g>
     </svg>
   );
-};
+});
+
+MultiColorHanzi.displayName = 'MultiColorHanzi';

@@ -13,12 +13,12 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { resolveMediaUrl } from '@/services/api/ktnApiClient';
 import type { KtnLearningMaterial } from '@/types/ktn.types';
 import { buildLearnerWatermarkLines } from '../utils/watermark';
 import {
   loadCachedPdfDocument,
   MAX_PDF_CANVAS_PIXELS,
-  paintCanvasWatermarks,
   type PdfJsDocument,
   type PdfJsPage,
 } from '../lib/pdfCanvasEngine';
@@ -166,8 +166,6 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
         renderTaskRef.current = task;
         await task.promise;
         if (cancelled) return;
-
-        paintCanvasWatermarks(ctx, canvas.width, canvas.height, primaryLine, secondaryLine);
       } catch {
         // ignore render cancellation errors during fast page switch
       } finally {
@@ -183,7 +181,7 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [pageNumber, zoom, numPages, isLoadingDoc, primaryLine, secondaryLine]);
+  }, [pageNumber, zoom, numPages, isLoadingDoc]);
 
   if (!material) return null;
 
@@ -321,7 +319,7 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
 
             {material.canDownload === true && (
               <a
-                href={material.fileUrl || cleanPdfUrl}
+                href={resolveMediaUrl(material.fileUrl || cleanPdfUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 download

@@ -106,6 +106,32 @@ export const StudentTuitionReminderOverlay: React.FC<{ suppressed?: boolean }> =
     () => overlayItems.filter((item) => Boolean(item.strictLock)),
     [overlayItems]
   );
+  const lockedClassCodesSet = useMemo(
+    () =>
+      new Set(
+        lockedOverlayItems
+          .map((item) => String(item.classCode || '').trim().toUpperCase())
+          .filter(Boolean)
+      ),
+    [lockedOverlayItems]
+  );
+  const unlockedClasses = useMemo(() => {
+    const byCode = new Map<string, string>();
+    for (const item of allItems) {
+      const code = String(item.classCode || '').trim().toUpperCase();
+      if (!code || lockedClassCodesSet.has(code) || item.strictLock) continue;
+      if (!byCode.has(code)) byCode.set(code, item.className || code);
+    }
+    if (Array.isArray(user?.enrolledClasses)) {
+      for (const raw of user.enrolledClasses) {
+        const code = String(raw || '').trim().toUpperCase();
+        if (!code || lockedClassCodesSet.has(code)) continue;
+        if (!byCode.has(code)) byCode.set(code, code);
+      }
+    }
+    return Array.from(byCode.entries()).map(([code, name]) => ({ code, name }));
+  }, [allItems, lockedClassCodesSet, user?.enrolledClasses]);
+
   const rawStrictLock = Boolean(data?.strictLock || lockedOverlayItems.length > 0);
   const isLearningRoute = location.pathname.startsWith('/learning');
   const isClassroomsRoute = location.pathname.startsWith('/classrooms');
@@ -115,31 +141,39 @@ export const StudentTuitionReminderOverlay: React.FC<{ suppressed?: boolean }> =
       Array.isArray(user?.onlineCourses) &&
       user.onlineCourses.some((c) => c && !c.isExpired)
   );
+  const [selectedChatClassCode, setSelectedChatClassCode] = useState<string>('');
   const strictLockForCurrentRoute = useMemo(() => {
     if (!rawStrictLock) return false;
     if (isClassroomsRoute) {
       if (activeRouteClassCode) {
-        return lockedOverlayItems.some(
-          (item) => String(item.classCode || '').trim().toUpperCase() === activeRouteClassCode
-        );
+        return lockedClassCodesSet.has(activeRouteClassCode);
       }
-      return lockedOverlayItems.length > 0;
+      return lockedOverlayItems.length > 0 && unlockedClasses.length === 0;
     }
     if (isLearningRoute) {
       return !hasActiveOnlineCourses && lockedOverlayItems.length > 0;
     }
     return false;
-  }, [rawStrictLock, isClassroomsRoute, isLearningRoute, activeRouteClassCode, lockedOverlayItems, hasActiveOnlineCourses]);
+  }, [
+    rawStrictLock,
+    isClassroomsRoute,
+    isLearningRoute,
+    activeRouteClassCode,
+    lockedClassCodesSet,
+    lockedOverlayItems,
+    unlockedClasses.length,
+    hasActiveOnlineCourses,
+  ]);
 
   const activeModalItems: KtnStudentSelfTuitionItem[] = useMemo(() => {
-    if (strictLockForCurrentRoute && overlayItems.length > 0) {
+    if (strictLockForCurrentRoute && lockedOverlayItems.length > 0) {
       if (isClassroomsRoute && activeRouteClassCode) {
         const matched = lockedOverlayItems.filter(
           (item) => String(item.classCode || '').trim().toUpperCase() === activeRouteClassCode
         );
-        return matched.length > 0 ? matched : overlayItems;
+        return matched.length > 0 ? matched : lockedOverlayItems;
       }
-      return overlayItems;
+      return lockedOverlayItems;
     }
     if (manualOpen) {
       if (bannerItems.length > 0) return bannerItems;
@@ -510,6 +544,21 @@ export const StudentTuitionReminderOverlay: React.FC<{ suppressed?: boolean }> =
                     <RefreshCw className={`h-3 w-3 ${tuitionQuery.isFetching ? 'animate-spin' : ''}`} />
                     <span>{tr('Kiểm tra lại', 'Recheck')}</span>
                   </button>
+                  {unlockedClasses.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {unlockedClasses.slice(0, 3).map((cls) => (
+                        <button
+                          key={cls.code}
+                          type="button"
+                          data-testid={`student-tuition-open-paid-class-${cls.code}`}
+                          onClick={() => navigate(`/classrooms?class=${encodeURIComponent(cls.code)}`)}
+                          className="rounded-xl bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-800"
+                        >
+                          {tr(`Vào lớp đã đóng học phí: ${cls.code}`, `Open Paid Class: ${cls.code}`)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {hasActiveOnlineCourses && !isLearningRoute && (
                     <button
                       type="button"
@@ -520,7 +569,42 @@ export const StudentTuitionReminderOverlay: React.FC<{ suppressed?: boolean }> =
                       {tr('Vào khóa Video còn hạn', 'Open Active Video Courses')}
                     </button>
                   )}
-                  {activeModalItems[0]?.classCode && (
+                  {activeModalItems.length > 1 ? (
+                    <div className="inline-flex flex-wrap items-center gap-1.5">
+                      <select
+                        aria-label={tr('Chọn lớp nhắn giáo viên', 'Select class to message teacher')}
+                        data-testid="student-tuition-strict-chat-select"
+                        value={
+                          selectedChatClassCode && activeModalItems.some((i) => i.classCode === selectedChatClassCode)
+                            ? selectedChatClassCode
+                            : activeModalItems[0]?.classCode || ''
+                        }
+                        onChange={(e) => setSelectedChatClassCode(e.target.value)}
+                        className="rounded-xl border border-red-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-stone-800"
+                      >
+                        {activeModalItems.map((item) => (
+                          <option key={item.classCode} value={item.classCode}>
+                            {item.classCode}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        data-testid="student-tuition-strict-chat-btn"
+                        onClick={() => {
+                          const targetCode =
+                            selectedChatClassCode && activeModalItems.some((i) => i.classCode === selectedChatClassCode)
+                              ? selectedChatClassCode
+                              : activeModalItems[0]?.classCode;
+                          if (targetCode) navigate(`/chat?room=class:${encodeURIComponent(targetCode)}`);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-bold text-red-800 hover:bg-red-100"
+                      >
+                        <MessageSquare className="h-3 w-3" />
+                        <span>{tr('Nhắn Giáo viên', 'Message Teacher')}</span>
+                      </button>
+                    </div>
+                  ) : activeModalItems[0]?.classCode ? (
                     <button
                       type="button"
                       data-testid="student-tuition-strict-chat-btn"
@@ -530,7 +614,7 @@ export const StudentTuitionReminderOverlay: React.FC<{ suppressed?: boolean }> =
                       <MessageSquare className="h-3 w-3" />
                       <span>{tr('Nhắn Giáo viên', 'Message Teacher')}</span>
                     </button>
-                  )}
+                  ) : null}
                 </div>
               )}
             </div>

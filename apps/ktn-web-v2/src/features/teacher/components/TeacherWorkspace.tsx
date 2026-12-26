@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -24,12 +24,19 @@ import {
   DEMO_COURSES,
   DEMO_HOMEWORKS,
 } from '@/lib/demoData';
-import { TeacherForumInbox } from './TeacherForumInbox';
-import { GlobalPendingGradingPillAndDrawer } from './GlobalPendingGradingDrawer';
 import { TeacherAssignHomeworkPopup } from './TeacherAssignHomeworkPopup';
 import { TeacherGradingPopup } from './TeacherGradingPopup';
 import { TeacherClassSheet } from './TeacherClassSheet';
 import { SearchableEntityCombobox } from '@/features/classrooms/components/SearchableEntityCombobox';
+
+const TeacherForumInbox = lazy(() =>
+  import('./TeacherForumInbox').then((m) => ({ default: m.TeacherForumInbox }))
+);
+const GlobalPendingGradingPillAndDrawer = lazy(() =>
+  import('./GlobalPendingGradingDrawer').then((m) => ({
+    default: m.GlobalPendingGradingPillAndDrawer,
+  }))
+);
 import {
   filterTeacherAssignedClasses,
   getVnNowParts,
@@ -143,7 +150,12 @@ export const TeacherWorkspace: React.FC = () => {
     staleTime: 30_000,
   });
 
-  const vnNow = useMemo(() => getVnNowParts(), []);
+  const [vnNow, setVnNow] = useState(() => getVnNowParts());
+  useEffect(() => {
+    const tick = () => setVnNow(getVnNowParts());
+    const timer = window.setInterval(tick, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const primaryClassesList = useMemo(() => {
     const raw = classesQuery.data ?? (isDemoMode ? DEMO_CLASSES : []);
@@ -465,10 +477,18 @@ export const TeacherWorkspace: React.FC = () => {
     }
   }, [courseRequestModalOpen, reqCourseId, coursesQuery.data]);
 
-  // Read current class sheet students from cache when opening modals
-  const activeSheetCache = queryClient.getQueryData<{
-    students?: KtnTeacherSheetStudent[];
-  }>(['ktn-teacher-class-sheet', effectiveClassId, user?.email, isDemoMode]);
+  // Read current class sheet students from cache when opening modals (matches 6-element sheetQueryKey)
+  const activeSheetCache = (() => {
+    const entries = queryClient.getQueriesData<{
+      students?: KtnTeacherSheetStudent[];
+    }>({ queryKey: ['ktn-teacher-class-sheet', effectiveClassId] });
+    for (const [, data] of entries) {
+      if (data && Array.isArray(data.students) && data.students.length > 0) {
+        return data;
+      }
+    }
+    return entries[0]?.[1];
+  })();
   const modalStudentsList: KtnStudentRecord[] = useMemo(() => {
     const base =
       activeSheetCache?.students ||
@@ -602,8 +622,8 @@ export const TeacherWorkspace: React.FC = () => {
         createdRecord,
         ...prev.filter((s) => s.email.toLowerCase() !== createdRecord.email.toLowerCase()),
       ]);
-      queryClient.setQueryData<any>(
-        ['ktn-teacher-class-sheet', resolvedClassCode, user?.email, isDemoMode],
+      queryClient.setQueriesData<any>(
+        { queryKey: ['ktn-teacher-class-sheet', resolvedClassCode] },
         (prev: any) => {
           if (!prev) return prev;
           const prevStus = Array.isArray(prev.students) ? prev.students : [];
@@ -774,8 +794,8 @@ export const TeacherWorkspace: React.FC = () => {
   return (
     <div data-testid="teacher-workspace" className="space-y-3">
       {/* Top Action Strip: Sidebar toggle + Global Chờ chấm (N) pill + Create Student */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white px-3.5 py-2.5 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-nowrap items-center justify-between gap-2 overflow-x-auto no-scrollbar rounded-2xl border border-stone-200 bg-white px-2.5 py-2 shadow-2xs sm:flex-wrap sm:overflow-visible sm:px-3.5 sm:py-2.5">
+        <div className="flex shrink-0 flex-nowrap items-center gap-1.5 sm:flex-wrap sm:gap-2">
           {user?.role === 'admin' && (
             <button
               type="button"
@@ -826,33 +846,35 @@ export const TeacherWorkspace: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <GlobalPendingGradingPillAndDrawer
-            pendingHomeworks={pendingHomeworks}
-            onSelectHomework={(hw, orderedList) => {
-              const queue = Array.isArray(orderedList) && orderedList.length > 0 ? orderedList : pendingHomeworks;
-              const siblings = queue.map((item) => {
-                const ln = Number(item.lesson_num || 1);
-                const sNum = ln >= 100 ? Math.floor(ln / 100) : ln;
-                return {
-                  homework: item,
-                  student: {
-                    code: item.student_code || '',
-                    email: item.student_email,
-                    name: item.student_name || item.student_email,
-                  } as KtnTeacherSheetStudent,
-                  sessionNum: sNum,
-                  homeworkTitle: item.lesson_title || undefined,
-                };
-              });
-              setGradingPopupState({
-                open: true,
-                homework: hw,
-                unsubmittedContext: null,
-                orderedSiblings: siblings,
-              });
-            }}
-          />
+        <div className="flex shrink-0 flex-nowrap items-center gap-1.5 sm:gap-2">
+          <Suspense fallback={null}>
+            <GlobalPendingGradingPillAndDrawer
+              pendingHomeworks={pendingHomeworks}
+              onSelectHomework={(hw, orderedList) => {
+                const queue = Array.isArray(orderedList) && orderedList.length > 0 ? orderedList : pendingHomeworks;
+                const siblings = queue.map((item) => {
+                  const ln = Number(item.lesson_num || 1);
+                  const sNum = ln >= 100 ? Math.floor(ln / 100) : ln;
+                  return {
+                    homework: item,
+                    student: {
+                      code: item.student_code || '',
+                      email: item.student_email,
+                      name: item.student_name || item.student_email,
+                    } as KtnTeacherSheetStudent,
+                    sessionNum: sNum,
+                    homeworkTitle: item.lesson_title || undefined,
+                  };
+                });
+                setGradingPopupState({
+                  open: true,
+                  homework: hw,
+                  unsubmittedContext: null,
+                  orderedSiblings: siblings,
+                });
+              }}
+            />
+          </Suspense>
           <button
             type="button"
             data-testid="teacher-create-student-btn"
@@ -862,7 +884,7 @@ export const TeacherWorkspace: React.FC = () => {
               setNewStuClassCode((!activeClassItem?.isSubstituteOnly ? effectiveClassId : '') || primaryClassesList[0]?.id || '');
               setCreateStudentModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900"
+            className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl bg-red-800 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-red-900 sm:px-3"
           >
             <UserPlus className="h-3.5 w-3.5" />
             <span>{tr('+ Thêm học viên', '+ Add Student')}</span>
@@ -1531,7 +1553,7 @@ export const TeacherWorkspace: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       const text = `${createdStudentResult.name} (${createdStudentResult.code})\nEmail: ${createdStudentResult.email}\nPassword: ${createdStudentResult.initialPassword}`;
                       const fallbackCopy = () => {
                         try {
@@ -1541,22 +1563,29 @@ export const TeacherWorkspace: React.FC = () => {
                           ta.style.opacity = '0';
                           document.body.appendChild(ta);
                           ta.select();
-                          document.execCommand?.('copy');
+                          const ok = Boolean(document.execCommand?.('copy'));
                           document.body.removeChild(ta);
+                          return ok;
                         } catch {
-                          // ignore clipboard fallback error
+                          return false;
                         }
                       };
+                      let copied = false;
                       try {
                         if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
-                          void Promise.resolve(navigator.clipboard.writeText(text)).catch(fallbackCopy);
+                          await navigator.clipboard.writeText(text);
+                          copied = true;
                         } else {
-                          fallbackCopy();
+                          copied = fallbackCopy();
                         }
                       } catch {
-                        fallbackCopy();
+                        copied = fallbackCopy();
                       }
-                      addToast({ title: tr('Đã sao chép!', 'Copied!'), variant: 'success' });
+                      if (copied) {
+                        addToast({ title: tr('Đã sao chép!', 'Copied!'), variant: 'success' });
+                      } else {
+                        addToast({ title: tr('Không thể sao chép', 'Could not copy'), variant: 'error' });
+                      }
                     }}
                     className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-800"
                   >

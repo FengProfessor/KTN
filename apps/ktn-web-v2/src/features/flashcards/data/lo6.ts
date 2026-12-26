@@ -604,6 +604,25 @@ export const FLASHCARDS_LO6: FlashcardItem[] = [
     "audioFile": "assets/audio/cmn-坐着.mp3"
   },
   {
+    "id": 31,
+    "key": "lo6:31",
+    "level": "lo6",
+    "word": "坐着",
+    "pinyin": "zuò zhe",
+    "meaningVi": "Đang ngồi",
+    "meaningEn": "Sitting",
+    "category": "Từ vựng Lộ 6",
+    "lesson": "Lộ 6 • Thẻ 31",
+    "hanziChars": [
+      "坐",
+      "着"
+    ],
+    "audioApproved": false,
+    "frontImg": "assets/images/cards/lo6/card_31_front.webp",
+    "backImg": "assets/images/cards/lo6/card_31_back.webp",
+    "thumbImg": "assets/images/cards/lo6/thumb_31.webp"
+  },
+  {
     "id": 32,
     "key": "lo6:32",
     "level": "lo6",
@@ -785,6 +804,25 @@ export const FLASHCARDS_LO6: FlashcardItem[] = [
     "backImg": "assets/images/cards/lo6/card_40_back.webp",
     "thumbImg": "assets/images/cards/lo6/thumb_40.webp",
     "audioFile": "assets/audio/cmn-流汗.mp3"
+  },
+  {
+    "id": 41,
+    "key": "lo6:41",
+    "level": "lo6",
+    "word": "流汗",
+    "pinyin": "liú hàn",
+    "meaningVi": "Đổ mồ hôi",
+    "meaningEn": "To sweat",
+    "category": "Từ vựng Lộ 6",
+    "lesson": "Lộ 6 • Thẻ 41",
+    "hanziChars": [
+      "流",
+      "汗"
+    ],
+    "audioApproved": false,
+    "frontImg": "assets/images/cards/lo6/card_41_front.webp",
+    "backImg": "assets/images/cards/lo6/card_41_back.webp",
+    "thumbImg": "assets/images/cards/lo6/thumb_41.webp"
   },
   {
     "id": 42,
@@ -1131,6 +1169,26 @@ export const FLASHCARDS_LO6: FlashcardItem[] = [
     "thumbImg": "assets/images/cards/lo6/thumb_58.webp"
   },
   {
+    "id": 59,
+    "key": "lo6:59",
+    "level": "lo6",
+    "word": "办法",
+    "pinyin": "bàn fǎ",
+    "meaningVi": "Phương pháp",
+    "meaningEn": "Method",
+    "category": "Từ vựng Lộ 6",
+    "lesson": "Lộ 6 • Thẻ 59",
+    "hanziChars": [
+      "办",
+      "法"
+    ],
+    "audioFile": "assets/audio/cmn-办法.mp3",
+    "audioApproved": true,
+    "frontImg": "assets/images/cards/lo6/card_59_front.webp",
+    "backImg": "assets/images/cards/lo6/card_59_back.webp",
+    "thumbImg": "assets/images/cards/lo6/thumb_59.webp"
+  },
+  {
     "id": 60,
     "key": "lo6:60",
     "level": "lo6",
@@ -1188,6 +1246,26 @@ export const FLASHCARDS_LO6: FlashcardItem[] = [
     "frontImg": "assets/images/cards/lo6/card_62_front.webp",
     "backImg": "assets/images/cards/lo6/card_62_back.webp",
     "thumbImg": "assets/images/cards/lo6/thumb_62.webp"
+  },
+  {
+    "id": 63,
+    "key": "lo6:63",
+    "level": "lo6",
+    "word": "饮料",
+    "pinyin": "yǐn liào",
+    "meaningVi": "Đồ uống",
+    "meaningEn": "Beverage",
+    "category": "Từ vựng Lộ 6",
+    "lesson": "Lộ 6 • Thẻ 63",
+    "hanziChars": [
+      "饮",
+      "料"
+    ],
+    "audioFile": "assets/audio/cmn-饮料.mp3",
+    "audioApproved": true,
+    "frontImg": "assets/images/cards/lo6/card_63_front.webp",
+    "backImg": "assets/images/cards/lo6/card_63_back.webp",
+    "thumbImg": "assets/images/cards/lo6/thumb_63.webp"
   },
   {
     "id": 64,
@@ -1309,6 +1387,26 @@ export const FLASHCARDS_LO6: FlashcardItem[] = [
     "frontImg": "assets/images/cards/lo6/card_69_front.webp",
     "backImg": "assets/images/cards/lo6/card_69_back.webp",
     "thumbImg": "assets/images/cards/lo6/thumb_69.webp"
+  },
+  {
+    "id": 70,
+    "key": "lo6:70",
+    "level": "lo6",
+    "word": "简单",
+    "pinyin": "jiǎn dān",
+    "meaningVi": "Đơn giản",
+    "meaningEn": "Simple",
+    "category": "Từ vựng Lộ 6",
+    "lesson": "Lộ 6 • Thẻ 70",
+    "hanziChars": [
+      "简",
+      "单"
+    ],
+    "audioFile": "assets/audio/cmn-简单.mp3",
+    "audioApproved": true,
+    "frontImg": "assets/images/cards/lo6/card_70_front.webp",
+    "backImg": "assets/images/cards/lo6/card_70_back.webp",
+    "thumbImg": "assets/images/cards/lo6/thumb_70.webp"
   },
   {
     "id": 71,

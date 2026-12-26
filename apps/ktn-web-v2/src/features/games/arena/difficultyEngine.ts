@@ -177,6 +177,17 @@ export function renderSyllableWithTone(baseSyllable: string, tone: 1 | 2 | 3 | 4
  * - Tier 4: overlapping Hanzi characters or similar character length
  * - Tier 5: adversarial combination (same Hanzi length + shared char/initial + similar pinyin)
  */
+function normalizeMeaningKey(value?: string): string {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+function getWordMeaningEn(word: GameWord): string {
+  return String((word as GameWord & { meaningEn?: string }).meaningEn || '');
+}
+
 export function selectTieredDistractors(
   target: GameWord,
   count: number,
@@ -184,12 +195,20 @@ export function selectTieredDistractors(
   levelId?: string
 ): GameWord[] {
   const lvl = levelId || target.levelId || 'hsk1';
-  const sameLevelPool = getWordsForLevel(lvl).filter(
-    (w) => w.id !== target.id && w.hanzi !== target.hanzi && w.meaning !== target.meaning
-  );
-  const widerPool = STATIC_VOCABULARY.filter(
-    (w) => w.id !== target.id && w.hanzi !== target.hanzi && w.meaning !== target.meaning
-  );
+  const targetViKey = normalizeMeaningKey(target.meaning);
+  const targetEnKey = normalizeMeaningKey(getWordMeaningEn(target));
+
+  const collidesWithTarget = (w: GameWord): boolean => {
+    if (w.id === target.id || w.hanzi === target.hanzi) return true;
+    const viKey = normalizeMeaningKey(w.meaning);
+    const enKey = normalizeMeaningKey(getWordMeaningEn(w));
+    if (targetViKey && viKey && viKey === targetViKey) return true;
+    if (targetEnKey && enKey && enKey === targetEnKey) return true;
+    return false;
+  };
+
+  const sameLevelPool = getWordsForLevel(lvl).filter((w) => !collidesWithTarget(w));
+  const widerPool = STATIC_VOCABULARY.filter((w) => !collidesWithTarget(w));
 
   const pool = sameLevelPool.length >= count + 6 ? sameLevelPool : [...sameLevelPool, ...widerPool];
   const targetLen = target.hanzi.length;
@@ -223,13 +242,19 @@ export function selectTieredDistractors(
 
   const picked: GameWord[] = [];
   const usedHanzi = new Set<string>([target.hanzi]);
-  const usedMeanings = new Set<string>([target.meaning]);
+  const usedMeaningsVi = new Set<string>(targetViKey ? [targetViKey] : []);
+  const usedMeaningsEn = new Set<string>(targetEnKey ? [targetEnKey] : []);
 
   for (const item of scored) {
     if (picked.length >= count) break;
-    if (usedHanzi.has(item.word.hanzi) || usedMeanings.has(item.word.meaning)) continue;
+    const viKey = normalizeMeaningKey(item.word.meaning);
+    const enKey = normalizeMeaningKey(getWordMeaningEn(item.word));
+    if (usedHanzi.has(item.word.hanzi)) continue;
+    if (viKey && usedMeaningsVi.has(viKey)) continue;
+    if (enKey && usedMeaningsEn.has(enKey)) continue;
     usedHanzi.add(item.word.hanzi);
-    usedMeanings.add(item.word.meaning);
+    if (viKey) usedMeaningsVi.add(viKey);
+    if (enKey) usedMeaningsEn.add(enKey);
     picked.push(item.word);
   }
 

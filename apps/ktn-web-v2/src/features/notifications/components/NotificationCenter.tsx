@@ -435,7 +435,8 @@ export const NotificationCenter: React.FC = () => {
           n.type === 'class_created' ||
           n.type === 'class_joined' ||
           n.type === 'class_teacher_changed' ||
-          n.type === 'teaching_completion_reminder'
+          n.type === 'teaching_completion_reminder' ||
+          String(n.type || '').startsWith('parent_meeting_')
         );
       }
       if (filterTab === 'homework') {
@@ -455,26 +456,33 @@ export const NotificationCenter: React.FC = () => {
         );
       }
       if (filterTab === 'important') {
+        const nType = String(n.type || '');
         return (
-          n.type === 'announcement_pinned' ||
-          n.type === 'class_announcement' ||
-          n.type === 'order_pending' ||
-          n.type === 'order_approved' ||
-          n.type === 'course_granted' ||
-          n.type === 'course_unlocked' ||
-          n.type === 'course_revoked' ||
-          n.type === 'course_request_pending' ||
-          n.type === 'course_request_reviewed' ||
-          n.type === 'forum_question' ||
-          n.type === 'forum_answer' ||
-          n.type === 'class_created' ||
-          n.type === 'class_joined' ||
-          n.type === 'class_removed' ||
-          n.type === 'class_closed' ||
-          n.type === 'class_close_requested' ||
-          n.type === 'class_close_rejected' ||
-          n.type === 'class_teacher_changed' ||
-          n.type === 'teaching_completion_reminder'
+          nType === 'announcement_pinned' ||
+          nType === 'class_announcement' ||
+          nType === 'order_pending' ||
+          nType === 'order_approved' ||
+          nType === 'course_granted' ||
+          nType === 'course_unlocked' ||
+          nType === 'course_revoked' ||
+          nType === 'course_request_pending' ||
+          nType === 'course_request_reviewed' ||
+          nType === 'forum_question' ||
+          nType === 'forum_answer' ||
+          nType === 'class_created' ||
+          nType === 'class_joined' ||
+          nType === 'class_removed' ||
+          nType === 'class_closed' ||
+          nType === 'class_close_requested' ||
+          nType === 'class_close_request' ||
+          nType === 'class_close_approved' ||
+          nType === 'class_close_rejected' ||
+          nType === 'class_teacher_changed' ||
+          nType === 'teaching_completion_reminder' ||
+          nType.startsWith('tuition_') ||
+          nType.startsWith('parent_meeting_') ||
+          nType.startsWith('arena_') ||
+          nType.startsWith('pvp_')
         );
       }
       return true;
@@ -492,12 +500,17 @@ export const NotificationCenter: React.FC = () => {
     const notifType = String(item.type || (item as { eventType?: string }).eventType || '')
       .trim()
       .toLowerCase();
+    if (notifType.startsWith('tuition_')) {
+      queryClient.invalidateQueries({ queryKey: ['ktn-student-my-tuition'] });
+    }
     if (
       notifType === 'class_created' ||
       notifType === 'class_joined' ||
       notifType === 'class_removed' ||
       notifType === 'class_closed' ||
       notifType === 'class_close_requested' ||
+      notifType === 'class_close_request' ||
+      notifType === 'class_close_approved' ||
       notifType === 'class_close_rejected' ||
       notifType === 'class_teacher_changed' ||
       notifType === 'schedule_changed' ||
@@ -1571,7 +1584,11 @@ export const NotificationCenter: React.FC = () => {
                       item.type === 'class_reminder' ||
                       item.type === 'chat_group_message' ||
                       item.type === 'homework_assigned' ||
-                      item.type === 'teaching_completion_reminder'
+                      item.type === 'teaching_completion_reminder' ||
+                      String(item.type || '').startsWith('tuition_') ||
+                      String(item.type || '').startsWith('parent_meeting_') ||
+                      String(item.type || '').startsWith('arena_') ||
+                      String(item.type || '').startsWith('pvp_')
                   ) && (
                     <button
                       type="button"

@@ -5,15 +5,31 @@ import type { DifficultyTier, WordCrushBoardState } from './types';
 let workerSeq = 1;
 let sharedWorker: Worker | null = null;
 
+export function disposeWordCrushWorker(): void {
+  if (!sharedWorker) return;
+  try {
+    sharedWorker.terminate();
+  } catch {
+    // ignore terminate errors
+  }
+  sharedWorker = null;
+}
+
 function getOrCreateWorker(): Worker | null {
   if (typeof window === 'undefined' || typeof Worker === 'undefined') {
     return null;
   }
   if (!sharedWorker) {
     try {
-      sharedWorker = new Worker(new URL('./wordCrush.worker.ts', import.meta.url), {
+      const worker = new Worker(new URL('./wordCrush.worker.ts', import.meta.url), {
         type: 'module',
       });
+      worker.onerror = () => {
+        if (sharedWorker === worker) {
+          disposeWordCrushWorker();
+        }
+      };
+      sharedWorker = worker;
     } catch {
       return null;
     }

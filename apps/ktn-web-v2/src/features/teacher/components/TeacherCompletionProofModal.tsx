@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { compressImageIfNeeded, PROOF_IMAGE_COMPRESS_MIN_BYTES, PROOF_IMAGE_MAX_DIM } from '@/lib/mediaCompression';
 import {
   Camera,
   Check,
@@ -365,17 +364,25 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
       return;
     }
 
+    if (!isEditRecordOnly && target.allowEditDate && !/^\d{4}-\d{2}-\d{2}$/.test(sessionDateInput)) {
+      setErrorMsg(tr('Vui lòng chọn ngày dạy thực tế hợp lệ.', 'Please choose a valid session date.'));
+      return;
+    }
+
+    const parsedNum =
+      !isEditRecordOnly && target.allowEditSessionNum && sessionNumInput.trim()
+        ? Math.floor(Number(sessionNumInput))
+        : target.sessionNum;
+    if (!isEditRecordOnly && target.allowEditSessionNum && (!parsedNum || parsedNum < 1)) {
+      setErrorMsg(tr('Vui lòng nhập số buổi hợp lệ (>= 1).', 'Please enter a valid session number.'));
+      return;
+    }
+
     setSubmitting(true);
     try {
       let finalProofUrl = existingProofUrl;
       if (selectedFile) {
-        const rescaled = await compressImageIfNeeded(selectedFile, {
-          minBytes: PROOF_IMAGE_COMPRESS_MIN_BYTES,
-          maxDim: PROOF_IMAGE_MAX_DIM,
-          quality: 0.78,
-          preferWebp: true
-        }).catch(() => ({ file: selectedFile }));
-        const uploaded = await ktnApi.uploadSessionProofImage(rescaled.file || selectedFile, {
+        const uploaded = await ktnApi.uploadSessionProofImage(selectedFile, {
           classCode: target.classCode,
           sessionNum: target.sessionNum,
           assignmentId: target.assignmentId
@@ -390,22 +397,6 @@ export const TeacherCompletionProofModal: React.FC<TeacherCompletionProofModalPr
             'Could not save the proof image. Please select an image again.'
           )
         );
-        return;
-      }
-
-      if (!isEditRecordOnly && target.allowEditDate && !/^\d{4}-\d{2}-\d{2}$/.test(sessionDateInput)) {
-        setErrorMsg(tr('Vui lòng chọn ngày dạy thực tế hợp lệ.', 'Please choose a valid session date.'));
-        setSubmitting(false);
-        return;
-      }
-
-      const parsedNum =
-        !isEditRecordOnly && target.allowEditSessionNum && sessionNumInput.trim()
-          ? Math.floor(Number(sessionNumInput))
-          : target.sessionNum;
-      if (!isEditRecordOnly && target.allowEditSessionNum && (!parsedNum || parsedNum < 1)) {
-        setErrorMsg(tr('Vui lòng nhập số buổi hợp lệ (>= 1).', 'Please enter a valid session number.'));
-        setSubmitting(false);
         return;
       }
 

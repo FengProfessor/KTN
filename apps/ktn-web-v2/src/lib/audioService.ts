@@ -36,8 +36,24 @@ function getAudioContext(): AudioContext | null {
 
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && audioContext && audioContext.state === 'running') {
+    const isHidden = document.hidden || document.visibilityState === 'hidden';
+    if (!isHidden) return;
+    if (audioContext && audioContext.state === 'running') {
       audioContext.suspend().catch(() => null);
+    }
+    if (sharedWordAudioEl) {
+      try {
+        sharedWordAudioEl.pause();
+      } catch {
+        // ignore pause errors
+      }
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore speechSynthesis errors
+      }
     }
   });
 }

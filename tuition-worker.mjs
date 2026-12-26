@@ -1615,11 +1615,29 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
     const plansMap = await loadAllClassTuitionPlans(env, deps, [classCode]);
     const plan = plansMap.get(classCode) || buildDefaultTuitionPlan(classCode);
     const prevRec = plan.students[selfEmail] || { email: selfEmail, status: 'unpaid', amountDue: plan.defaultAmount };
+    const normalizedTransferNote = transferNote || 'Học viên báo đã chuyển khoản học phí.';
+    const prevClaimTs = prevRec.transferClaimedAt ? Date.parse(prevRec.transferClaimedAt) : NaN;
+    const prevNoteNorm = String(prevRec.transferNote || '').trim();
+    const elapsedSincePrevClaim = Date.now() - prevClaimTs;
+    if (
+      Number.isFinite(prevClaimTs) &&
+      elapsedSincePrevClaim >= 0 &&
+      elapsedSincePrevClaim < 3 * 60 * 1000 &&
+      prevNoteNorm === normalizedTransferNote
+    ) {
+      return deps.jsonResponse({
+        ok: true,
+        idempotent: true,
+        classCode,
+        transferClaimedAt: prevRec.transferClaimedAt,
+        message: 'Đã ghi nhận thông tin chuyển khoản trước đó. Quản lý đang kiểm tra và xác nhận.'
+      });
+    }
     const nowIso = new Date().toISOString();
     const updatedRec = sanitizeStudentRecordInput({
       ...prevRec,
       transferClaimedAt: nowIso,
-      transferNote: transferNote || 'Học viên báo đã chuyển khoản học phí.'
+      transferNote: normalizedTransferNote
     }, selfEmail);
 
     const saved = await upsertSingleStudentTuitionRecord(
@@ -1714,6 +1732,7 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
       )
     );
 
+    const isTeacherRole = session.role === 'teacher';
     const summary = {
       totalClasses: rollups.length,
       paidFullClasses: rollups.filter((r) => r.classStatus === 'paid_full').length,
@@ -1722,16 +1741,29 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
       collectingClasses: rollups.filter((r) => r.classStatus === 'collecting').length,
       unconfiguredClasses: rollups.filter((r) => r.classStatus === 'unconfigured').length,
       totalUnpaidStudents: rollups.reduce((acc, r) => acc + r.unpaidCount, 0),
-      totalCollectedVnd: isOpsManager ? null : rollups.reduce((acc, r) => acc + r.totalCollectedVnd, 0),
-      totalRemainingVnd: rollups.reduce((acc, r) => acc + r.remainingVnd, 0)
+      totalCollectedVnd: (isOpsManager || isTeacherRole) ? null : rollups.reduce((acc, r) => acc + r.totalCollectedVnd, 0),
+      totalRemainingVnd: isTeacherRole ? null : rollups.reduce((acc, r) => acc + r.remainingVnd, 0)
     };
+
+    const redactTeacherRollup = (r) => ({
+      ...r,
+      totalCollectedVnd: null,
+      totalExpectedVnd: null,
+      students: Array.isArray(r.students)
+        ? r.students.map((s) => ({ ...s, amountPaid: null, parentPhone: '', phone: '' }))
+        : r.students
+    });
 
     return deps.jsonResponse({
       ok: true,
       todayYmd,
       summary,
       paymentConfig: buildTuitionVietQrInfo(deps, payCfg, payCfg.default_amount, 'KTN HOC PHI'),
-      classes: isOpsManager ? rollups.map((r) => ({ ...r, totalCollectedVnd: null })) : rollups
+      classes: isOpsManager
+        ? rollups.map((r) => ({ ...r, totalCollectedVnd: null }))
+        : isTeacherRole
+          ? rollups.map(redactTeacherRollup)
+          : rollups
     });
   }
 
@@ -1777,7 +1809,16 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
               ? rollup.students.map((s) => ({ ...s, amountPaid: null }))
               : []
           }
-        : rollup;
+        : session.role === 'teacher'
+          ? {
+              ...rollup,
+              totalCollectedVnd: null,
+              totalExpectedVnd: null,
+              students: Array.isArray(rollup.students)
+                ? rollup.students.map((s) => ({ ...s, amountPaid: null, parentPhone: '', phone: '' }))
+                : []
+            }
+          : rollup;
       return deps.jsonResponse({
         ok: true,
         todayYmd,
@@ -1882,6 +1923,7 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
         return deps.jsonResponse({ ok: false, error: 'INVALID_STUDENT_EMAIL', message: 'Email học viên không hợp lệ.' }, 400);
       }
       const prevRec = existingPlan.students[stuEmail] || { email: stuEmail, status: 'unpaid' };
+      const hadTransferClaim = Boolean(prevRec.transferClaimedAt);
       const clearTransferClaim = body?.clearTransferClaim === true || body?.rejectProposal === true;
       const rejectProposal = body?.rejectProposal === true;
       const nextStatus = body?.status !== undefined ? normalizeTuitionStatus(body.status) : normalizeTuitionStatus(prevRec.status);
@@ -1984,6 +2026,34 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
             actionLabel: 'Vào lớp học'
           }),
           'notify student paid confirmed'
+        );
+      } else if (
+        clearTransferClaim &&
+        hadTransferClaim &&
+        nextStatus !== 'paid' &&
+        typeof deps?.emitTargetedLifecycleNotification === 'function'
+      ) {
+        const rejectReasonNote = String(body?.note || '').trim().slice(0, 240);
+        const targetDueDate = normalizeYmd(updatedRec.dueDate || prevRec.dueDate || existingPlan.dueDate || '');
+        const rejectNotifyType = targetDueDate && targetDueDate > todayYmd ? 'tuition_due_soon' : 'tuition_overdue';
+        scheduleBg(
+          ctx,
+          deps.emitTargetedLifecycleNotification(env, {
+            eventId: `TUITION_TRANSFER_REJECTED_${classCode}_${stuEmail}_${Date.now()}`,
+            type: rejectNotifyType,
+            eventType: rejectNotifyType,
+            recipientEmail: stuEmail,
+            recipientRole: 'student',
+            senderEmail: session.email,
+            classCode,
+            title: 'Chưa nhận được khoản chuyển học phí',
+            body: rejectReasonNote
+              ? `Trung tâm chưa tìm thấy khoản chuyển học phí lớp ${clsItem.name || classCode}. Ghi chú: ${rejectReasonNote}. Vui lòng kiểm tra lại và gửi báo chuyển khoản mới nhé.`
+              : `Trung tâm chưa tìm thấy khoản chuyển học phí lớp ${clsItem.name || classCode}. Vui lòng kiểm tra lại thông tin giao dịch và gửi báo chuyển khoản lại nhé.`,
+            actionUrl: '/custom-page/so-lien-lac-test#/?tuition=open',
+            actionLabel: 'Kiểm tra học phí'
+          }),
+          'notify student transfer claim rejected'
         );
       }
 

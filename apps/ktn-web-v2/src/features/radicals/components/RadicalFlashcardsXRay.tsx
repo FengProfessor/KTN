@@ -27,7 +27,12 @@ function loadAllFlashcardsCached(): Promise<FlashcardItem[]> {
   if (!allFlashcardsCachePromise) {
     allFlashcardsCachePromise = Promise.all(
       FLASHCARD_LEVELS.map((lvl) => loadFlashcardLevel(lvl.id))
-    ).then((chunks) => chunks.flat());
+    )
+      .then((chunks) => chunks.flat())
+      .catch((err) => {
+        allFlashcardsCachePromise = null;
+        throw err;
+      });
   }
   return allFlashcardsCachePromise;
 }

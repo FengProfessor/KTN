@@ -175,13 +175,15 @@ describe('QA 6-Role Remediation Wave 1–4 Worker & API Regression', () => {
     expect(Array.isArray(reactRes.data.reactions)).toBe(true);
     expect(reactRes.data.reactions.find((r: any) => r.emoji === '❤️')?.count).toBe(1);
 
-    // Past-month attendance lock for teacher
+    // Past-month attendance lock for teacher (official payroll month >= 2026-12 viewed in 2027-01)
+    harness.env.ALLOW_QA_SIMULATED_CLOCK = 'true';
     const attLockRes = await callWorker(harness, 'POST', '/api/ktn/attendance', {
       token: teaToken,
+      headers: { 'X-KTN-QA-Simulated-Now': '2027-01-05T03:00:00Z' },
       body: {
         classCode: 'YCT2-04',
-        sessionNum: 1,
-        date: '2025-11-10',
+        sessionNum: 99,
+        date: '2026-12-10',
         records: [{ studentEmail: 'hoangngan@khongtunhi.com', studentName: 'Hoàng Ngân', status: 'present' }],
       },
     });

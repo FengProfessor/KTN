@@ -28,25 +28,11 @@ const DEFAULT_STATUS: StudentIntroWatchStatus = {
   acknowledgedAt: null,
 };
 
-/** Build a stable per-student storage key for intro acknowledgment. */
-export function getStudentIntroStorageKey(user?: KtnUserSession | null): string {
-  const email = String(user?.email || '').trim().toLowerCase();
-  const code = String(user?.code || '').trim().toLowerCase();
-  const id = String(user?.id || '').trim().toLowerCase();
-  const suffix = email || code || id || 'guest';
-  return `${STUDENT_INTRO_STORAGE_PREFIX}:${suffix}`;
-}
+const inMemoryIntroStatus = new Map<string, StudentIntroWatchStatus>();
 
-/** Load whether the student already acknowledged the current intro video version. */
-export function loadStudentIntroStatus(user?: KtnUserSession | null): StudentIntroWatchStatus {
-  if (typeof window === 'undefined') {
-    return { ...DEFAULT_STATUS };
-  }
+function parseIntroStatus(raw: string | null): StudentIntroWatchStatus | null {
+  if (!raw) return null;
   try {
-    const raw = window.localStorage.getItem(getStudentIntroStorageKey(user));
-    if (!raw) {
-      return { ...DEFAULT_STATUS };
-    }
     const parsed = JSON.parse(raw) as Partial<StudentIntroWatchStatus>;
     const preferredVariant =
       parsed.preferredVariant === 'desktop' || parsed.preferredVariant === 'mobile'
@@ -59,8 +45,55 @@ export function loadStudentIntroStatus(user?: KtnUserSession | null): StudentInt
       preferredVariant,
     };
   } catch {
+    return null;
+  }
+}
+
+/** Build a stable per-student storage key for intro acknowledgment. */
+export function getStudentIntroStorageKey(user?: KtnUserSession | null): string {
+  const email = String(user?.email || '').trim().toLowerCase();
+  const code = String(user?.code || '').trim().toLowerCase();
+  const id = String(user?.id || '').trim().toLowerCase();
+  const suffix = email || code || id || 'guest';
+  return `${STUDENT_INTRO_STORAGE_PREFIX}:${suffix}`;
+}
+
+/** Load whether the student already acknowledged the current intro video version. */
+export function loadStudentIntroStatus(user?: KtnUserSession | null): StudentIntroWatchStatus {
+  const key = getStudentIntroStorageKey(user);
+  const mem = inMemoryIntroStatus.get(key);
+  if (typeof window === 'undefined') {
+    return mem ? { ...mem } : { ...DEFAULT_STATUS };
+  }
+  let localReadable = false;
+  let sessionReadable = false;
+  try {
+    const rawLocal = window.localStorage.getItem(key);
+    localReadable = true;
+    const parsed = parseIntroStatus(rawLocal);
+    if (parsed) {
+      inMemoryIntroStatus.set(key, parsed);
+      return parsed;
+    }
+  } catch {
+    // localStorage blocked or unavailable; fall through to sessionStorage / memory
+  }
+  try {
+    const rawSession = window.sessionStorage.getItem(key);
+    sessionReadable = true;
+    const parsed = parseIntroStatus(rawSession);
+    if (parsed) {
+      inMemoryIntroStatus.set(key, parsed);
+      return parsed;
+    }
+  } catch {
+    // sessionStorage blocked or unavailable; fall through to memory
+  }
+  if (localReadable || sessionReadable) {
+    inMemoryIntroStatus.delete(key);
     return { ...DEFAULT_STATUS };
   }
+  return mem ? { ...mem } : { ...DEFAULT_STATUS };
 }
 
 /** Persist that the student finished and confirmed "Đã hiểu, không hiển thị lại nữa". */
@@ -68,19 +101,27 @@ export function saveStudentIntroAcknowledged(
   user: KtnUserSession | null | undefined,
   preferredVariant?: StudentIntroVariant
 ): StudentIntroWatchStatus {
+  const key = getStudentIntroStorageKey(user);
   const nextStatus: StudentIntroWatchStatus = {
     version: STUDENT_INTRO_VERSION,
     acknowledged: true,
     acknowledgedAt: new Date().toISOString(),
     preferredVariant,
   };
+  inMemoryIntroStatus.set(key, nextStatus);
   if (typeof window === 'undefined') {
     return nextStatus;
   }
+  const serialized = JSON.stringify(nextStatus);
   try {
-    window.localStorage.setItem(getStudentIntroStorageKey(user), JSON.stringify(nextStatus));
+    window.localStorage.setItem(key, serialized);
   } catch {
-    // Ignore storage quota or private-mode restrictions
+    // Ignore localStorage quota or private-mode restrictions
+  }
+  try {
+    window.sessionStorage.setItem(key, serialized);
+  } catch {
+    // Ignore sessionStorage quota or private-mode restrictions
   }
   return nextStatus;
 }

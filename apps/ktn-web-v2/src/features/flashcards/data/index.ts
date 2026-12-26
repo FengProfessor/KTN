@@ -22,7 +22,7 @@ export const FLASHCARD_LEVELS: FlashcardLevelMeta[] = [
     "order": 3,
     "labelVi": "Lộ 3",
     "labelEn": "Track 3",
-    "count": 95
+    "count": 96
   },
   {
     "id": "lo4",
@@ -36,14 +36,14 @@ export const FLASHCARD_LEVELS: FlashcardLevelMeta[] = [
     "order": 5,
     "labelVi": "Lộ 5",
     "labelEn": "Track 5",
-    "count": 89
+    "count": 92
   },
   {
     "id": "lo6",
     "order": 6,
     "labelVi": "Lộ 6",
     "labelEn": "Track 6",
-    "count": 83
+    "count": 88
   },
   {
     "id": "lo7",
@@ -54,7 +54,7 @@ export const FLASHCARD_LEVELS: FlashcardLevelMeta[] = [
   }
 ];
 
-export const TOTAL_FLASHCARDS_COUNT = 596;
+export const TOTAL_FLASHCARDS_COUNT = 605;
 
 const levelCache = new Map<FlashcardLevelId, FlashcardItem[]>();
 

@@ -1651,7 +1651,13 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
                   </button>
                 )}
 
-              {(user?.role === 'teacher' || (user?.role === 'admin' && user?.adminTier !== 'ops')) && (
+              {((user?.role === 'admin' && user?.adminTier !== 'ops') ||
+                (user?.role === 'teacher' &&
+                  Boolean(
+                    user?.email &&
+                      (ans.author_email?.toLowerCase() === user.email.toLowerCase() ||
+                        q.claimed_by_email?.toLowerCase() === user.email.toLowerCase())
+                  ))) && (
                 <button
                   type="button"
                   onClick={() =>
@@ -2232,7 +2238,9 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
                           <UserCheck className="h-3 w-3" />
                           <span>{tr('Nhận trả lời', 'Claim')}</span>
                         </button>
-                      ) : (
+                      ) : (user?.role === 'admin' ||
+                          (Boolean(user?.email) &&
+                            q.claimed_by_email?.toLowerCase() === user.email.toLowerCase())) ? (
                         <button
                           type="button"
                           data-testid={`forum-unclaim-btn-${q.id}`}
@@ -2243,7 +2251,7 @@ export const LessonForumPanel: React.FC<LessonForumPanelProps> = ({
                         >
                           {tr('Nhường lại', 'Release')}
                         </button>
-                      ))}
+                      ) : null)}
                   </div>
                 </div>
 

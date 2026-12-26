@@ -534,25 +534,63 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
     };
   }, [open, webToken, isDemoMode, status]);
 
+  const refreshedPaidOrderIdRef = useRef<string | null>(null);
+  const applyOrderStatus = (st: {
+    id: string;
+    paymentStatus: string;
+    paymentSubStatus?: string;
+    accessStatus?: string;
+    amount: number;
+    currency?: string;
+    courseId?: string;
+    orderType?: string;
+    payment?: KtnVietQrPaymentInfo | null;
+  }) => {
+    setActiveOrder({
+      id: st.id,
+      amount: st.amount,
+      paymentStatus: st.paymentStatus,
+      paymentSubStatus: st.paymentSubStatus,
+      accessStatus: st.accessStatus || '',
+      payment: st.payment ?? null,
+    });
+    if (st.paymentStatus === 'paid' && refreshedPaidOrderIdRef.current !== st.id) {
+      refreshedPaidOrderIdRef.current = st.id;
+      void useAuthStore.getState().refreshPermissions();
+    }
+  };
+
   useEffect(() => {
     if (!open || !webToken || !activeOrder?.id || isDemoMode) return;
+    const isPendingStatus =
+      activeOrder.paymentStatus === 'pending' ||
+      activeOrder.paymentStatus === 'pending_verification';
+    if (!isPendingStatus) return;
+
     let cancelled = false;
+    let pollCount = 0;
+    const maxPolls = 30;
     const timer = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
+      if (pollCount >= maxPolls) {
+        clearInterval(timer);
+        return;
+      }
+      pollCount += 1;
       void ktnApi
         .getWebConsultationOrderStatus(webToken, activeOrder.id)
         .then((st) => {
-          if (!cancelled) setActiveOrder(st);
+          if (!cancelled) applyOrderStatus(st);
         })
         .catch(() => {
           // ignore transient status poll error
         });
-    }, 6500);
+    }, 8000);
     return () => {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [open, webToken, activeOrder?.id, isDemoMode]);
+  }, [open, webToken, activeOrder?.id, activeOrder?.paymentStatus, isDemoMode]);
 
   useEffect(() => {
     listEndRef.current?.scrollIntoView?.({ behavior: 'smooth' });
@@ -1411,7 +1449,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
                   onClick={() => {
                     void ktnApi
                       .getWebConsultationOrderStatus(webToken, activeOrder.id)
-                      .then((st) => setActiveOrder(st))
+                      .then((st) => applyOrderStatus(st))
                       .catch((err) => {
                         addToast({
                           title: tr(

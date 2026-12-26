@@ -314,6 +314,15 @@ function stripHanziSpoilers(story: string): string {
     .trim();
 }
 
+function shufflePool<T>(items: readonly T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 const TOTAL_ROUNDS = 8;
 
 export const RadicalDetectiveGame: React.FC<RadicalDetectiveGameProps> = ({
@@ -325,6 +334,7 @@ export const RadicalDetectiveGame: React.FC<RadicalDetectiveGameProps> = ({
   const { isEn, tr } = useI18n();
   const [activeMode, setActiveMode] = useState<DetectiveMode | null>(null);
   const [roundIdx, setRoundIdx] = useState(0);
+  const [roundSeed, setRoundSeed] = useState(0);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [maxStreak, setMaxStreak] = useState(0);
@@ -337,12 +347,22 @@ export const RadicalDetectiveGame: React.FC<RadicalDetectiveGameProps> = ({
   } | null>(null);
   const [finished, setFinished] = useState(false);
 
-  const meaningDeck = useMemo(() => MEANING_QUESTIONS.slice(0, TOTAL_ROUNDS), []);
-  const assembleDeck = useMemo(() => ALCHEMY_FORMULAS.slice(0, TOTAL_ROUNDS), []);
-  const confusableDeck = useMemo(() => CONFUSABLE_QUESTIONS.slice(0, TOTAL_ROUNDS), []);
+  const meaningDeck = useMemo(
+    () => shufflePool(MEANING_QUESTIONS).slice(0, TOTAL_ROUNDS),
+    [roundSeed]
+  );
+  const assembleDeck = useMemo(
+    () => shufflePool(ALCHEMY_FORMULAS).slice(0, TOTAL_ROUNDS),
+    [roundSeed]
+  );
+  const confusableDeck = useMemo(
+    () => shufflePool(CONFUSABLE_QUESTIONS).slice(0, TOTAL_ROUNDS),
+    [roundSeed]
+  );
 
   const startMode = (mode: DetectiveMode) => {
     setActiveMode(mode);
+    setRoundSeed((s) => s + 1);
     setRoundIdx(0);
     setScore(0);
     setStreak(0);

@@ -154,8 +154,17 @@ function invalidateLeaderboardCache(env = null, ctx = null, extraClassCodes = []
   }
 }
 
-export function sanitizeVerifiedScore({ mode, difficulty, rawScore, wordsCrushed = 0, bestCombo = 0, durationMs = 5000 }) {
-  const safeDurationMs = Math.max(2500, Math.min(300_000, Math.round(Number(durationMs || 5000))));
+export function sanitizeVerifiedScore({ mode, difficulty, rawScore, wordsCrushed = 0, bestCombo = 0, durationMs = 5000, startedAt, startedAtMs }) {
+  let safeDurationMs = Math.max(2500, Math.min(300_000, Math.round(Number(durationMs || 5000))));
+  const parsedStartMs = Number.isFinite(Number(startedAtMs))
+    ? Number(startedAtMs)
+    : startedAt
+      ? Date.parse(String(startedAt))
+      : NaN;
+  if (Number.isFinite(parsedStartMs) && parsedStartMs > 0) {
+    const elapsedFromStartMs = Math.max(2500, Math.min(300_000, Math.round(Date.now() - parsedStartMs)));
+    safeDurationMs = Math.min(safeDurationMs, elapsedFromStartMs);
+  }
   const maxPossibleActions = Math.max(2, Math.floor(safeDurationMs / 350));
   const tierMult = DIFFICULTY_MULTIPLIERS[clampTier(difficulty)] || 1.0;
   const maxTheoreticalScore = Math.round(maxPossibleActions * (280 * tierMult + 180));
@@ -1894,13 +1903,23 @@ export async function handleArenaRequest(request, env, ctx, deps) {
           // ignore DO join errors
         }
       }
+      await refreshStaffArenaEmailCache(env, deps);
+      const joinerIsStaff = session.role !== 'student';
+      const isExhibitionRoom = Boolean(
+        updated.unranked ||
+        joinerIsStaff ||
+        isExcludedLeaderboardEmail(updated.player1_email) ||
+        isExcludedLeaderboardEmail(email)
+      );
       return deps.jsonResponse({
         ok: true,
         status: 'matched',
         roomCode,
+        unranked: isExhibitionRoom,
         match: {
           id: updated.id,
           roomCode,
+          unranked: isExhibitionRoom,
           difficulty: clampTier(updated.difficulty),
           levelId: updated.level_id || 'lo1',
           boardSeed: Number(updated.board_seed),

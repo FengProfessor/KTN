@@ -2415,7 +2415,7 @@ test('Track 9.8: runForumSlaCron updates released question in place and triggers
       claimed_by_teacher_email: 'gv1@khongtunhi.com',
       claimed_at: new Date(nowMs - 90 * 60 * 1000).toISOString(),
       claim_expires_at: new Date(nowMs - 30 * 60 * 1000).toISOString(),
-      created_at: '2026-12-25T01:00:00+07:00'
+      created_at: '2026-12-24T08:00:00+07:00'
     }],
     loadAllForumAnswers: async () => [],
     loadTeacherDirectory: async () => [{ id: 'GV1', email: 'gv1@khongtunhi.com', name: 'Cô 1', active: true, assigned_courses: ['c1'] }],
@@ -2438,7 +2438,7 @@ test('Track 9.8: runForumSlaCron updates released question in place and triggers
 
   // Confirm existing SLA test contract remains intact (14 wall hours, 7 business hours -> overdue_12h)
   const compat = computeQuestionSlaMeta(
-    { id: 'q3', status: 'open', created_at: '2026-12-02T01:00:00+07:00' },
+    { id: 'q3', status: 'open', created_at: '2026-12-01T08:00:00+07:00' },
     Date.parse('2026-12-02T15:00:00+07:00'),
     []
   );

@@ -26,18 +26,67 @@ import type {
 } from '../data/hskInteractiveWorksheets';
 import type { InlineSbtAudioTrack } from './InlineSbtWorkbookViewer';
 import { useI18n } from '@/i18n';
+import { useAuthStore } from '@/stores/useAuthStore';
 
 interface InteractiveSbtWorksheetProps {
   worksheet: SbtInteractiveWorksheet;
   audioTracks: InlineSbtAudioTrack[];
   isSubmitting: boolean;
+  isMockExam?: boolean;
+  userEmail?: string | null;
   onSwitchToPdfMode?: () => void;
   onAskInForum?: (prefill: { title: string; topicTag?: string }) => void;
   onSubmitWorksheetResult: (summaryText: string, structuredAnswers?: Record<string, unknown>) => Promise<void> | void;
 }
 
-function getDraftKey(courseId: string, lessonNum: number): string {
-  return `ktn_sbt_ws_v1_${courseId}_L${lessonNum}`;
+function isMockExamWorksheet(
+  worksheet: Pick<SbtInteractiveWorksheet, 'key' | 'titleVi' | 'titleZh'>,
+  isMockExamProp?: boolean
+): boolean {
+  if (isMockExamProp) return true;
+  if (worksheet.key?.startsWith('mock:')) return true;
+  const title = `${worksheet.titleVi || ''} ${worksheet.titleZh || ''}`.toLowerCase();
+  return title.includes('mock') || title.includes('đề thi thử') || title.includes('模拟');
+}
+
+function normalizeDraftEmail(email?: string | null): string {
+  return String(email || '').trim().toLowerCase();
+}
+
+function getBaseDraftKey(courseId: string, lessonNum: number, isMock: boolean): string {
+  return isMock
+    ? `ktn_mock_ws_v1_${courseId}`
+    : `ktn_sbt_ws_v1_${courseId}_L${lessonNum}`;
+}
+
+function getDraftKey(
+  courseId: string,
+  lessonNum: number,
+  options?: { isMock?: boolean; email?: string | null }
+): string {
+  const baseKey = getBaseDraftKey(courseId, lessonNum, Boolean(options?.isMock));
+  const cleanEmail = normalizeDraftEmail(options?.email);
+  return cleanEmail ? `${baseKey}:${cleanEmail}` : baseKey;
+}
+
+function readDraftAnswers(baseDraftKey: string, email?: string | null): Record<string, string> {
+  try {
+    const cleanEmail = normalizeDraftEmail(email);
+    const scopedKey = cleanEmail ? `${baseDraftKey}:${cleanEmail}` : baseDraftKey;
+    const scopedSaved = localStorage.getItem(scopedKey);
+    if (scopedSaved !== null) {
+      return scopedSaved ? (JSON.parse(scopedSaved) as Record<string, string>) : {};
+    }
+    if (scopedKey !== baseDraftKey) {
+      const legacySaved = localStorage.getItem(baseDraftKey);
+      if (legacySaved !== null) {
+        return legacySaved ? (JSON.parse(legacySaved) as Record<string, string>) : {};
+      }
+    }
+    return {};
+  } catch {
+    return {};
+  }
 }
 
 function formatClock(sec: number): string {
@@ -69,21 +118,26 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
   worksheet,
   audioTracks,
   isSubmitting,
+  isMockExam,
+  userEmail: userEmailProp,
   onSwitchToPdfMode,
   onAskInForum,
   onSubmitWorksheetResult,
 }) => {
   const { tr } = useI18n();
-  const draftKey = getDraftKey(worksheet.courseId, worksheet.lessonNum);
-
-  const [answers, setAnswers] = useState<Record<string, string>>(() => {
-    try {
-      const saved = localStorage.getItem(draftKey);
-      return saved ? (JSON.parse(saved) as Record<string, string>) : {};
-    } catch {
-      return {};
-    }
+  const storeUserEmail = useAuthStore((s) => s.user?.email);
+  const activeUserEmail = normalizeDraftEmail(userEmailProp ?? storeUserEmail);
+  const isMockMode = isMockExamWorksheet(worksheet, isMockExam);
+  const baseDraftKey = getBaseDraftKey(worksheet.courseId, worksheet.lessonNum, isMockMode);
+  const draftKey = getDraftKey(worksheet.courseId, worksheet.lessonNum, {
+    isMock: isMockMode,
+    email: activeUserEmail,
   });
+
+  const [answers, setAnswers] = useState<Record<string, string>>(() =>
+    readDraftAnswers(baseDraftKey, activeUserEmail)
+  );
+  const hydratedDraftKeyRef = useRef(draftKey);
   const [showVietsub, setShowVietsub] = useState<boolean>(true);
   const [isChecked, setIsChecked] = useState<boolean>(false);
   const [openHints, setOpenHints] = useState<Record<string, boolean>>({});
@@ -123,12 +177,18 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
   const [audioError, setAudioError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (hydratedDraftKeyRef.current !== draftKey) {
+      hydratedDraftKeyRef.current = draftKey;
+      setAnswers(readDraftAnswers(baseDraftKey, activeUserEmail));
+      setIsChecked(false);
+      return;
+    }
     try {
       localStorage.setItem(draftKey, JSON.stringify(answers));
     } catch {
       // ignore quota error
     }
-  }, [answers, draftKey]);
+  }, [answers, draftKey, baseDraftKey, activeUserEmail]);
 
   const allQuestions = useMemo(
     () => worksheet.sections.flatMap((s) => s.questions),

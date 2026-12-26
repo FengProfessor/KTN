@@ -531,8 +531,13 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
       if (cancelled) return;
 
       const now = Date.now();
+      if (typeof document !== 'undefined' && document.hidden) {
+        lastTickTimeRef.current = now;
+        animationFrameRef.current = requestAnimationFrame(tick);
+        return;
+      }
       // Clamp deltaSec so tab switching or pausing never teleports balloons past the sky
-      const deltaSec = Math.min(0.08, Math.max(0, (now - lastTickTimeRef.current) / 1000));
+      const deltaSec = Math.min(0.05, Math.max(0, (now - lastTickTimeRef.current) / 1000));
       lastTickTimeRef.current = now;
 
       if (!isRoundTransitioningRef.current && deltaSec > 0) {

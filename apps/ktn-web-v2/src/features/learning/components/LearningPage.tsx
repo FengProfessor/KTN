@@ -375,7 +375,7 @@ export const LearningPage: React.FC = () => {
       if (isDemoMode || !user) return [];
       return ktnApi.getMyOrders();
     },
-    enabled: Boolean(user && !isDemoMode),
+    enabled: Boolean(user && !isDemoMode && user.role !== 'teacher'),
   });
 
   const rolloutFlags = getWorkbookRolloutFlags(searchParams.toString());
@@ -478,7 +478,27 @@ export const LearningPage: React.FC = () => {
         );
       }
     }
+    const sessionExpiryByCanonicalId = new Map<string, number>();
+    for (const c of user.onlineCourses || []) {
+      const cKey = canonicalizeCourseKey(String(c?.id || '')).toLowerCase();
+      if (!cKey) continue;
+      const expMs = c?.expiresAt ? Date.parse(String(c.expiresAt)) : 0;
+      if (Number.isFinite(expMs) && expMs > (sessionExpiryByCanonicalId.get(cKey) || 0)) {
+        sessionExpiryByCanonicalId.set(cKey, expMs);
+      }
+    }
+    const rawExpiries = (user as { courseExpiries?: Record<string, string | null | undefined> })?.courseExpiries;
+    if (rawExpiries && typeof rawExpiries === 'object') {
+      for (const [k, v] of Object.entries(rawExpiries)) {
+        const cKey = canonicalizeCourseKey(k).toLowerCase();
+        const expMs = v ? Date.parse(String(v)) : 0;
+        if (cKey && Number.isFinite(expMs) && expMs > (sessionExpiryByCanonicalId.get(cKey) || 0)) {
+          sessionExpiryByCanonicalId.set(cKey, expMs);
+        }
+      }
+    }
     const missingSet = new Set<string>();
+    const extendedExpiryKeys = new Set<string>();
     for (const cid of entitledCourseIdSet) {
       const rawLow = String(cid || '').trim().toLowerCase();
       if (!rawLow) continue;
@@ -488,17 +508,25 @@ export const LearningPage: React.FC = () => {
         expanded && expanded.length > 0
           ? expanded
           : [canonicalizeCourseKey(cid).toLowerCase()];
+      const freshEntitlement = entitledCourseMap.get(cid);
+      const freshExpMs = freshEntitlement?.expiresAt ? Date.parse(String(freshEntitlement.expiresAt)) : 0;
       for (const target of targets) {
         if (target && !sessionCanonicalIds.has(target)) {
           missingSet.add(target);
+        } else if (
+          target &&
+          Number.isFinite(freshExpMs) &&
+          freshExpMs > (sessionExpiryByCanonicalId.get(target) || 0)
+        ) {
+          extendedExpiryKeys.add(`${target}:${freshEntitlement?.expiresAt || freshExpMs}`);
         }
       }
     }
-    if (missingSet.size === 0) {
+    if (missingSet.size === 0 && extendedExpiryKeys.size === 0) {
       lastUnlockSyncSigRef.current = '';
       return;
     }
-    const missingSig = `${String(user.email || '').trim().toLowerCase()}|${Array.from(missingSet).sort().join(',')}`;
+    const missingSig = `${String(user.email || '').trim().toLowerCase()}|${Array.from(missingSet).sort().join(',')}|${Array.from(extendedExpiryKeys).sort().join(',')}`;
     if (lastUnlockSyncSigRef.current === missingSig) {
       return;
     }
@@ -506,6 +534,7 @@ export const LearningPage: React.FC = () => {
     void refreshPermissions().catch(() => null);
   }, [
     entitledCourseIdSet,
+    entitledCourseMap,
     coursesQuery.data,
     coursesQuery.isLoading,
     isDemoMode,
@@ -521,10 +550,11 @@ export const LearningPage: React.FC = () => {
       if (Boolean(highlightQuestionId || searchParams.get('tab') === 'forum')) {
         return true;
       }
+      const targetKey = canonicalizeCourseKey(courseId).toLowerCase();
       return (
         Array.isArray(user.assignedCourses) &&
         user.assignedCourses.some(
-          (cid) => String(cid || '').toLowerCase() === courseId.toLowerCase()
+          (cid) => canonicalizeCourseKey(String(cid || '')).toLowerCase() === targetKey
         )
       );
     }
@@ -1006,6 +1036,14 @@ export const LearningPage: React.FC = () => {
       onProgress?: (pct: number) => void;
     }) => {
       if (!activeLesson) throw new Error(tr('Chưa chọn bài học', 'No lesson selected'));
+      if (user?.role === 'teacher' || user?.role === 'admin') {
+        throw new Error(
+          tr(
+            'Chế độ Giáo viên xem thử — không ghi nhận nộp BTVN học viên',
+            'Teacher preview mode — student homework submission is disabled'
+          )
+        );
+      }
       const targetLessonNum = Number(activeLesson.lessonNumber || activeLesson.num);
 
       if (isDemoMode) {
@@ -2937,7 +2975,9 @@ export const LearningPage: React.FC = () => {
                         (user?.role === 'teacher' &&
                           Array.isArray(user?.assignedCourses) &&
                           user.assignedCourses.some(
-                            (cid) => String(cid || '').toLowerCase() === activeCourse.id.toLowerCase()
+                            (cid) =>
+                              canonicalizeCourseKey(String(cid || '')).toLowerCase() ===
+                              canonicalizeCourseKey(activeCourse.id).toLowerCase()
                           ))
                       }
                       sbtMaterial={

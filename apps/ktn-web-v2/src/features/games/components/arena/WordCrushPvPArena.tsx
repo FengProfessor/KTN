@@ -335,6 +335,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   const syncAbortRef = useRef<AbortController | null>(null);
   const syncInFlightRef = useRef(false);
   const settlingRef = useRef(false);
+  const localDoneRef = useRef(false);
   const wsConnectedRef = useRef(false);
   const wsHandleRef = useRef<PvPSocketHandle | null>(null);
   const roomWsRef = useRef<PvPSocketHandle | null>(null);
@@ -704,6 +705,9 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
   ) => {
     if (settlingRef.current) return;
     settlingRef.current = true;
+    if (opts.done) {
+      localDoneRef.current = true;
+    }
     const attempt = opts.retryAttempt ?? 0;
     if (countdownRef.current) {
       clearInterval(countdownRef.current);
@@ -842,6 +846,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     const botProfile = KTN_ARENA_BOTS[match.difficulty || selectedTier];
     const boardSeed = match.boardSeed;
 
+    localDoneRef.current = false;
     wsConnectedRef.current = false;
     wsHandleRef.current?.close();
     wsHandleRef.current =
@@ -854,6 +859,17 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
             onClose: () => {
               wsConnectedRef.current = false;
               setWsConnected(false);
+              if (localDoneRef.current && !settlingRef.current && !cancelled) {
+                if (syncTimeoutRef.current) {
+                  clearTimeout(syncTimeoutRef.current);
+                  syncTimeoutRef.current = null;
+                }
+                syncTimeoutRef.current = setTimeout(() => {
+                  if (!cancelled && !settlingRef.current) {
+                    void settleLiveMatch(matchId, { done: true });
+                  }
+                }, 300);
+              }
             },
             onMatchSync: (live) => {
               setMatch((prev) => (prev ? { ...prev, ...live } : live));
@@ -1106,46 +1122,46 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     return (
       <div className="space-y-3" data-testid="pvp-live-arena">
         {/* Dual Player Live HUD */}
-        <div className="mx-auto max-w-2xl rounded-3xl border-2 border-[#7C4D25] bg-gradient-to-r from-red-950 via-red-900 to-[#5C3718] p-3.5 text-white shadow-lg sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-400 font-black text-red-950">
+        <div className="mx-auto max-w-2xl rounded-2xl border-2 border-[#7C4D25] bg-gradient-to-r from-red-950 via-red-900 to-[#5C3718] p-2 text-white shadow-lg sm:rounded-3xl sm:p-4">
+          <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-[10px] font-black text-red-950 sm:h-10 sm:w-10 sm:rounded-2xl sm:text-xs">
                 {tr('BẠN', 'YOU')}
               </div>
-              <div>
-                <p className="text-sm font-extrabold leading-tight">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold leading-tight sm:text-sm">
                   {myPlayer.name}{' '}
-                  <span className="text-amber-300">({tr('Hạng', 'Rating')} {myPlayer.mmr})</span>
+                  <span className="hidden text-amber-300 sm:inline">({tr('Hạng', 'Rating')} {myPlayer.mmr})</span>
                 </p>
-                <p className="font-mono text-lg font-black text-amber-200">
-                  {myScore} {tr('điểm', 'pts')} · {myWords} {tr('từ', 'words')}
+                <p className="truncate font-mono text-sm font-black leading-tight text-amber-200 sm:text-lg">
+                  {myScore} <span className="text-[10px] font-bold sm:text-sm">{tr('điểm', 'pts')}</span> · {myWords} <span className="text-[10px] font-bold sm:text-sm">{tr('từ', 'w')}</span>
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-col items-center">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1 text-sm font-mono font-black text-amber-300">
-                <Clock className="h-4 w-4" />
+            <div className="flex shrink-0 flex-col items-center">
+              <div className="inline-flex items-center gap-1 rounded-full bg-black/35 px-2 py-0.5 font-mono text-xs font-black text-amber-300 sm:gap-1.5 sm:px-3 sm:py-1 sm:text-sm">
+                <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 {remainingSec}s
               </div>
-              <span className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200/80">
+              <span className="mt-0.5 hidden text-[10px] font-bold uppercase tracking-wider text-amber-200/80 sm:block">
                 {tr('Tầng', 'Tier')} {activeMatchCfg.tier} · {activeMatchTierName} ({activeMatchCfg.multiplier}×)
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5 text-right">
-              <div>
-                <p className="text-sm font-extrabold leading-tight">
-                  {oppName} <span className="text-sky-200">({tr('Hạng', 'Rating')} {oppPlayer.mmr})</span>
+            <div className="flex min-w-0 items-center gap-1.5 text-right sm:gap-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-extrabold leading-tight sm:text-sm">
+                  {oppName} <span className="hidden text-sky-200 sm:inline">({tr('Hạng', 'Rating')} {oppPlayer.mmr})</span>
                 </p>
-                <p className="font-mono text-lg font-black text-sky-200">
-                  {oppPlayer.score} {tr('điểm', 'pts')} · {oppPlayer.wordsCrushed} {tr('từ', 'words')}
+                <p className="truncate font-mono text-sm font-black leading-tight text-sky-200 sm:text-lg">
+                  {oppPlayer.score} <span className="text-[10px] font-bold sm:text-sm">{tr('điểm', 'pts')}</span> · {oppPlayer.wordsCrushed} <span className="text-[10px] font-bold sm:text-sm">{tr('từ', 'w')}</span>
                 </p>
               </div>
               {match.isGhost ? (
                 <div
                   data-testid="pvp-opp-avatar-ghost"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-indigo-300/60 bg-indigo-950/75 text-lg shadow-xs"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-indigo-300/60 bg-indigo-950/75 text-sm shadow-xs sm:h-10 sm:w-10 sm:rounded-2xl sm:text-lg"
                   aria-label={tr('Kỷ lục bạn học', 'Classmate ghost')}
                 >
                   👻
@@ -1153,45 +1169,45 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
               ) : !match.isBot ? (
                 <div
                   data-testid="pvp-opp-avatar-human"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-sky-200/70 bg-sky-600 text-xs font-black text-white shadow-xs"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-sky-200/70 bg-sky-600 text-[10px] font-black text-white shadow-xs sm:h-10 sm:w-10 sm:rounded-2xl sm:text-xs"
                   aria-label={oppName}
                 >
                   {oppInitials}
                 </div>
               ) : (
                 <div data-testid="pvp-opp-avatar-bot" className="shrink-0">
-                  <PvpBotPortraitSvg tier={activeMatchCfg.tier} className="h-10 w-10" />
+                  <PvpBotPortraitSvg tier={activeMatchCfg.tier} className="h-8 w-8 sm:h-10 sm:w-10" />
                 </div>
               )}
             </div>
           </div>
 
           {/* Tug-of-war score bar */}
-          <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-sky-500/40">
+          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-sky-500/40 sm:mt-3 sm:h-2.5">
             <div
               className="h-full bg-gradient-to-r from-amber-300 to-amber-500 transition-all duration-500"
               style={{ width: `${myPct}%` }}
             />
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="mt-1.5 flex flex-nowrap items-center justify-between gap-1.5 text-[11px] sm:mt-2 sm:flex-wrap sm:gap-2 sm:text-xs">
+            <div className="flex min-w-0 items-center gap-1.5 sm:flex-wrap sm:gap-2">
               {wsConnected && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/25 px-2 py-0.5 text-[10px] font-black text-emerald-200">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/25 px-1.5 py-0.5 text-[10px] font-black text-emerald-200 sm:px-2">
                   <Wifi className="h-3 w-3" />
-                  {tr('Kết nối trực tiếp ổn định', 'Live connection stable')}
+                  <span className="hidden sm:inline">{tr('Kết nối trực tiếp ổn định', 'Live connection stable')}</span>
                 </span>
               )}
               {match.isGhost && (
-                <span className="rounded-full border border-indigo-400/40 bg-indigo-500/25 px-2 py-0.5 text-[10px] font-black text-indigo-200">
+                <span className="shrink-0 rounded-full border border-indigo-400/40 bg-indigo-500/25 px-1.5 py-0.5 text-[10px] font-black text-indigo-200 sm:px-2">
                   {tr('Thử thách kỷ lục bạn học', 'Classmate ghost challenge')}
                 </span>
               )}
-              <span className="text-amber-100/90">
+              <span className="truncate text-amber-100/90">
                 {formatOpponentEvent(oppLatestEvent, lang)}
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               {confirmForfeit && (
                 <button
                   type="button"

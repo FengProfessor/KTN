@@ -263,18 +263,26 @@ export function normalizeClaimExpiryForQuestion(q, nowMs = Date.now()) {
 
 export function computeQuestionSlaMeta(q, nowMs = Date.now(), answers = []) {
   const answerList = Array.isArray(answers) ? answers : (Array.isArray(q?.answers) ? q.answers : []);
-  const hasTeacherAnswer = answerList.some(
-    (a) => a && a.status !== 'hidden' && (a.author_role === 'teacher' || a.author_role === 'admin')
-  );
-  const ansCount = Math.max(Number(q?.answer_count ?? q?.answersCount ?? 0) || 0, answerList.filter((a) => a && a.status !== 'hidden').length);
-  const isResolvedOrAnswered = q?.status === 'resolved' || q?.status === 'answered' || hasTeacherAnswer || ansCount > 0;
+  const hasTeacherAnswer =
+    Boolean(
+      q?.hasTeacherAnswer ??
+      q?.has_teacher_answer ??
+      q?.first_teacher_answered_at ??
+      q?.firstTeacherAnsweredAt ??
+      q?.first_answered_at ??
+      q?.firstAnsweredAt
+    ) ||
+    answerList.some(
+      (a) => a && a.status !== 'hidden' && (a.author_role === 'teacher' || a.author_role === 'admin' || a.authorRole === 'teacher' || a.authorRole === 'admin')
+    );
+  const isResolvedOrAnswered = q?.status === 'resolved' || q?.status === 'answered' || hasTeacherAnswer;
   const createdMs = toEpochMs(q?.created_at || q?.createdAt, nowMs);
   const elapsedHours = Math.max(0, Number(((nowMs - createdMs) / 3600000).toFixed(1)));
   const businessWaitMinutes = computeBusinessElapsedMinutesVn(createdMs, nowMs);
 
   let slaStatus = 'normal';
   if (!isResolvedOrAnswered && q?.status !== 'hidden') {
-    if (nowMs - createdMs >= FORUM_COMPETITION_CONFIG.LONG_PENDING_HOURS * 3600 * 1000) {
+    if (businessWaitMinutes >= FORUM_COMPETITION_CONFIG.LONG_PENDING_HOURS * 60) {
       slaStatus = 'overdue_12h';
     } else if (businessWaitMinutes >= FORUM_COMPETITION_CONFIG.FAST_RESPONSE_MAX_BUSINESS_MINUTES) {
       slaStatus = 'warn_2h';
@@ -1107,8 +1115,19 @@ export async function runForumSlaAndClaimCron(env, deps, options = {}) {
   for (const q of Array.isArray(allQs) ? allQs : []) {
     if (!q || q.status === 'hidden' || q.status === 'resolved' || q.status === 'answered') continue;
     const qAns = answersByQ.get(String(q.id)) || [];
-    const hasTeacherAns = qAns.some((a) => a.author_role === 'teacher' || a.author_role === 'admin');
-    if (hasTeacherAns || qAns.length > 0) continue;
+    const hasTeacherAns =
+      Boolean(
+        q.has_teacher_answer ??
+        q.hasTeacherAnswer ??
+        q.first_teacher_answered_at ??
+        q.firstTeacherAnsweredAt ??
+        q.first_answered_at ??
+        q.firstAnsweredAt
+      ) ||
+      qAns.some(
+        (a) => a && a.status !== 'hidden' && (a.author_role === 'teacher' || a.author_role === 'admin' || a.authorRole === 'teacher' || a.authorRole === 'admin')
+      );
+    if (hasTeacherAns) continue;
 
     const sla = computeQuestionSlaMeta(q, nowMs, qAns);
     const shortCourse =

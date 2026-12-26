@@ -8,12 +8,24 @@ import type { FlashcardItem } from '../data/types';
 export type FlashcardAudioSource = 'native' | 'tts' | 'unavailable';
 
 let activeAudio: HTMLAudioElement | null = null;
+let sharedAudio: HTMLAudioElement | null = null;
+let audioPlaySeq = 0;
+
+function getSharedAudio(): HTMLAudioElement | null {
+  if (typeof Audio === 'undefined') return null;
+  if (!sharedAudio) {
+    sharedAudio = new Audio();
+    sharedAudio.preload = 'auto';
+  }
+  return sharedAudio;
+}
 
 export function resolveFlashcardAssetBase(): string {
   return resolveNativeAssetBase();
 }
 
 export function stopFlashcardAudio(): void {
+  audioPlaySeq += 1;
   if (activeAudio) {
     try {
       activeAudio.onended = null;
@@ -97,6 +109,7 @@ export async function playNativeChineseWord(
   }
 ): Promise<FlashcardAudioSource> {
   stopFlashcardAudio();
+  const mySeq = ++audioPlaySeq;
 
   const ttsRate = options?.rate ?? 0.88;
   const audioUrl = resolveNativeChineseAudioUrl(text, {
@@ -106,44 +119,64 @@ export async function playNativeChineseWord(
   });
 
   if (audioUrl && typeof Audio !== 'undefined') {
+    const audio = getSharedAudio();
+    if (!audio) {
+      if (mySeq !== audioPlaySeq) return 'unavailable';
+      return speakChineseTts(text, ttsRate);
+    }
+
     let didFallback = false;
 
     const fallbackToTts = (): 'tts' | 'unavailable' => {
+      if (mySeq !== audioPlaySeq) return 'unavailable';
       if (didFallback) return 'tts';
       didFallback = true;
-      if (activeAudio) {
+      if (activeAudio === audio) {
         activeAudio = null;
       }
       return speakChineseTts(text, ttsRate);
     };
 
     try {
-      const audio = new Audio(audioUrl);
+      audio.pause();
+      audio.src = audioUrl;
       audio.playbackRate = options?.rate ?? 1;
       activeAudio = audio;
 
       audio.onended = () => {
-        if (activeAudio === audio) {
+        if (mySeq === audioPlaySeq && activeAudio === audio) {
           activeAudio = null;
         }
       };
 
       audio.onerror = () => {
-        if (activeAudio === audio) {
+        if (mySeq === audioPlaySeq && activeAudio === audio) {
           fallbackToTts();
         }
       };
 
       await audio.play();
+      if (mySeq !== audioPlaySeq) {
+        return 'unavailable';
+      }
       if (didFallback) {
         return 'tts';
       }
       return 'native';
-    } catch {
+    } catch (err) {
+      if (
+        mySeq !== audioPlaySeq ||
+        (err && typeof err === 'object' && 'name' in err && (err as { name?: string }).name === 'AbortError')
+      ) {
+        return 'unavailable';
+      }
       return fallbackToTts();
     }
   }
 
+  if (mySeq !== audioPlaySeq) {
+    return 'unavailable';
+  }
   return speakChineseTts(text, ttsRate);
 }
 

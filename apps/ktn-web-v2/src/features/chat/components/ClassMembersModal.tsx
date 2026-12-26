@@ -684,7 +684,7 @@ export const ClassMembersModal: React.FC<ClassMembersModalProps> = ({
                             </span>
                             {item.expired && (
                               <span className="rounded bg-stone-700 px-1 py-0.5 text-[9px] text-stone-200">
-                                {tr('Hết hạn 60d', 'Expired')}
+                                {tr('Hết hạn 7d', 'Expired')}
                               </span>
                             )}
                           </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -55,18 +55,31 @@ import {
   mergeTeachingAssignmentsIntoBlocks,
   type CalendarSessionBlock,
 } from '../utils/scheduleCalendarUtils';
-import { GlobalPendingGradingPillAndDrawer } from './GlobalPendingGradingDrawer';
 import { TeacherCompletionAlertBanner } from './TeacherCompletionAlertBanner';
 import { TeacherParentMeetingAlertBanner } from '@/features/parent-meetings/TeacherParentMeetingAlertBanner';
-import { TeacherParentMeetingsModal } from '@/features/parent-meetings/TeacherParentMeetingsModal';
 import {
   TeacherCompletionProofModal,
   type CompletionProofSessionTarget,
 } from './TeacherCompletionProofModal';
 import { TeacherGradingPopup } from './TeacherGradingPopup';
-import { TeacherMonthlyPayrollDrawer } from './TeacherMonthlyPayrollDrawer';
 import { SessionCoTeacherModal } from './SessionCoTeacherModal';
 import { WebStartAnchorModal } from './WebStartAnchorModal';
+
+const GlobalPendingGradingPillAndDrawer = lazy(() =>
+  import('./GlobalPendingGradingDrawer').then((m) => ({
+    default: m.GlobalPendingGradingPillAndDrawer,
+  }))
+);
+const TeacherParentMeetingsModal = lazy(() =>
+  import('@/features/parent-meetings/TeacherParentMeetingsModal').then((m) => ({
+    default: m.TeacherParentMeetingsModal,
+  }))
+);
+const TeacherMonthlyPayrollDrawer = lazy(() =>
+  import('./TeacherMonthlyPayrollDrawer').then((m) => ({
+    default: m.TeacherMonthlyPayrollDrawer,
+  }))
+);
 import type {
   KtnClassItem,
   KtnClassSession,
@@ -120,15 +133,28 @@ export const TeacherHome: React.FC = () => {
       return ktnApi.getClasses();
     },
     enabled: Boolean(user) || isDemoMode,
+    staleTime: 30_000,
   });
 
   const homeworksQuery = useQuery<KtnHomework[]>({
     queryKey: ['ktn-homeworks', 'teacher-all', user?.email, isDemoMode],
     queryFn: async () => {
       if (isDemoMode) return DEMO_HOMEWORKS;
-      return ktnApi.getHomeworks();
+      const [recent, pending] = await Promise.all([
+        ktnApi.getHomeworks(),
+        ktnApi.getHomeworks({ status: 'pending', limit: 200 }).catch(() => [] as KtnHomework[]),
+      ]);
+      const byId = new Map<string, KtnHomework>();
+      for (const item of pending) {
+        if (item?.id) byId.set(item.id, item);
+      }
+      for (const item of recent) {
+        if (item?.id && !byId.has(item.id)) byId.set(item.id, item);
+      }
+      return byId.size > 0 ? Array.from(byId.values()) : recent;
     },
     enabled: Boolean(user) || isDemoMode,
+    staleTime: 30_000,
   });
 
   const classesList = useMemo(() => {
@@ -164,6 +190,7 @@ export const TeacherHome: React.FC = () => {
       return Object.fromEntries(entries);
     },
     enabled: confirmedClassCodes.length > 0 && (Boolean(user) || isDemoMode),
+    staleTime: 30_000,
   });
 
   const teachingAssignmentsQuery = useQuery<{
@@ -806,6 +833,7 @@ export const TeacherHome: React.FC = () => {
       closePopover();
       void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
@@ -882,6 +910,7 @@ export const TeacherHome: React.FC = () => {
       closePopover();
       void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
@@ -964,6 +993,7 @@ export const TeacherHome: React.FC = () => {
       setQuickAddError('');
       void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
@@ -1273,7 +1303,7 @@ export const TeacherHome: React.FC = () => {
   return (
     <div data-testid="teacher-home" className="space-y-3">
       {/* Proactive Unconfirmed Session Alert Banner (in-flow, 0% jargon) */}
-      <TeacherCompletionAlertBanner />
+      <TeacherCompletionAlertBanner variant="strip" />
       <TeacherParentMeetingAlertBanner onOpenClassModal={openPmHub} />
 
       {/* Compact Lesson Q&A & Competition Pill */}
@@ -1281,7 +1311,7 @@ export const TeacherHome: React.FC = () => {
         (forumSummaryQuery.data.unansweredCount > 0 || forumSummaryQuery.data.myPoints > 0) && (
           <div
             data-testid="teacher-home-forum-strip"
-            className={`flex flex-col gap-2 rounded-2xl border px-3 py-2 text-xs shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:px-3.5 ${
+            className={`flex flex-row items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-xs shadow-2xs sm:px-3.5 ${
               forumSummaryQuery.data.overdue12hCount > 0
                 ? 'border-rose-200 bg-rose-50/70'
                 : forumSummaryQuery.data.unansweredCount > 0
@@ -1289,7 +1319,7 @@ export const TeacherHome: React.FC = () => {
                 : 'border-stone-200 bg-white'
             }`}
           >
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
               <span className="inline-flex items-center gap-1.5 font-bold text-stone-900">
                 <MessageSquare className="h-3.5 w-3.5 shrink-0 text-red-800" />
                 {forumSummaryQuery.data.unansweredCount > 0
@@ -1322,7 +1352,7 @@ export const TeacherHome: React.FC = () => {
               type="button"
               data-testid="teacher-home-open-forum-btn"
               onClick={() => navigate('/teacher?tab=forum')}
-              className="inline-flex min-h-[38px] w-full shrink-0 items-center justify-center gap-1 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900 sm:w-auto"
+              className="inline-flex min-h-[34px] w-auto shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-900"
             >
               <span>{tr('Hỏi đáp →', 'Q&A →')}</span>
             </button>
@@ -1369,7 +1399,7 @@ export const TeacherHome: React.FC = () => {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar sm:w-auto sm:flex-wrap sm:overflow-visible">
           {teacherAttentionTuitionClass && (
             <button
               type="button"
@@ -1379,7 +1409,7 @@ export const TeacherHome: React.FC = () => {
                   `/teacher/classes?class=${encodeURIComponent(teacherAttentionTuitionClass.classCode)}&tuition=1`
                 )
               }
-              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-bold shadow-2xs transition-colors ${
+              className={`inline-flex min-h-[34px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-bold shadow-2xs transition-colors ${
                 teacherAttentionTuitionClass.overdueCount > 0
                   ? 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
                   : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
@@ -1393,7 +1423,9 @@ export const TeacherHome: React.FC = () => {
               </span>
             </button>
           )}
-          <TeacherMonthlyPayrollDrawer />
+          <Suspense fallback={null}>
+            <TeacherMonthlyPayrollDrawer />
+          </Suspense>
           {classesList.length > 0 && (
             <>
               <button
@@ -1418,13 +1450,13 @@ export const TeacherHome: React.FC = () => {
                   setQuickAddError('');
                   setQuickAddModalOpen(true);
                 }}
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
+                className="inline-flex min-h-[38px] shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
                 title={tr('Thêm 1 buổi dạy bù hoặc tăng cường mà không đổi lịch cố định', 'Add one-off extra session without changing weekly schedule')}
               >
                 <Plus className="h-3.5 w-3.5 text-emerald-700" />
                 <span>{tr('Thêm buổi lẻ', 'Add session')}</span>
               </button>
-              <div className="relative">
+              <div className="relative shrink-0">
                 <button
                   type="button"
                   data-testid="teacher-home-edit-schedule-btn"
@@ -1435,7 +1467,7 @@ export const TeacherHome: React.FC = () => {
                       setScheduleClassPickerOpen((prev) => !prev);
                     }
                   }}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-extrabold text-stone-700 hover:bg-stone-50"
+                  className="inline-flex min-h-[38px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-extrabold text-stone-700 hover:bg-stone-50"
                   title={tr('Sửa lịch học cố định của lớp hoặc đổi/thêm buổi lẻ', 'Edit weekly schedule or adjust single sessions')}
                 >
                   <CalendarDays className="h-3.5 w-3.5 text-red-800" />
@@ -1471,19 +1503,21 @@ export const TeacherHome: React.FC = () => {
               </div>
             </>
           )}
-          <GlobalPendingGradingPillAndDrawer
-            pendingHomeworks={pendingHomeworks}
-            onSelectHomework={(hw, orderedList) => {
-              setGradingTargetHw(hw);
-              setGradingQueue(Array.isArray(orderedList) && orderedList.length > 0 ? orderedList : pendingHomeworks);
-            }}
-          />
+          <Suspense fallback={null}>
+            <GlobalPendingGradingPillAndDrawer
+              pendingHomeworks={pendingHomeworks}
+              onSelectHomework={(hw, orderedList) => {
+                setGradingTargetHw(hw);
+                setGradingQueue(Array.isArray(orderedList) && orderedList.length > 0 ? orderedList : pendingHomeworks);
+              }}
+            />
+          </Suspense>
         </div>
 
         {classesList.length > 1 && (
           <div
             data-testid="teacher-calendar-class-legend"
-            className="flex w-full flex-wrap items-center gap-1.5 border-t border-stone-100 pt-2"
+            className="flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-stone-100 pt-2 sm:flex-wrap"
           >
             {classesList.map((c) => {
               const theme = getClassColorTheme(c.id, classColorMap);
@@ -1491,7 +1525,7 @@ export const TeacherHome: React.FC = () => {
                 <span
                   key={c.id}
                   data-class-color={theme.id}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${theme.legendClass}`}
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${theme.legendClass}`}
                 >
                   <span className={`h-2 w-2 rounded-full ${theme.dotClass}`} />
                   <span>{c.id}</span>
@@ -2557,15 +2591,20 @@ export const TeacherHome: React.FC = () => {
                         </a>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
                             pinPopover();
                             try {
-                              void Promise.resolve(navigator.clipboard?.writeText?.(currentUrl)).catch(() => undefined);
+                              if (typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function') {
+                                await navigator.clipboard.writeText(currentUrl);
+                                setLinkCopied(true);
+                                setTimeout(() => setLinkCopied(false), 1800);
+                              }
                             } catch {
-                              // ignore unsupported clipboard error
+                              addToast({
+                                title: tr('Không thể sao chép liên kết', 'Could not copy link'),
+                                variant: 'error',
+                              });
                             }
-                            setLinkCopied(true);
-                            setTimeout(() => setLinkCopied(false), 1800);
                           }}
                           className={`inline-flex h-8 w-8 items-center justify-center rounded border transition-colors ${
                             linkCopied
@@ -3951,13 +3990,15 @@ export const TeacherHome: React.FC = () => {
         onClose={() => setCoTeacherTarget(null)}
       />
 
-      <TeacherParentMeetingsModal
-        open={pmHubState.open}
-        summary={null}
-        allClasses={teacherPmQuery.data?.classes || []}
-        initialClassCode={pmHubState.classCode}
-        onClose={() => setPmHubState({ open: false, classCode: null })}
-      />
+      <Suspense fallback={null}>
+        <TeacherParentMeetingsModal
+          open={pmHubState.open}
+          summary={null}
+          allClasses={teacherPmQuery.data?.classes || []}
+          initialClassCode={pmHubState.classCode}
+          onClose={() => setPmHubState({ open: false, classCode: null })}
+        />
+      </Suspense>
 
       {quickAddModalOpen && (
         <div

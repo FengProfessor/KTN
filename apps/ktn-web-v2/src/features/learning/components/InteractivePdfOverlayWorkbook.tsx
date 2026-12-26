@@ -32,6 +32,7 @@ import {
 import { VoiceRecorder } from '@/features/chat/components/VoiceRecorder';
 import { formatChatTimestamp } from '@/lib/utils';
 import { useI18n } from '@/i18n';
+import { useAuthStore } from '@/stores/useAuthStore';
 import type { KtnLearningMaterial, KtnUserSession } from '@/types/ktn.types';
 import type {
   SbtInteractiveWorksheet,
@@ -94,8 +95,62 @@ type ActivePopoverItem =
   | { kind: 'question'; question: SbtQuestion }
   | { kind: 'practice'; practice: PdfPracticeItemPin; printedPage: number };
 
-function getDraftKey(courseId: string, lessonNum: number): string {
+function isMockExamBundle(
+  overlayConfig: Pick<HskPdfOverlayConfig, 'key'>,
+  worksheet?: Pick<SbtInteractiveWorksheet, 'key' | 'titleVi' | 'titleZh'> | null
+): boolean {
+  if (overlayConfig.key?.startsWith('mock:')) return true;
+  if (worksheet?.key?.startsWith('mock:')) return true;
+  const title = `${worksheet?.titleVi || ''} ${worksheet?.titleZh || ''}`.toLowerCase();
+  return title.includes('mock') || title.includes('đề thi thử') || title.includes('模拟');
+}
+
+function normalizeDraftEmail(email?: string | null): string {
+  return String(email || '').trim().toLowerCase();
+}
+
+function getBaseDraftKey(
+  courseId: string,
+  lessonNum: number,
+  options?: { isSgk?: boolean; isMock?: boolean }
+): string {
+  if (options?.isSgk) {
+    return `ktn_sgk_ws_v1_${courseId}_L${lessonNum}`;
+  }
+  if (options?.isMock) {
+    return `ktn_mock_ws_v1_${courseId}`;
+  }
   return `ktn_sbt_ws_v1_${courseId}_L${lessonNum}`;
+}
+
+function getDraftKey(
+  courseId: string,
+  lessonNum: number,
+  options?: { isSgk?: boolean; isMock?: boolean; email?: string | null }
+): string {
+  const baseKey = getBaseDraftKey(courseId, lessonNum, options);
+  const cleanEmail = normalizeDraftEmail(options?.email);
+  return cleanEmail ? `${baseKey}:${cleanEmail}` : baseKey;
+}
+
+function readDraftAnswers(baseDraftKey: string, email?: string | null): Record<string, string> {
+  try {
+    const cleanEmail = normalizeDraftEmail(email);
+    const scopedKey = cleanEmail ? `${baseDraftKey}:${cleanEmail}` : baseDraftKey;
+    const scopedSaved = localStorage.getItem(scopedKey);
+    if (scopedSaved !== null) {
+      return scopedSaved ? (JSON.parse(scopedSaved) as Record<string, string>) : {};
+    }
+    if (scopedKey !== baseDraftKey) {
+      const legacySaved = localStorage.getItem(baseDraftKey);
+      if (legacySaved !== null) {
+        return legacySaved ? (JSON.parse(legacySaved) as Record<string, string>) : {};
+      }
+    }
+    return {};
+  } catch {
+    return {};
+  }
 }
 
 function formatShortTrackLabel(
@@ -247,6 +302,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
   const [shouldRender, setShouldRender] = useState<boolean>(pageIndex < 3 || forceRender);
   const [renderedPage, setRenderedPage] = useState<string | undefined>(undefined);
   const [isRendering, setIsRendering] = useState<boolean>(false);
+  const [canvasAspectRatio, setCanvasAspectRatio] = useState<string | undefined>(undefined);
   const [showVoiceRecorder, setShowVoiceRecorder] = useState<boolean>(false);
   const [showPageGuide, setShowPageGuide] = useState<boolean>(false);
 
@@ -319,27 +375,67 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
   }, [pageCfg.questionOverlays]);
 
   useEffect(() => {
-    if (shouldRender) return;
     const node = containerRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
       setShouldRender(true);
       return;
     }
-    const obs = new IntersectionObserver(
+
+    const renderObs = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           setShouldRender(true);
-          obs.disconnect();
         }
       },
-      { rootMargin: '600px 0px' }
+      { rootMargin: '1400px 0px' }
     );
-    obs.observe(node);
-    return () => obs.disconnect();
-  }, [shouldRender]);
+
+    const evictObs = new IntersectionObserver(
+      (entries) => {
+        const isOutside = entries.some((e) => {
+          if (e.isIntersecting) return false;
+          const top = e.boundingClientRect?.top ?? 0;
+          const height = e.boundingClientRect?.height ?? 0;
+          // Guard against synthetic zero-rect observers during initial mount
+          if (top === 0 && height === 0) return false;
+          return true;
+        });
+        if (isOutside && !forceRender) {
+          setShouldRender(false);
+        }
+      },
+      { rootMargin: '2800px 0px' }
+    );
+
+    renderObs.observe(node);
+    evictObs.observe(node);
+    return () => {
+      renderObs.disconnect();
+      evictObs.disconnect();
+    };
+  }, [forceRender]);
 
   useEffect(() => {
-    if (!shouldRender || !pdfDoc || isLoadingDoc || !canvasRef.current) return;
+    if (!shouldRender) {
+      try {
+        renderTaskRef.current?.cancel?.();
+      } catch {
+        // ignore
+      }
+      renderTaskRef.current = null;
+      const canvas = canvasRef.current;
+      if (canvas) {
+        if (canvas.width > 0 && canvas.height > 0) {
+          setCanvasAspectRatio(`${canvas.width} / ${canvas.height}`);
+        }
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      setRenderedPage(undefined);
+      setIsRendering(false);
+      return;
+    }
+    if (!pdfDoc || isLoadingDoc || !canvasRef.current) return;
     const canvas = canvasRef.current;
     let cancelled = false;
     setIsRendering(true);
@@ -378,39 +474,27 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
 
         const isCropped = cropTop > 0 || cropBot < 100;
         if (isCropped) {
-          const offscreen = document.createElement('canvas');
-          offscreen.width = fullW;
-          offscreen.height = fullH;
-          const offCtx = offscreen.getContext('2d');
-          if (!offCtx) {
-            canvas.width = fullW;
-            canvas.height = fullH;
+          const sy = Math.max(0, Math.min(fullH - 1, Math.floor(fullH * (cropTop / 100))));
+          const sh = Math.max(
+            1,
+            Math.min(fullH - sy, Math.floor(fullH * (cropSpan / 100)))
+          );
+          canvas.width = fullW;
+          canvas.height = sh;
+          setCanvasAspectRatio(`${fullW} / ${sh}`);
+          ctx.save?.();
+          try {
+            ctx.translate?.(0, -sy);
             const task = page.render({ canvasContext: ctx, viewport });
             renderTaskRef.current = task;
             await task.promise;
-          } else {
-            const task = page.render({ canvasContext: offCtx, viewport });
-            renderTaskRef.current = task;
-            await task.promise;
-            if (cancelled) {
-              offscreen.width = 0;
-              offscreen.height = 0;
-              return;
-            }
-            const sy = Math.max(0, Math.min(fullH - 1, Math.floor(fullH * (cropTop / 100))));
-            const sh = Math.max(
-              1,
-              Math.min(fullH - sy, Math.floor(fullH * (cropSpan / 100)))
-            );
-            canvas.width = fullW;
-            canvas.height = sh;
-            ctx.drawImage(offscreen, 0, sy, fullW, sh, 0, 0, fullW, sh);
-            offscreen.width = 0;
-            offscreen.height = 0;
+          } finally {
+            ctx.restore?.();
           }
         } else {
           canvas.width = fullW;
           canvas.height = fullH;
+          setCanvasAspectRatio(`${fullW} / ${fullH}`);
           const task = page.render({ canvasContext: ctx, viewport });
           renderTaskRef.current = task;
           await task.promise;
@@ -440,6 +524,12 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
 
     return () => {
       cancelled = true;
+      try {
+        renderTaskRef.current?.cancel?.();
+      } catch {
+        // ignore
+      }
+      renderTaskRef.current = null;
     };
   }, [
     shouldRender,
@@ -492,6 +582,7 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
       {/* Authentic Scanned PDF Page + Exact % Coordinate Hotspot Overlay */}
       <div
         onContextMenu={(e) => e.preventDefault()}
+        style={!renderedPage && canvasAspectRatio ? { aspectRatio: canvasAspectRatio } : undefined}
         className="relative w-full overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm"
       >
         {(isLoadingDoc || isRendering) && !renderedPage && !docError && (
@@ -1196,11 +1287,13 @@ export const InteractivePdfOverlayWorkbook: React.FC<
     [rolloutFlagsProp]
   );
   const isSgkMode = overlayConfig.documentMode === 'sgk';
-  const isMockMode = Boolean(overlayConfig.key?.startsWith('mock:'));
+  const worksheet = worksheetProp ?? null;
+  const isMockMode = isMockExamBundle(overlayConfig, worksheet);
   const resolvedAudioFilter =
     audioCategoryFilter ?? (isSgkMode ? 'mp3_sgk' : 'mp3_sbt');
 
-  const worksheet = worksheetProp ?? null;
+  const storeUserEmail = useAuthStore((s) => s.user?.email);
+  const activeUserEmail = normalizeDraftEmail(user?.email ?? storeUserEmail);
 
   const questionsById = useMemo(() => {
     const m = new Map<string, SbtQuestion>();
@@ -1212,19 +1305,19 @@ export const InteractivePdfOverlayWorkbook: React.FC<
     return m;
   }, [worksheet]);
 
-  const draftKey = isSgkMode
-    ? `ktn_sgk_ws_v1_${overlayConfig.courseId}_L${overlayConfig.lessonNum}`
-    : overlayConfig.key?.startsWith('mock:')
-    ? `ktn_mock_ws_v1_${overlayConfig.courseId}`
-    : getDraftKey(overlayConfig.courseId, overlayConfig.lessonNum);
-  const [answers, setAnswers] = useState<Record<string, string>>(() => {
-    try {
-      const saved = localStorage.getItem(draftKey);
-      return saved ? (JSON.parse(saved) as Record<string, string>) : {};
-    } catch {
-      return {};
-    }
+  const baseDraftKey = getBaseDraftKey(overlayConfig.courseId, overlayConfig.lessonNum, {
+    isSgk: isSgkMode,
+    isMock: isMockMode,
   });
+  const draftKey = getDraftKey(overlayConfig.courseId, overlayConfig.lessonNum, {
+    isSgk: isSgkMode,
+    isMock: isMockMode,
+    email: activeUserEmail,
+  });
+  const [answers, setAnswers] = useState<Record<string, string>>(() =>
+    readDraftAnswers(baseDraftKey, activeUserEmail)
+  );
+  const hydratedDraftKeyRef = useRef(draftKey);
   const [isChecked, setIsChecked] = useState(false);
   const [activePickerQid, setActivePickerQid] = useState<string | null>(null);
   const [activePopover, setActivePopover] = useState<ActivePopoverItem | null>(null);
@@ -1308,6 +1401,14 @@ export const InteractivePdfOverlayWorkbook: React.FC<
       draftInitialMountRef.current = false;
       return;
     }
+    if (hydratedDraftKeyRef.current !== draftKey) {
+      hydratedDraftKeyRef.current = draftKey;
+      draftDirtyRef.current = false;
+      skipNextDraftSaveRef.current = true;
+      setAnswers(readDraftAnswers(baseDraftKey, activeUserEmail));
+      setIsChecked(false);
+      return;
+    }
     if (skipNextDraftSaveRef.current) {
       skipNextDraftSaveRef.current = false;
       return;
@@ -1324,7 +1425,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
     return () => {
       window.clearTimeout(timer);
     };
-  }, [answers, draftKey]);
+  }, [answers, draftKey, baseDraftKey, activeUserEmail]);
 
   useEffect(() => {
     return () => {
@@ -1441,7 +1542,10 @@ export const InteractivePdfOverlayWorkbook: React.FC<
   const activeAudioSliceRef = useRef(activeAudioSlice);
   activeAudioSliceRef.current = activeAudioSlice;
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const pendingSeekRef = useRef<{ startSec: number; autoPlay: boolean } | null>(null);
+  const pendingSeekRef = useRef<{ startSec: number; autoPlay: boolean; seq: number } | null>(null);
+  const playReqSeqRef = useRef<number>(0);
+  const seekTimerRef = useRef<number | null>(null);
+  const seekCancelRef = useRef<(() => void) | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -1626,6 +1730,57 @@ export const InteractivePdfOverlayWorkbook: React.FC<
 
   const lastReportedTimeRef = useRef<number>(0);
 
+  const clearPendingSeek = useCallback(() => {
+    if (seekTimerRef.current !== null) {
+      window.clearTimeout(seekTimerRef.current);
+      seekTimerRef.current = null;
+    }
+    if (seekCancelRef.current) {
+      const cancel = seekCancelRef.current;
+      seekCancelRef.current = null;
+      cancel();
+    }
+  }, []);
+
+  const enforceAudioSliceEnd = useCallback((el: HTMLAudioElement | null): boolean => {
+    if (!el) return false;
+    const stopAt = activeAudioSliceRef.current?.endSec;
+    if (!stopAt) return false;
+    const t = el.currentTime;
+    if (!Number.isFinite(t) || t < stopAt) return false;
+    try {
+      el.pause();
+    } catch {
+      // ignore
+    }
+    playReqSeqRef.current += 1;
+    clearPendingSeek();
+    setIsPlaying(false);
+    setActiveAudioSlice(null);
+    activeAudioSliceRef.current = null;
+    lastReportedTimeRef.current = t;
+    setCurrentTime(t);
+    return true;
+  }, [clearPendingSeek]);
+
+  useEffect(() => {
+    return () => {
+      playReqSeqRef.current += 1;
+      clearPendingSeek();
+    };
+  }, [clearPendingSeek]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const handleVisibilityChange = () => {
+      enforceAudioSliceEnd(audioRef.current);
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [enforceAudioSliceEnd]);
+
   useEffect(() => {
     if (!isPlaying) return;
     const needsProgressTick =
@@ -1634,25 +1789,16 @@ export const InteractivePdfOverlayWorkbook: React.FC<
     const id = window.setInterval(() => {
       const el = audioRef.current;
       if (!el) return;
+      if (enforceAudioSliceEnd(el)) return;
       const t = el.currentTime;
       if (!Number.isFinite(t)) return;
-      const stopAt = activeAudioSliceRef.current?.endSec;
-      if (stopAt && t >= stopAt) {
-        el.pause();
-        setIsPlaying(false);
-        setActiveAudioSlice(null);
-        activeAudioSliceRef.current = null;
-        lastReportedTimeRef.current = t;
-        setCurrentTime(t);
-        return;
-      }
       if (Math.abs(t - lastReportedTimeRef.current) >= 0.1) {
         lastReportedTimeRef.current = t;
         setCurrentTime(t);
       }
     }, 130);
     return () => window.clearInterval(id);
-  }, [isPlaying, hasLineCues, rolloutFlags.enableLineSyncKaraoke, activeAudioSlice]);
+  }, [isPlaying, hasLineCues, rolloutFlags.enableLineSyncKaraoke, activeAudioSlice, enforceAudioSliceEnd]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = playbackRate;
@@ -1665,53 +1811,77 @@ export const InteractivePdfOverlayWorkbook: React.FC<
   const playbackRateRef = useRef(playbackRate);
   playbackRateRef.current = playbackRate;
 
-  const seekAndPlayEl = useCallback(async (el: HTMLAudioElement, startSec: number, autoPlay: boolean) => {
-    if (Math.abs((el.currentTime || 0) - startSec) > 0.08) {
-      await new Promise<void>((resolve) => {
-        let done = false;
-        const finish = () => {
-          if (done) return;
-          done = true;
-          el.removeEventListener('seeked', finish);
-          resolve();
-        };
-        el.addEventListener('seeked', finish, { once: true });
-        try {
-          el.currentTime = startSec;
-        } catch {
-          finish();
-          return;
-        }
-        window.setTimeout(finish, 350);
-      });
-    }
-    const nextT = el.currentTime || startSec;
-    lastReportedTimeRef.current = nextT;
-    setCurrentTime(nextT);
-    if (autoPlay) {
-      try {
-        el.playbackRate = playbackRateRef.current;
-        await el.play();
-        setIsPlaying(true);
-      } catch {
-        setIsPlaying(false);
+  const seekAndPlayEl = useCallback(
+    async (el: HTMLAudioElement, startSec: number, autoPlay: boolean, reqSeq?: number) => {
+      const seq = reqSeq ?? ++playReqSeqRef.current;
+      if (seq !== playReqSeqRef.current) return;
+      clearPendingSeek();
+
+      if (Math.abs((el.currentTime || 0) - startSec) > 0.08) {
+        await new Promise<void>((resolve) => {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            if (seekTimerRef.current !== null) {
+              window.clearTimeout(seekTimerRef.current);
+              seekTimerRef.current = null;
+            }
+            if (seekCancelRef.current === finish) {
+              seekCancelRef.current = null;
+            }
+            el.removeEventListener('seeked', finish);
+            resolve();
+          };
+          seekCancelRef.current = finish;
+          el.addEventListener('seeked', finish, { once: true });
+          try {
+            el.currentTime = startSec;
+          } catch {
+            finish();
+            return;
+          }
+          seekTimerRef.current = window.setTimeout(finish, 350);
+        });
       }
-    }
-  }, []);
+
+      if (seq !== playReqSeqRef.current) return;
+      const nextT = el.currentTime || startSec;
+      lastReportedTimeRef.current = nextT;
+      setCurrentTime(nextT);
+      if (autoPlay) {
+        try {
+          el.playbackRate = playbackRateRef.current;
+          await el.play();
+          if (seq !== playReqSeqRef.current) return;
+          setIsPlaying(true);
+        } catch {
+          if (seq !== playReqSeqRef.current) return;
+          setIsPlaying(false);
+        }
+      }
+    },
+    [clearPendingSeek]
+  );
 
   const handleTogglePlay = async () => {
     const el = audioRef.current;
     if (!el || !activeTrack?.url) return;
     if (el.paused) {
       userScrollPauseUntilRef.current = 0;
+      const seq = ++playReqSeqRef.current;
       try {
         el.playbackRate = playbackRate;
         await el.play();
+        if (seq !== playReqSeqRef.current) return;
         setIsPlaying(true);
       } catch {
+        if (seq !== playReqSeqRef.current) return;
         setIsPlaying(false);
       }
     } else {
+      playReqSeqRef.current += 1;
+      clearPendingSeek();
       el.pause();
       setIsPlaying(false);
     }
@@ -1728,6 +1898,9 @@ export const InteractivePdfOverlayWorkbook: React.FC<
   };
 
   const handleSelectTrack = (tIdx: number) => {
+    playReqSeqRef.current += 1;
+    clearPendingSeek();
+    pendingSeekRef.current = null;
     try {
       audioRef.current?.pause();
     } catch {
@@ -1735,6 +1908,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
     }
     setIsPlaying(false);
     setActiveAudioSlice(null);
+    activeAudioSliceRef.current = null;
     lastReportedTimeRef.current = 0;
     setCurrentTime(0);
     setSelectedTrackIdx(tIdx);
@@ -1866,6 +2040,10 @@ export const InteractivePdfOverlayWorkbook: React.FC<
     userScrollPauseUntilRef.current = 0;
     const tracks = sbtAudioTracksRef.current;
     if (!tracks.length) return;
+    const seq = ++playReqSeqRef.current;
+    clearPendingSeek();
+    pendingSeekRef.current = null;
+
     const keyLower = opts.trackMatch.toLowerCase();
     const matchedIdx = tracks.findIndex((t) =>
       `${t.name || ''} ${t.filename || ''} ${t.id || ''}`.toLowerCase().includes(keyLower)
@@ -1889,15 +2067,15 @@ export const InteractivePdfOverlayWorkbook: React.FC<
         // ignore
       }
       setIsPlaying(false);
-      pendingSeekRef.current = { startSec: opts.startSec, autoPlay: true };
+      pendingSeekRef.current = { startSec: opts.startSec, autoPlay: true, seq };
       setSelectedTrackIdx(nextIdx);
       return;
     }
 
     const el = audioRef.current;
     if (!el) return;
-    await seekAndPlayEl(el, opts.startSec, true);
-  }, [seekAndPlayEl]);
+    await seekAndPlayEl(el, opts.startSec, true, seq);
+  }, [clearPendingSeek, seekAndPlayEl]);
 
   const allQuestions = useMemo(() => Array.from(questionsById.values()), [questionsById]);
   const autoGradedQuestions = useMemo(
@@ -2661,38 +2839,32 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                 const dur = e.currentTarget.duration;
                 if (Number.isFinite(dur) && dur > 0) setDuration(dur);
                 if (pendingSeekRef.current) {
-                  const { startSec, autoPlay } = pendingSeekRef.current;
+                  const { startSec, autoPlay, seq } = pendingSeekRef.current;
                   pendingSeekRef.current = null;
-                  await seekAndPlayEl(e.currentTarget, startSec, autoPlay);
+                  await seekAndPlayEl(e.currentTarget, startSec, autoPlay, seq);
                 }
               }}
               onCanPlay={async (e) => {
                 if (pendingSeekRef.current) {
-                  const { startSec, autoPlay } = pendingSeekRef.current;
+                  const { startSec, autoPlay, seq } = pendingSeekRef.current;
                   pendingSeekRef.current = null;
-                  await seekAndPlayEl(e.currentTarget, startSec, autoPlay);
+                  await seekAndPlayEl(e.currentTarget, startSec, autoPlay, seq);
                 }
               }}
               onTimeUpdate={(e) => {
+                if (enforceAudioSliceEnd(e.currentTarget)) return;
                 const t = e.currentTarget.currentTime || 0;
-                const endSec = activeAudioSliceRef.current?.endSec;
-                if (endSec && t >= endSec) {
-                  e.currentTarget.pause();
-                  setIsPlaying(false);
-                  setActiveAudioSlice(null);
-                  activeAudioSliceRef.current = null;
-                  lastReportedTimeRef.current = t;
-                  setCurrentTime(t);
-                  return;
-                }
                 if (Math.abs(t - lastReportedTimeRef.current) >= 0.1) {
                   lastReportedTimeRef.current = t;
                   setCurrentTime(t);
                 }
               }}
               onEnded={() => {
+                playReqSeqRef.current += 1;
+                clearPendingSeek();
                 setIsPlaying(false);
                 setActiveAudioSlice(null);
+                activeAudioSliceRef.current = null;
               }}
               onPause={() => setIsPlaying(false)}
               onPlay={() => setIsPlaying(true)}

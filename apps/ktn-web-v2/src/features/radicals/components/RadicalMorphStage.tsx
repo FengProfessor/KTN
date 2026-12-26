@@ -230,6 +230,11 @@ export const RadicalMorphStage: React.FC<RadicalMorphStageProps> = ({
                 data-testid="radical-morph-slider"
                 aria-label={tr('Thanh kéo biến hình tượng hình sang chữ Hán', 'Morph slider')}
                 onChange={(e) => {
+                  if (rafRef.current !== null) {
+                    window.cancelAnimationFrame(rafRef.current);
+                    rafRef.current = null;
+                  }
+                  setIsAnimatingMorph(false);
                   setActiveVariantIdx(0);
                   setMorphProgress(Number(e.target.value));
                 }}

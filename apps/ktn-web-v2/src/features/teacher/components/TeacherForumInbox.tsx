@@ -979,10 +979,10 @@ export const TeacherForumInbox: React.FC = () => {
     const maxBytes = 500 * 1024 * 1024;
     if (file.size > maxBytes) {
       addToast({
-        title: tr('Video vượt quá 50 MB', 'Video exceeds 50 MB'),
+        title: tr('Video vượt quá 500 MB', 'Video exceeds 500 MB'),
         description: tr(
-          'Vui lòng chọn video hướng dẫn ngắn (MP4/MOV/WebM) dưới 50 MB.',
-          'Please choose a short guide video (MP4/MOV/WebM) under 50 MB.'
+          'Vui lòng chọn video hướng dẫn ngắn (MP4/MOV/WebM) dưới 500 MB.',
+          'Please choose a short guide video (MP4/MOV/WebM) under 500 MB.'
         ),
         variant: 'error',
       });
@@ -1046,8 +1046,8 @@ export const TeacherForumInbox: React.FC = () => {
       addToast({
         title: tr('Tệp đính kèm quá lớn', 'Attachment too large'),
         description: tr(
-          'Ảnh/âm thanh đính kèm tối đa 20 MB.',
-          'Image/audio attachments must be under 20 MB.'
+          'Ảnh/âm thanh đính kèm tối đa 50 MB.',
+          'Image/audio attachments must be under 50 MB.'
         ),
         variant: 'error',
       });
@@ -1201,14 +1201,32 @@ export const TeacherForumInbox: React.FC = () => {
       if (lessonFilter !== 'ALL' && Math.max(1, Number(q.lesson_num || 1) || 1) !== Number(lessonFilter)) {
         return false;
       }
-      if (statusFilter === 'unanswered') {
-        const ansCount = q.answer_count || q.answers?.length || 0;
-        if (!isPendingHw(q) && (ansCount > 0 || q.status === 'answered' || q.status === 'resolved')) {
-          return false;
-        }
-      } else if (statusFilter === 'answered') {
-        const ansCount = q.answer_count || q.answers?.length || 0;
-        if (isPendingHw(q) || (ansCount === 0 && q.status !== 'answered' && q.status !== 'resolved')) {
+      if (statusFilter === 'unanswered' || statusFilter === 'answered') {
+        const answers = Array.isArray(q.answers) ? q.answers : [];
+        const hasTeacherAns =
+          q.status === 'answered' ||
+          q.status === 'resolved' ||
+          Boolean(
+            (q as any).hasTeacherAnswer ||
+              (q as any).has_teacher_answer ||
+              (q as any).first_teacher_answered_at ||
+              (q as any).first_answered_at ||
+              (q as any).firstAnsweredAt
+          ) ||
+          answers.some(
+            (a) =>
+              a &&
+              a.status !== 'hidden' &&
+              (a.author_role === 'teacher' ||
+                a.author_role === 'admin' ||
+                (a as any).authorRole === 'teacher' ||
+                (a as any).authorRole === 'admin')
+          );
+        if (statusFilter === 'unanswered') {
+          if (!isPendingHw(q) && hasTeacherAns) {
+            return false;
+          }
+        } else if (isPendingHw(q) || !hasTeacherAns) {
           return false;
         }
       } else if (statusFilter === 'resolved') {

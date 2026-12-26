@@ -223,6 +223,7 @@ self.addEventListener('push', (event) => {
       unitId: notif.unitId || (notif.data && notif.data.unitId) || '',
       consultationId: notif.consultationId || (notif.data && notif.data.consultationId) || '',
       channel: notif.channel || (notif.data && notif.data.channel) || '',
+      recipientRole: notif.recipientRole || notif.recipient_role || (notif.data && (notif.data.recipientRole || notif.data.recipient_role || notif.data.role)) || '',
       messageId: notif.messageId || ''
     },
     vibrate: [200, 100, 200]
@@ -458,9 +459,21 @@ function resolveSwColdOpenUrl(data) {
     } else if (
       type === 'teacher_substitute_assigned' ||
       type === 'teacher_trial_assigned' ||
-      type === 'teacher_assignment_cancelled'
+      type === 'teacher_assignment_cancelled' ||
+      type === 'co_teacher_added' ||
+      type === 'co_teacher_reviewed' ||
+      type === 'class_close_requested' ||
+      type === 'class_close_request' ||
+      type === 'class_close_approved' ||
+      type === 'class_close_rejected'
     ) {
-      route = classCode ? ('/teacher?class=' + encodeURIComponent(classCode)) : '/teacher';
+      const isRealSwClassCode =
+        Boolean(classCode) &&
+        classCode !== 'DẠY THỬ' &&
+        classCode !== 'DAY THU' &&
+        classCode !== 'TRIAL' &&
+        type !== 'teacher_trial_assigned';
+      route = isRealSwClassCode ? ('/teacher?class=' + encodeURIComponent(classCode)) : '/teacher';
     } else if (type === 'teacher_substitute_requested') {
       route = '/admin/teachers';
     } else if (type === 'tuition_due_soon' || type === 'tuition_overdue') {
@@ -508,6 +521,16 @@ function resolveSwColdOpenUrl(data) {
       route = '/admin/blog';
     } else if (type === 'class_created' || type === 'class_teacher_changed') {
       route = classCode ? ('/teacher/classes?class=' + encodeURIComponent(classCode)) : '/teacher/classes';
+    } else if (
+      type === 'schedule_changed' &&
+      String((data && (data.recipientRole || data.recipient_role || data.role)) || '').trim().toLowerCase() === 'teacher'
+    ) {
+      const isRealSwClassCode =
+        Boolean(classCode) &&
+        classCode !== 'DẠY THỬ' &&
+        classCode !== 'DAY THU' &&
+        classCode !== 'TRIAL';
+      route = isRealSwClassCode ? ('/teacher?class=' + encodeURIComponent(classCode)) : '/teacher';
     } else if (
       type === 'class_joined' ||
       type === 'class_reminder' ||

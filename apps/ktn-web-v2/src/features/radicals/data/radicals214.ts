@@ -234,7 +234,7 @@ const EXTENDED_141_TUPLES: CompactRadicalTuple[] = [
   [172, 'zhui_bird', '隹', [], 'zhuī', 'Chuy', 'Chim nhỏ, đuôi ngắn', 'Short-tailed bird', 'animals', 8, 'right', '难', 'nán', 'Khó khăn', 'Difficult', '准备', 'zhǔnbèi', 'Chuẩn bị', 'Prepare', '难'],
   [174, 'qing_blue', '青', [], 'qīng', 'Thanh', 'Xanh biếc, tươi trẻ', 'Green-blue / young', 'nature', 8, 'right', '晴', 'qíng', 'Trời nắng', 'Sunny', '年轻', 'niánqīng', 'Trẻ tuổi', 'Young'],
   [175, 'fei_not', '非', [], 'fēi', 'Phi', 'Không phải, trái ngược', 'Not / wrong', 'symbols', 8, 'right', '排', 'pái', 'Xếp hàng', 'Row', '非常', 'fēicháng', 'Vô cùng', 'Extremely'],
-  [202, 'zhuo_dawn', '龺', [], 'zhuó', 'Trác', 'Nắng mai, rạng đông', 'Rising sun / dawn', 'nature', 8, 'left', '朝', 'zhāo', 'Buổi sáng', 'Morning', '朝代', 'cháodài', 'Triều đại', 'Dynasty', '朝'],
+  [204, 'zhuo_dawn', '龺', [], 'zhuó', 'Trác', 'Nắng mai, rạng đông', 'Rising sun / dawn', 'nature', 8, 'left', '朝', 'zhāo', 'Buổi sáng', 'Morning', '朝代', 'cháodài', 'Triều đại', 'Dynasty', '朝'],
   [205, 'min_frog', '黾', [], 'mǐn', 'Mãnh', 'Con ếch', 'Frog / toad', 'animals', 8, 'bottom', '蝇', 'yíng', 'Con ruồi', 'Fly', '青蛙', 'qīngwā', 'Con ếch', 'Frog', '蛙'],
   [211, 'chi_tooth', '齿', [], 'chǐ', 'Xỉ', 'Răng cửa', 'Teeth', 'people', 8, 'left', '龄', 'líng', 'Tuổi tác', 'Age', '牙齿', 'yáchǐ', 'Răng', 'Teeth'],
 

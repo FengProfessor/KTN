@@ -539,6 +539,7 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] }),
+        queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] }),
         queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] }),
         queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] }),
       ]);
@@ -847,37 +848,37 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
             })}
           </div>
 
-          {hasNativeSelected && (
-            <label className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950">
-              <input
-                type="checkbox"
-                data-testid="co-teacher-replaces-primary-checkbox"
-                checked={true}
-                readOnly
-                className="mt-0.5 h-4 w-4 shrink-0 rounded accent-amber-700"
-              />
-              <span className="font-semibold leading-snug">
-                {tr(
-                  'Tự động áp dụng: Khi có GV bản ngữ, GV bản ngữ tính công chính (0 công chính cho GV lớp). Nếu GV lớp hỗ trợ buổi đó, chọn thêm Trợ giảng = Tôi làm TG.',
-                  'Auto rule: Native teacher holds primary credit (0 primary credit for homeroom teacher). If assisting, add yourself as TA.'
-                )}
-              </span>
-            </label>
-          )}
-
-          {/* Concise 1-line photo reminder (proof photo is uploaded during session completion) */}
-          <p
+          <div
             data-testid="co-teacher-photo-reminder"
-            className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs font-medium leading-snug text-amber-950"
+            className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950"
           >
             <Camera className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-            <span>
-              {tr(
-                'Lưu ý: Nếu có trợ giảng hoặc GV bản ngữ, cần chụp ảnh lớp có đầy đủ các thành viên (bạn, GV bản ngữ, trợ giảng, học sinh) ở bước hoàn thành buổi học.',
-                'Note: If a TA or Native Teacher joins, capture a class photo showing all participants (you, Native Teacher, TA, students) when completing the session.'
+            <div className="space-y-1 leading-snug">
+              {hasNativeSelected && (
+                <label className="flex items-start gap-1.5 font-semibold">
+                  <input
+                    type="checkbox"
+                    data-testid="co-teacher-replaces-primary-checkbox"
+                    checked={true}
+                    readOnly
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded accent-amber-700"
+                  />
+                  <span>
+                    {tr(
+                      'GV bản ngữ tính công chính (0 công chính cho GV lớp). Nếu hỗ trợ, chọn thêm TG = Tôi làm TG.',
+                      'Native teacher holds primary credit (0 for homeroom). If assisting, add yourself as TA.'
+                    )}
+                  </span>
+                </label>
               )}
-            </span>
-          </p>
+              <p className="font-medium">
+                {tr(
+                  'Chụp ảnh lớp có đầy đủ các thành viên (bạn, GV bản ngữ, trợ giảng, học sinh) ở bước hoàn thành buổi học.',
+                  'Capture a class photo with all participants (you, Native Teacher, TA, students) when completing the session.'
+                )}
+              </p>
+            </div>
+          </div>
 
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">

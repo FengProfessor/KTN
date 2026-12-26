@@ -65,6 +65,44 @@ import {
 import { StudentScheduleCalendar } from './StudentScheduleCalendar';
 import { StudentParentMeetingBanner } from '@/features/parent-meetings/StudentParentMeetingBanner';
 
+const ExpiringCourseCountdownBadge: React.FC<{
+  entitlement: OnlineCourseEntitlement | null;
+  lang: 'vi' | 'en';
+  initialNowMs: number;
+}> = React.memo(({ entitlement, lang, initialNowMs }) => {
+  const [tickNowMs, setTickNowMs] = useState<number>(initialNowMs);
+  useEffect(() => {
+    setTickNowMs(initialNowMs);
+  }, [initialNowMs, entitlement?.limitTime, entitlement?.expiresAt]);
+  const expInfo = useMemo(
+    () => computeCourseExpirationInfo(entitlement, tickNowMs, lang),
+    [entitlement, tickNowMs, lang]
+  );
+  useEffect(() => {
+    if (expInfo.statusKey !== 'expiring_soon') return;
+    const timer = window.setInterval(() => {
+      setTickNowMs(getServerNowMs());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [expInfo.statusKey]);
+
+  return (
+    <span
+      data-testid="dashboard-course-expiration-badge"
+      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+        expInfo.isExpired
+          ? 'bg-red-100 text-red-900'
+          : expInfo.statusKey === 'expiring_soon'
+          ? 'bg-amber-100 font-mono text-amber-900'
+          : 'bg-stone-100 text-stone-700'
+      }`}
+    >
+      {expInfo.studentCardText}
+    </span>
+  );
+});
+ExpiringCourseCountdownBadge.displayName = 'ExpiringCourseCountdownBadge';
+
 export const StudentHome: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -164,7 +202,7 @@ export const StudentHome: React.FC = () => {
       if (isDemoMode) return DEMO_COURSES;
       return ktnApi.getCourses();
     },
-    enabled: !hasLiveClassEnrolled && hasAnyCourseEntitlement && (Boolean(user) || isDemoMode),
+    enabled: hasAnyCourseEntitlement && (Boolean(user) || isDemoMode),
   });
 
   // 3. Fetch full class schedule data (scheduleConfig + upcomingSessions + nextSession) ONLY when enrolled in >= 1 class
@@ -277,7 +315,7 @@ export const StudentHome: React.FC = () => {
     if (primaryCourseExpInfo.statusKey !== 'expiring_soon') return;
     const timer = window.setInterval(() => {
       setNowMs(getServerNowMs());
-    }, 1000);
+    }, 60_000);
     return () => window.clearInterval(timer);
   }, [primaryCourseExpInfo.statusKey]);
 
@@ -311,7 +349,7 @@ export const StudentHome: React.FC = () => {
     };
   }, [isDemoMode, user?.email, studentMeQuery, enrolledClassCodes.length, queryClient]);
 
-  // 5. Fetch units for primary entitled course ONLY when no live class (online_only video hero)
+  // 5. Fetch units for primary entitled course whenever student has an active entitled course (including hybrid Live + Video)
   const unitsQuery = useQuery<KtnLessonUnit[]>({
     queryKey: ['ktn-course-units', primaryCourse?.id, user?.email, isDemoMode],
     queryFn: async () => {
@@ -320,7 +358,7 @@ export const StudentHome: React.FC = () => {
       return ktnApi.getCourseUnits(primaryCourse.id);
     },
     enabled:
-      !hasLiveClassEnrolled &&
+      hasAnyCourseEntitlement &&
       Boolean(primaryCourse?.id) &&
       !primaryCourseExpInfo.isExpired &&
       (Boolean(user) || isDemoMode),
@@ -642,18 +680,11 @@ export const StudentHome: React.FC = () => {
                         {progressPercent}%
                       </span>
                     )}
-                    <span
-                      data-testid="dashboard-course-expiration-badge"
-                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
-                        primaryCourseExpInfo.isExpired
-                          ? 'bg-red-100 text-red-900'
-                          : primaryCourseExpInfo.statusKey === 'expiring_soon'
-                          ? 'bg-amber-100 font-mono text-amber-900'
-                          : 'bg-stone-100 text-stone-700'
-                      }`}
-                    >
-                      {primaryCourseExpInfo.studentCardText}
-                    </span>
+                    <ExpiringCourseCountdownBadge
+                      entitlement={primaryCourseEntitlement}
+                      lang={lang === 'en' ? 'en' : 'vi'}
+                      initialNowMs={nowMs}
+                    />
                   </div>
                   <p className="truncate font-display text-xs font-bold text-stone-900 sm:text-sm">
                     {nextLesson?.title

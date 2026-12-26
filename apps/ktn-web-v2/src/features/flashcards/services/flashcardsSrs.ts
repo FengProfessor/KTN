@@ -34,6 +34,7 @@ export interface LevelProgressStats {
 
 export const SRS_INTERVAL_DAYS = [1, 3, 7, 14, 30] as const;
 const DAY_MS = 86_400_000;
+const VN_OFFSET_MS = 7 * 3_600_000;
 const VALID_LEVELS = new Set<FlashcardLevelId>(['lo1', 'lo2', 'lo3', 'lo4', 'lo5', 'lo6', 'lo7']);
 
 const DEFAULT_PREFS: FlashcardsUserPrefs = {
@@ -179,10 +180,10 @@ export function inferDefaultLevelFromUser(user: UserLike | null | undefined): Fl
 }
 
 export function getLocalDayKey(now = Date.now()): string {
-  const d = new Date(now);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
+  const vnDate = new Date(now + VN_OFFSET_MS);
+  const y = vnDate.getUTCFullYear();
+  const m = String(vnDate.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(vnDate.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
 
@@ -209,12 +210,16 @@ export function markCardRemembered(
 
   const nextBox = Math.min(SRS_INTERVAL_DAYS.length, Math.max(1, (prev?.box || 0) + 1));
   const intervalDays = SRS_INTERVAL_DAYS[nextBox - 1];
+  const dueAt =
+    intervalDays >= 1
+      ? Math.floor((now + VN_OFFSET_MS) / DAY_MS + intervalDays) * DAY_MS - VN_OFFSET_MS
+      : now + intervalDays * DAY_MS;
 
   return {
     ...progressMap,
     [cardKey]: {
       box: nextBox,
-      dueAt: now + intervalDays * DAY_MS,
+      dueAt,
       lastReviewedDay: today,
       needsRelearn: false,
       correctCount: (prev?.correctCount || 0) + 1,

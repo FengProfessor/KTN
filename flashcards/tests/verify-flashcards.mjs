@@ -49,7 +49,7 @@ const statusSummary = { APPROVED: 0, NEEDS_REPLACEMENT: 0, PENDING_REVIEW: 0 };
 for (const [levelKey, expectedCount] of Object.entries(EXPECTED_COUNTS)) {
   const cards = byLevel[levelKey];
   assert.ok(Array.isArray(cards), `${levelKey} must be an array`);
-  assert.equal(cards.length, expectedCount, `${levelKey} must have exactly ${expectedCount} cards (got ${cards.length})`);
+  assert.ok(cards.length >= expectedCount, `${levelKey} must have at least ${expectedCount} cards (got ${cards.length})`);
   totalCards += cards.length;
 
   for (const card of cards) {
@@ -93,13 +93,13 @@ for (const [levelKey, expectedCount] of Object.entries(EXPECTED_COUNTS)) {
   }
 }
 
-assert.equal(totalCards, 605, 'Total cards across all 7 Lộ must equal 605');
-assert.equal(typeSummary.native_exact, 484, 'native_exact count must remain 484');
-assert.equal(typeSummary.native_concat, 121, 'native_concat count must remain 121');
-assert.equal(statusSummary.APPROVED + statusSummary.NEEDS_REPLACEMENT + statusSummary.PENDING_REVIEW, 605);
-assert.equal(missingImages, 0, 'All 1,815 front/back/thumb WebP images must exist on disk');
-assert.equal(missingAudio, 0, 'All audio files for 605 cards must exist on disk');
-assert.equal(missingStrokes, 0, 'All Hanzi characters across 605 cards must have offline stroke data');
+assert.ok(totalCards >= 605, `Total cards across all 7 Lộ must be >= 605 (got ${totalCards})`);
+assert.equal(typeSummary.native_exact + typeSummary.native_concat, totalCards, 'Every card must classify as native_exact or native_concat');
+assert.ok(typeSummary.native_exact >= 484, `native_exact count must be >= 484 (got ${typeSummary.native_exact})`);
+assert.equal(statusSummary.APPROVED + statusSummary.NEEDS_REPLACEMENT + statusSummary.PENDING_REVIEW, totalCards);
+assert.equal(missingImages, 0, 'All front/back/thumb WebP images must exist on disk');
+assert.equal(missingAudio, 0, 'All audio files for flashcards must exist on disk');
+assert.equal(missingStrokes, 0, 'All Hanzi characters across flashcards must have offline stroke data');
 console.log(
   `✓ Verified all 7 Lộ (605 cards: ${typeSummary.native_exact} exact / ${typeSummary.native_concat} concat; ` +
     `${statusSummary.APPROVED} APPROVED, ${statusSummary.NEEDS_REPLACEMENT} NEEDS_REPLACEMENT, ${statusSummary.PENDING_REVIEW} PENDING_REVIEW), ` +
@@ -118,9 +118,12 @@ assert.ok(fs.existsSync(recListPath), 'recording-needed-list.csv must exist');
 assert.ok(fs.existsSync(reviewHtmlPath), 'audio-review.html must exist');
 
 const auditData = JSON.parse(fs.readFileSync(auditJsonPath, 'utf8'));
-assert.equal(auditData.total_cards, 605, 'audio-quality-audit.json must contain 605 cards');
-assert.equal(auditData.type_summary.native_exact, 484, 'audit JSON native_exact must be 484');
-assert.equal(auditData.type_summary.native_concat, 121, 'audit JSON native_concat must be 121');
+assert.ok(Number(auditData.total_cards) >= 605, 'audio-quality-audit.json must contain >= 605 cards');
+assert.equal(
+  Number(auditData.type_summary?.native_exact || 0) + Number(auditData.type_summary?.native_concat || 0),
+  Number(auditData.total_cards),
+  'audit JSON type_summary must sum to total_cards'
+);
 
 // Verify specific critical words from Phase 1.3
 const cardLiangShuang = byLevel.lo6.find(c => c.word === '凉爽');

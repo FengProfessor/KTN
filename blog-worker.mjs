@@ -898,15 +898,21 @@ export async function fetchPublishedBlogSitemapEntries(env, deps) {
   const { supabaseRequest } = deps || {};
   if (typeof supabaseRequest !== 'function') return [];
   try {
-    let res = await supabaseRequest(
+    let res = await fetchPaginatedBlogPosts(
+      supabaseRequest,
       env,
-      'ktn_blog_posts?status=eq.published&select=slug,title,cover_image_url,noindex,updated_at,published_at&order=featured.desc,display_order.asc,published_at.desc&limit=1000'
-    ).catch(() => null);
+      'ktn_blog_posts?status=eq.published&select=slug,title,cover_image_url,noindex,updated_at,published_at&order=featured.desc,display_order.asc,published_at.desc',
+      1000,
+      5
+    );
     if (!res?.ok) {
-      res = await supabaseRequest(
+      res = await fetchPaginatedBlogPosts(
+        supabaseRequest,
         env,
-        'ktn_blog_posts?status=eq.published&select=slug,title,cover_image_url,updated_at,published_at&order=featured.desc,display_order.asc,published_at.desc&limit=1000'
-      ).catch(() => null);
+        'ktn_blog_posts?status=eq.published&select=slug,title,cover_image_url,updated_at,published_at&order=featured.desc,display_order.asc,published_at.desc',
+        1000,
+        5
+      );
     }
     if (!res?.ok || !Array.isArray(res.data)) return [];
     return sortBlogPosts(
@@ -916,6 +922,24 @@ export async function fetchPublishedBlogSitemapEntries(env, deps) {
   } catch {
     return [];
   }
+}
+
+async function fetchPaginatedBlogPosts(supabaseRequest, env, basePath, pageSize = 500, maxPages = 10) {
+  const combined = [];
+  let firstRes = null;
+  const sep = basePath.includes('?') ? '&' : '?';
+  for (let page = 0; page < maxPages; page += 1) {
+    const offset = page * pageSize;
+    const res = await supabaseRequest(env, `${basePath}${sep}limit=${pageSize}&offset=${offset}`).catch(() => null);
+    if (page === 0) firstRes = res;
+    if (!res?.ok || !Array.isArray(res.data)) {
+      if (page === 0) return res || { ok: false, data: [] };
+      break;
+    }
+    combined.push(...res.data);
+    if (res.data.length < pageSize) break;
+  }
+  return { ...(firstRes || {}), ok: true, data: combined };
 }
 
 export async function handleBlogRequest(request, env, ctx, deps) {
@@ -1151,9 +1175,12 @@ export async function handleBlogRequest(request, env, ctx, deps) {
 
     let posts = [];
     const [res, analyticsConfig] = await Promise.all([
-      supabaseRequest(
+      fetchPaginatedBlogPosts(
+        supabaseRequest,
         env,
-        'ktn_blog_posts?status=eq.published&select=id,slug,title,seo_title,seo_description,excerpt,tldr_summary,gift_file_json,cover_image_url,cover_image_alt,category,tags,author_display_name,author_title,featured,display_order,reading_time_minutes,published_at,updated_at&order=featured.desc,display_order.asc,published_at.desc&limit=500'
+        'ktn_blog_posts?status=eq.published&select=id,slug,title,seo_title,seo_description,excerpt,tldr_summary,gift_file_json,cover_image_url,cover_image_alt,category,tags,author_display_name,author_title,featured,display_order,reading_time_minutes,published_at,updated_at&order=featured.desc,display_order.asc,published_at.desc',
+        500,
+        10
       ).catch(() => ({ ok: false, data: [] })),
       loadBlogAnalyticsSettings(supabaseRequest, env),
     ]);
@@ -3280,21 +3307,30 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       const baseCols =
         'id,slug,legacy_izteach_id,source,title,seo_title,seo_description,focus_keyword,excerpt,cover_image_url,cover_image_alt,category,tags,toc_json,faq_json,cta_preset,author_email,author_display_name,author_title,status,review_note,reviewed_by,reviewed_at,featured,display_order,word_count,reading_time_minutes,seo_score,published_at,created_at,updated_at,updated_by';
       const proCols = `${baseCols},view_count,unique_reader_count,gift_click_count,consult_click_count,read_complete_count,render_mode,layout_width,scheduled_at,preview_token,canonical_url,noindex,secondary_keywords`;
-      let res = await supabaseRequest(
+      let res = await fetchPaginatedBlogPosts(
+        supabaseRequest,
         env,
-        `ktn_blog_posts?select=${proCols}&order=featured.desc,display_order.asc,updated_at.desc&limit=500`
+        `ktn_blog_posts?select=${proCols}&order=featured.desc,display_order.asc,updated_at.desc`,
+        500,
+        10
       );
       if (!res?.ok) {
         const analyticsCols = `${baseCols},view_count,unique_reader_count,gift_click_count,consult_click_count,read_complete_count`;
-        res = await supabaseRequest(
+        res = await fetchPaginatedBlogPosts(
+          supabaseRequest,
           env,
-          `ktn_blog_posts?select=${analyticsCols}&order=featured.desc,display_order.asc,updated_at.desc&limit=500`
+          `ktn_blog_posts?select=${analyticsCols}&order=featured.desc,display_order.asc,updated_at.desc`,
+          500,
+          10
         );
       }
       if (!res?.ok) {
-        res = await supabaseRequest(
+        res = await fetchPaginatedBlogPosts(
+          supabaseRequest,
           env,
-          `ktn_blog_posts?select=${baseCols}&order=featured.desc,display_order.asc,updated_at.desc&limit=500`
+          `ktn_blog_posts?select=${baseCols}&order=featured.desc,display_order.asc,updated_at.desc`,
+          500,
+          10
         );
       }
       if (!res?.ok) {

@@ -461,37 +461,53 @@ async function listExpiredSupabaseKeysInPrefix(env, prefix, cutoffMs, maxDepth =
   const base = getSupabaseStorageBase(env);
   const expired = [];
   const queue = [{ dir: prefix.replace(/\/+$/, ''), depth: 0 }];
+  const pageLimit = 100;
+  const maxPagesPerDir = 8;
+  const maxListCalls = 12;
+  let listCalls = 0;
 
-  while (queue.length > 0 && expired.length < 200) {
+  while (queue.length > 0 && expired.length < 400 && listCalls < maxListCalls) {
     const { dir, depth } = queue.shift();
-    const res = await fetch(`${base}/object/list/${encodeURIComponent(bucketName)}`, {
-      method: 'POST',
-      headers: getSupabaseStorageHeaders(env, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        prefix: dir,
-        limit: 100,
-        offset: 0,
-        sortBy: { column: 'created_at', order: 'asc' },
-      }),
-    }).catch(() => null);
-    if (!res || !res.ok) continue;
-    const items = await res.json().catch(() => null);
-    if (!Array.isArray(items)) continue;
+    for (let page = 0; page < maxPagesPerDir && expired.length < 400 && listCalls < maxListCalls; page += 1) {
+      listCalls += 1;
+      const res = await fetch(`${base}/object/list/${encodeURIComponent(bucketName)}`, {
+        method: 'POST',
+        headers: getSupabaseStorageHeaders(env, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          prefix: dir,
+          limit: pageLimit,
+          offset: page * pageLimit,
+          sortBy: { column: 'created_at', order: 'asc' },
+        }),
+      }).catch(() => null);
+      if (!res || !res.ok) break;
+      const items = await res.json().catch(() => null);
+      if (!Array.isArray(items) || items.length === 0) break;
 
-    for (const item of items) {
-      const name = String(item?.name || '').trim();
-      if (!name || name === '.emptyFolderPlaceholder') continue;
-      const fullKey = dir ? `${dir}/${name}` : name;
-      // Folder entries in Supabase Storage list have id === null and metadata === null
-      if (!item.id && !item.metadata) {
-        if (depth < maxDepth) {
-          queue.push({ dir: fullKey, depth: depth + 1 });
+      let sawNewerThanCutoffFile = false;
+      for (const item of items) {
+        const name = String(item?.name || '').trim();
+        if (!name || name === '.emptyFolderPlaceholder') continue;
+        const fullKey = dir ? `${dir}/${name}` : name;
+        // Folder entries in Supabase Storage list have id === null and metadata === null
+        if (!item.id && !item.metadata) {
+          if (depth < maxDepth) {
+            queue.push({ dir: fullKey, depth: depth + 1 });
+          }
+          continue;
         }
-        continue;
+        const createdAtMs = Date.parse(item.created_at || item.updated_at || '');
+        if (Number.isFinite(createdAtMs)) {
+          if (createdAtMs < cutoffMs) {
+            expired.push(fullKey);
+          } else {
+            sawNewerThanCutoffFile = true;
+          }
+        }
       }
-      const createdAtMs = Date.parse(item.created_at || item.updated_at || '');
-      if (Number.isFinite(createdAtMs) && createdAtMs < cutoffMs) {
-        expired.push(fullKey);
+
+      if (items.length < pageLimit || sawNewerThanCutoffFile) {
+        break;
       }
     }
   }

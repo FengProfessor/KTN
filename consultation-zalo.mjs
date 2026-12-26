@@ -363,13 +363,101 @@ function buildZaloCsPayload(userId, message, quickReplies) {
   };
 }
 
-async function refreshZaloAccessToken(env) {
-  if (!env?.KTN_ZALO_OA_REFRESH_TOKEN || !env?.KTN_ZALO_APP_ID || !env?.KTN_ZALO_APP_SECRET) {
+const __zaloRotatedTokenCache = new Map();
+
+function getZaloTokenCacheKey(env) {
+  return `${String(env?.KTN_ZALO_APP_ID || '')}:${String(env?.KTN_ZALO_OA_REFRESH_TOKEN || '')}:${String(env?.SUPABASE_URL || '')}`;
+}
+
+function getZaloSupabaseRestConfig(env) {
+  const baseUrl = String(env?.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const apiKey = String(env?.SUPABASE_SERVICE_ROLE_KEY || env?.SUPABASE_KEY || '').trim();
+  if (!baseUrl || !apiKey) return null;
+  return { baseUrl, apiKey };
+}
+
+async function loadPersistedZaloTokenState(env) {
+  const sb = getZaloSupabaseRestConfig(env);
+  if (!sb) return null;
+  try {
+    const res = await fetch(
+      `${sb.baseUrl}/rest/v1/ktn_dlp_alerts?room_id=eq.ZALO_OA_TOKEN_STATE&id=eq.ZALO_OA_TOKEN_DEFAULT&select=blocked_content&limit=1`,
+      {
+        headers: {
+          apikey: sb.apiKey,
+          Authorization: `Bearer ${sb.apiKey}`
+        },
+        signal: AbortSignal.timeout(3500)
+      }
+    );
+    if (!res.ok) return null;
+    const rows = await res.json().catch(() => []);
+    const raw = Array.isArray(rows) && rows[0]?.blocked_content ? rows[0].blocked_content : '';
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (String(parsed?.appId || '') !== String(env?.KTN_ZALO_APP_ID || '')) return null;
+    const accessToken = tidy(parsed?.accessToken, 2000) || '';
+    const refreshToken = tidy(parsed?.refreshToken, 2000) || '';
+    if (!accessToken && !refreshToken) return null;
+    const state = { accessToken, refreshToken, updatedAt: parsed?.updatedAt || null };
+    __zaloRotatedTokenCache.set(getZaloTokenCacheKey(env), state);
+    return state;
+  } catch {
+    return null;
+  }
+}
+
+async function persistRotatedZaloTokenState(env, { accessToken, refreshToken }) {
+  const cacheKey = getZaloTokenCacheKey(env);
+  const prev = __zaloRotatedTokenCache.get(cacheKey) || {};
+  const nextState = {
+    appId: String(env?.KTN_ZALO_APP_ID || ''),
+    accessToken: accessToken || prev.accessToken || '',
+    refreshToken: refreshToken || prev.refreshToken || String(env?.KTN_ZALO_OA_REFRESH_TOKEN || ''),
+    updatedAt: new Date().toISOString()
+  };
+  __zaloRotatedTokenCache.set(cacheKey, nextState);
+  const sb = getZaloSupabaseRestConfig(env);
+  if (!sb) return;
+  try {
+    await fetch(`${sb.baseUrl}/rest/v1/ktn_dlp_alerts?on_conflict=id`, {
+      method: 'POST',
+      headers: {
+        apikey: sb.apiKey,
+        Authorization: `Bearer ${sb.apiKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify([{
+        id: 'ZALO_OA_TOKEN_DEFAULT',
+        room_id: 'ZALO_OA_TOKEN_STATE',
+        sender_email: 'system@khongtunhi.com',
+        sender_name: 'Zalo OA Token Rotator',
+        sender_role: 'system',
+        blocked_content: JSON.stringify(nextState),
+        reason: 'ZALO_OA_TOKEN_ROTATED',
+        resolved: true
+      }]),
+      signal: AbortSignal.timeout(4000)
+    });
+  } catch {
+    // Keep in-memory rotated token if persistence encounters transient network error.
+  }
+}
+
+export async function refreshZaloAccessToken(env, overrideRefreshToken = '') {
+  const cached = __zaloRotatedTokenCache.get(getZaloTokenCacheKey(env));
+  const effectiveRefreshToken =
+    tidy(overrideRefreshToken, 2000) ||
+    tidy(cached?.refreshToken, 2000) ||
+    tidy(env?.KTN_ZALO_OA_REFRESH_TOKEN, 2000) ||
+    '';
+  if (!effectiveRefreshToken || !env?.KTN_ZALO_APP_ID || !env?.KTN_ZALO_APP_SECRET) {
     return null;
   }
   try {
     const form = new URLSearchParams({
-      refresh_token: env.KTN_ZALO_OA_REFRESH_TOKEN,
+      refresh_token: effectiveRefreshToken,
       app_id: String(env.KTN_ZALO_APP_ID),
       grant_type: 'refresh_token'
     });
@@ -384,7 +472,15 @@ async function refreshZaloAccessToken(env) {
     });
     if (!response.ok) return null;
     const data = await response.json();
-    return tidy(data?.access_token, 2000) || null;
+    const nextAccessToken = tidy(data?.access_token, 2000) || null;
+    const nextRefreshToken = tidy(data?.refresh_token, 2000) || effectiveRefreshToken;
+    if (nextAccessToken) {
+      await persistRotatedZaloTokenState(env, {
+        accessToken: nextAccessToken,
+        refreshToken: nextRefreshToken
+      });
+    }
+    return nextAccessToken;
   } catch {
     return null;
   }
@@ -399,7 +495,12 @@ export async function sendZaloMessage(env, { userId, message, conversation, quic
     };
   }
 
-  let accessToken = env?.KTN_ZALO_OA_ACCESS_TOKEN || '';
+  const cachedState = __zaloRotatedTokenCache.get(getZaloTokenCacheKey(env));
+  let accessToken = cachedState?.accessToken || env?.KTN_ZALO_OA_ACCESS_TOKEN || '';
+  if (!accessToken && (cachedState?.refreshToken || env?.KTN_ZALO_OA_REFRESH_TOKEN)) {
+    const persisted = await loadPersistedZaloTokenState(env);
+    accessToken = persisted?.accessToken || '';
+  }
   if (!accessToken) {
     return { ok: false, error: 'Zalo OA chưa cấu hình access token.' };
   }
@@ -426,11 +527,21 @@ export async function sendZaloMessage(env, { userId, message, conversation, quic
 
   try {
     let { response, data } = await sendOnce(accessToken);
-    if ((response.status === 401 || [-216, -124].includes(data?.error)) && env?.KTN_ZALO_OA_REFRESH_TOKEN) {
-      const refreshed = await refreshZaloAccessToken(env);
-      if (refreshed) {
-        accessToken = refreshed;
+    if (response.status === 401 || [-216, -124].includes(data?.error)) {
+      const persisted = await loadPersistedZaloTokenState(env);
+      if (persisted?.accessToken && persisted.accessToken !== accessToken) {
+        accessToken = persisted.accessToken;
         ({ response, data } = await sendOnce(accessToken));
+      }
+      if (
+        (response.status === 401 || [-216, -124].includes(data?.error)) &&
+        (persisted?.refreshToken || cachedState?.refreshToken || env?.KTN_ZALO_OA_REFRESH_TOKEN)
+      ) {
+        const refreshed = await refreshZaloAccessToken(env, persisted?.refreshToken || '');
+        if (refreshed) {
+          accessToken = refreshed;
+          ({ response, data } = await sendOnce(accessToken));
+        }
       }
     }
     if (response.ok && data?.error === 0 && data?.data?.message_id) {

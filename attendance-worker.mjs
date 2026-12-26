@@ -60,13 +60,20 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
       ? Number(url.searchParams.get('sessionNum'))
       : null;
     const reqStudentEmail = normalizeEmail(url.searchParams.get('studentEmail') || '');
+    const hasExplicitLimit = url.searchParams.has('limit');
+    const explicitLimit = hasExplicitLimit
+      ? Math.max(1, Math.min(5000, Math.floor(Number(url.searchParams.get('limit')) || 500)))
+      : null;
+    const explicitOffset = Math.max(0, Math.floor(Number(url.searchParams.get('offset')) || 0));
 
-    let query = 'ktn_attendance?select=*&order=date.desc&limit=500';
+    let baseQuery = 'ktn_attendance?select=*&order=date.desc';
+    let maxTotalRows = 5000;
     if (session.role === 'student') {
       const lifeCheck = await checkStudentLifecycleAccess(env, session.email);
       if (lifeCheck.blockedResponse) return lifeCheck.blockedResponse;
       const studentClassFilter = reqClass ? `&class_code=eq.${encodeURIComponent(reqClass)}` : '';
-      query = `ktn_attendance?student_email=eq.${encodeURIComponent(session.email)}${studentClassFilter}&order=date.desc&limit=200`;
+      baseQuery = `ktn_attendance?student_email=eq.${encodeURIComponent(session.email)}${studentClassFilter}&order=date.desc`;
+      maxTotalRows = 1000;
     } else if (session.role === 'teacher') {
       const checkClassAccess = hasTeacherClassOrActiveAssignmentAccess || hasTeacherClassAccess;
       if (reqClass) {
@@ -82,7 +89,7 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
             403
           );
         }
-        query = `ktn_attendance?class_code=eq.${encodeURIComponent(reqClass)}&order=date.desc&limit=500`;
+        baseQuery = `ktn_attendance?class_code=eq.${encodeURIComponent(reqClass)}&order=date.desc`;
       } else {
         const assignedClasses = await getTeacherAssignedClassCodes(env, session.email);
         if (assignedClasses.length === 0) {
@@ -95,18 +102,40 @@ export async function handleAttendanceRequest(request, url, env, ctx, deps) {
             summary: buildAttendanceSummary([]),
           });
         }
-        query = `ktn_attendance?class_code=in.(${assignedClasses
+        baseQuery = `ktn_attendance?class_code=in.(${assignedClasses
           .map((c) => encodeURIComponent(c))
-          .join(',')})&order=date.desc&limit=500`;
+          .join(',')})&order=date.desc`;
       }
     } else if (reqClass) {
-      query = `ktn_attendance?class_code=eq.${encodeURIComponent(reqClass)}&order=date.desc&limit=500`;
+      baseQuery = `ktn_attendance?class_code=eq.${encodeURIComponent(reqClass)}&order=date.desc`;
     }
 
-    let sbRes = await supabaseRequest(env, query);
-    if ((!sbRes || !sbRes.ok) && sbRes?.status === 400 && query.includes('order=date.desc')) {
-      sbRes = await supabaseRequest(env, query.replace('order=date.desc', 'order=recorded_at.desc'));
-    }
+    const fetchAttendancePages = async (qBase) => {
+      const targetMax = explicitLimit !== null ? explicitLimit : maxTotalRows;
+      const pageSize = Math.min(1000, targetMax);
+      const combined = [];
+      let curOffset = explicitOffset;
+      let lastRes = null;
+      while (combined.length < targetMax) {
+        const take = Math.min(pageSize, targetMax - combined.length);
+        const pageQuery = `${qBase}&limit=${take}&offset=${curOffset}`;
+        let pageRes = await supabaseRequest(env, pageQuery);
+        if ((!pageRes || !pageRes.ok) && pageRes?.status === 400 && pageQuery.includes('order=date.desc')) {
+          pageRes = await supabaseRequest(env, pageQuery.replace('order=date.desc', 'order=recorded_at.desc'));
+        }
+        if (lastRes === null) lastRes = pageRes;
+        if (!pageRes || !pageRes.ok || !Array.isArray(pageRes.data)) {
+          if (combined.length === 0) return pageRes;
+          break;
+        }
+        combined.push(...pageRes.data);
+        if (pageRes.data.length < take) break;
+        curOffset += pageRes.data.length;
+      }
+      return { ...(lastRes || {}), ok: true, data: combined };
+    };
+
+    const sbRes = await fetchAttendancePages(baseQuery);
     if (!sbRes || !sbRes.ok) {
       return jsonResponse(
         {

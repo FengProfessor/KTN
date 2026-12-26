@@ -52,7 +52,12 @@ function ensureChatActivityTracker(): void {
   });
 }
 
-function resolveAdaptivePollInterval(activeMs: number, mediumIdleMs: number, deepIdleMs: number): number | false {
+export function resolveAdaptivePollInterval(
+  activeMs: number,
+  mediumIdleMs: number,
+  deepIdleMs: number,
+  quietPollsCount = 0
+): number | false {
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
     return false;
   }
@@ -64,6 +69,8 @@ function resolveAdaptivePollInterval(activeMs: number, mediumIdleMs: number, dee
   const idleMs = Date.now() - __ktnLastUserActivityAt;
   if (idleMs >= 10 * 60 * 1000) return deepIdleMs;
   if (idleMs >= 2 * 60 * 1000) return mediumIdleMs;
+  if (quietPollsCount >= 8) return Math.max(activeMs, 12000);
+  if (quietPollsCount >= 3) return Math.max(activeMs, 8000);
   return activeMs;
 }
 
@@ -124,6 +131,8 @@ export function useRoomMessages(roomId: string | null) {
   const roomScopeKey = roomId
     ? `${user?.email || 'anon'}::${isDemoMode ? effectiveScenario : 'live'}::${roomId}`
     : '';
+  const lastRoomHeadSigRef = useRef<Record<string, string>>({});
+  const quietPollsByScopeRef = useRef<Record<string, number>>({});
 
   const query = useQuery({
     queryKey: ['chat-messages', roomId, user?.email, isDemoMode, effectiveScenario],
@@ -217,22 +226,40 @@ export function useRoomMessages(roomId: string | null) {
         };
       }
 
+      const msgs = res.messages || [];
+      if (roomScopeKey) {
+        const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+        const nextHeadSig = `${msgs.length}:${lastMsg?.id || ''}:${lastMsg?.created_at || ''}:${Boolean(lastMsg?.recalled)}:${res.pinnedMessage?.messageId || res.pinnedMessage?.content || ''}`;
+        const prevHeadSig = lastRoomHeadSigRef.current[roomScopeKey];
+        if (prevHeadSig && prevHeadSig === nextHeadSig) {
+          quietPollsByScopeRef.current[roomScopeKey] = (quietPollsByScopeRef.current[roomScopeKey] || 0) + 1;
+        } else {
+          lastRoomHeadSigRef.current[roomScopeKey] = nextHeadSig;
+          quietPollsByScopeRef.current[roomScopeKey] = 0;
+        }
+      }
       return {
-        messages: res.messages || [],
+        messages: msgs,
         pinnedMessage: res.pinnedMessage || null,
         pagination: res.pagination || {
           hasMore: false,
           nextCursor: null,
           oldestCreatedAt: null,
           limit: 60,
-          totalAvailable: (res.messages || []).length,
+          totalAvailable: msgs.length,
         },
       };
     },
     enabled: Boolean(roomId) && (Boolean(user) || isDemoMode),
     refetchInterval: isDemoMode
       ? false
-      : () => resolveAdaptivePollInterval(4000, 15000, 60000),
+      : () =>
+          resolveAdaptivePollInterval(
+            4000,
+            15000,
+            60000,
+            roomScopeKey ? quietPollsByScopeRef.current[roomScopeKey] || 0 : 0
+          ),
     refetchIntervalInBackground: false,
     staleTime: 1000,
     retry: (failureCount, err) =>

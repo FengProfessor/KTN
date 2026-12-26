@@ -552,7 +552,7 @@ function isMissingTableRes(res) {
   return /PGRST205|does not exist|relation .* does not exist|not found/i.test(errStr);
 }
 
-async function fetchAllPaginated(env, deps, basePath, pageSize = 1000, maxPages = 20) {
+async function fetchAllPaginated(env, deps, basePath, pageSize = 1000, maxPages = 30) {
   const combined = [];
   let offset = 0;
   let lastRes = { ok: false, data: [] };
@@ -2619,7 +2619,11 @@ export async function loadTuitionExecutiveSummary(env, deps) {
     fetchAllPaginated(
       env,
       deps,
-      'ktn_dlp_alerts?room_id=eq.TUITION_CYCLE_ARCHIVE&order=created_at.desc'
+      'ktn_dlp_alerts?room_id=eq.TUITION_CYCLE_ARCHIVE&select=id,blocked_content,created_at&order=created_at.desc'
+    ).then((r) =>
+      r && !r.ok && Number(r.status) === 400
+        ? fetchAllPaginated(env, deps, 'ktn_dlp_alerts?room_id=eq.TUITION_CYCLE_ARCHIVE&order=created_at.desc')
+        : r
     )
   ]);
   const plansMap = await loadAllClassTuitionPlans(

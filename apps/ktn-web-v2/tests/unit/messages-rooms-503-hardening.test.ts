@@ -310,4 +310,331 @@ describe('GET /api/ktn/messages/rooms 503 Hardening (Worker Subrequest Cap + Cli
     ).rejects.toBeInstanceOf(KtnApiError);
     expect(calls.filter((u) => u.includes('/api/ktn/messages')).length).toBe(1);
   });
+
+  it('eliminates Teacher (/teacher) GET /api/ktn/messages/rooms Error 1102 CPU/subrequest blowup across 420+ classes, 2500+ teaching assignments, and 520+ other-class unread private threads', async () => {
+    const baseTimeMs = Date.parse('2026-12-26T15:59:33.000Z');
+    const todayYmd = new Date().toISOString().slice(0, 10);
+
+    // Register dedicated live-class teacher (no assigned video courses) teaching T-MAIN-01 + 3-day substitute T-SUB-02
+    harness.state.tables.ktn_teachers.push({
+      code: 'GV-SCALE-TEA',
+      email: 'gv.scale@khongtunhi.com',
+      name: 'Cô Thu Hà',
+      active: true,
+      assigned_classes: ['T-MAIN-01'],
+      assigned_courses: [],
+      aliases: ['__class:T-MAIN-01'],
+    });
+    const teacherToken = signTestSessionToken({
+      id: 'GV-SCALE-TEA',
+      code: 'GV-SCALE-TEA',
+      email: 'gv.scale@khongtunhi.com',
+      name: 'Cô Thu Hà',
+      role: 'teacher',
+      roles: ['teacher'],
+      assignedClasses: ['T-MAIN-01'],
+    });
+
+    harness.state.tables.ktn_classes.push(
+      {
+        id: 'T-MAIN-01',
+        name: 'Lớp Chính Cô Hà',
+        teacher_email: 'gv.scale@khongtunhi.com',
+        teacher_code: 'GV-SCALE-TEA',
+        active: true,
+      },
+      {
+        id: 'T-SUB-02',
+        name: 'Lớp Dạy Thay 3 Ngày',
+        teacher_email: 'linh.lam@khongtunhi.com',
+        teacher_code: 'GV-KTN-08',
+        active: true,
+      }
+    );
+
+    // Seed 420 other active classes with heavy schedule_config payloads
+    for (let i = 1; i <= 420; i++) {
+      harness.state.tables.ktn_classes.push({
+        id: `OTHER-CLS-${String(i).padStart(3, '0')}`,
+        name: `Lớp Khác ${i}`,
+        teacher_email: 'linh.lam@khongtunhi.com',
+        teacher_code: 'GV-KTN-08',
+        active: true,
+        schedule_config: {
+          customSessions: Array.from({ length: 25 }, (_, idx) => ({
+            sessionNum: idx + 1,
+            topic: 'Bài giảng mở rộng '.repeat(8),
+          })),
+        },
+      });
+    }
+
+    // Seed 2,500 historical CLASS_TEACHING_ASSIGNMENT records for other teachers + 1 active 3-day substitute assignment for gv.scale
+    for (let i = 1; i <= 2500; i++) {
+      harness.state.tables.ktn_dlp_alerts.push({
+        id: `SUB-HIST-${i}`,
+        room_id: 'CLASS_TEACHING_ASSIGNMENT',
+        sender_email: 'other.gv@khongtunhi.com',
+        blocked_content: JSON.stringify({
+          id: `SUB-HIST-${i}`,
+          type: 'substitute',
+          status: 'completed',
+          classCode: 'OTHER-CLS-001',
+          sessionDate: '2026-10-15',
+          assignedTeacherEmail: 'other.gv@khongtunhi.com',
+        }),
+        created_at: '2026-10-15T08:00:00.000Z',
+      });
+    }
+    harness.state.tables.ktn_dlp_alerts.push({
+      id: 'SUB-ACTIVE-TEA',
+      room_id: 'CLASS_TEACHING_ASSIGNMENT',
+      sender_email: 'gv.scale@khongtunhi.com',
+      blocked_content: JSON.stringify({
+        id: 'SUB-ACTIVE-TEA',
+        type: 'substitute',
+        status: 'assigned',
+        classCode: 'T-SUB-02',
+        sessionDate: todayYmd,
+        assignedTeacherEmail: 'gv.scale@khongtunhi.com',
+      }),
+      created_at: new Date(baseTimeMs).toISOString(),
+    });
+
+    // Seed 520 unread 1:1 threads belonging to OTHER teachers' students + 2 belonging to Cô Hà (primary & secondary enrolled_classes)
+    for (let i = 1; i <= 520; i++) {
+      const em = `other.stu.${String(i).padStart(3, '0')}@khongtunhi.com`;
+      harness.state.tables.ktn_students.push({
+        code: `HV-OTH-${i}`,
+        email: em,
+        name: `HV Lớp Khác ${i}`,
+        class_code: 'OTHER-CLS-001',
+        account_status: 'active',
+      });
+      harness.state.tables.ktn_messages.push({
+        id: `MSG-OTH-${i}`,
+        room_id: `student:${em}`,
+        sender_email: em,
+        sender_name: `HV Lớp Khác ${i}`,
+        sender_role: 'student',
+        content: `Tin nhắn lớp khác ${i}`,
+        created_at: new Date(baseTimeMs + i * 1000).toISOString(),
+      });
+    }
+
+    harness.state.tables.ktn_students.push(
+      {
+        code: 'HV-TEA-01',
+        email: 'my.stu.1@khongtunhi.com',
+        name: 'Bé Minh Khôi',
+        class_code: 'T-MAIN-01',
+        account_status: 'active',
+      },
+      {
+        code: 'HV-TEA-02',
+        email: 'my.stu.2@khongtunhi.com',
+        name: 'Bé Bảo Ngọc',
+        class_code: 'OTHER-CLS-002',
+        enrolled_classes: ['OTHER-CLS-002', 'T-SUB-02'],
+        account_status: 'active',
+      }
+    );
+    harness.state.tables.ktn_messages.push(
+      {
+        id: 'MSG-MY-1A',
+        room_id: 'student:my.stu.1@khongtunhi.com',
+        sender_email: 'my.stu.1@khongtunhi.com',
+        sender_name: 'Bé Minh Khôi',
+        sender_role: 'student',
+        content: 'Cô ơi cho em hỏi bài 1',
+        created_at: new Date(baseTimeMs - 50_000).toISOString(),
+      },
+      {
+        id: 'MSG-MY-1B',
+        room_id: 'student:my.stu.1@khongtunhi.com',
+        sender_email: 'my.stu.1@khongtunhi.com',
+        sender_name: 'Bé Minh Khôi',
+        sender_role: 'student',
+        content: 'Em nộp thêm ảnh vở ạ',
+        created_at: new Date(baseTimeMs - 40_000).toISOString(),
+      },
+      {
+        id: 'MSG-MY-2A',
+        room_id: 'student:my.stu.2@khongtunhi.com',
+        sender_email: 'my.stu.2@khongtunhi.com',
+        sender_name: 'Bé Bảo Ngọc',
+        sender_role: 'student',
+        content: 'Cô dạy thay ơi hôm nay học trang mấy ạ?',
+        created_at: new Date(baseTimeMs - 30_000).toISOString(),
+      }
+    );
+
+    const supabaseUrls: string[] = [];
+    harness.state.fetchInterceptor = async (input: any, init: any, fallbackFetch: any) => {
+      const url = typeof input === 'string' ? input : input?.url || '';
+      supabaseUrls.push(decodeURIComponent(url));
+      return fallbackFetch(input, init);
+    };
+
+    let roomsRes: Response;
+    try {
+      roomsRes = await harness.workerModule.fetch(
+        new Request('http://localhost/api/ktn/messages/rooms', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${teacherToken}` },
+        }),
+        harness.env,
+        { waitUntil: () => {} }
+      );
+    } finally {
+      harness.state.fetchInterceptor = null;
+    }
+
+    expect(roomsRes.status).toBe(200);
+    const body = await roomsRes.json();
+    expect(body.ok).toBe(true);
+    expect(body.role).toBe('teacher');
+
+    // Teacher cold request stays far below Cloudflare's 50-subrequest & CPU ceilings (<= 16 subrequests)
+    expect(supabaseUrls.length).toBeLessThanOrEqual(16);
+
+    // Verify lean projections are enforced for teacher on ktn_classes, ktn_teachers, ktn_courses, and ktn_students
+    expect(
+      supabaseUrls.some((u) =>
+        u.includes('ktn_classes?active=eq.true&select=id,name,teacher_email,teacher_code,active')
+      )
+    ).toBe(true);
+    expect(
+      supabaseUrls.some((u) =>
+        u.includes('ktn_teachers?active=eq.true&select=email,code,name,active')
+      )
+    ).toBe(true);
+    expect(
+      supabaseUrls.some((u) =>
+        u.includes('ktn_courses?teacher_email=ilike.gv.scale@khongtunhi.com&active=eq.true&select=course_id,teacher_email,active')
+      )
+    ).toBe(true);
+    expect(supabaseUrls.some((u) => u.includes('ktn_courses?select=*'))).toBe(false);
+    expect(
+      supabaseUrls.some((u) => u.includes('other.stu.520@khongtunhi.com'))
+    ).toBe(false);
+
+    // Includes both primary class T-MAIN-01 and 3-day substitute class T-SUB-02, and zero other classes
+    const groupIds = (body.groupRooms || []).map((r: any) => r.roomId);
+    expect(groupIds).toContain('class:T-MAIN-01');
+    expect(groupIds).toContain('class:T-SUB-02');
+    expect(groupIds).not.toContain('class:OTHER-CLS-001');
+
+    // Includes ONLY Cô Hà's 2 allowed 1:1 student threads (never starved even though timestamps are older than 520 other students!)
+    const privIds = (body.privateThreads || []).map((r: any) => r.roomId);
+    expect(privIds).toEqual([
+      'student:my.stu.2@khongtunhi.com',
+      'student:my.stu.1@khongtunhi.com',
+    ]);
+    const stu1Thread = (body.privateThreads || []).find(
+      (r: any) => r.roomId === 'student:my.stu.1@khongtunhi.com'
+    );
+    expect(stu1Thread.unreadCount).toBe(2);
+    expect(stu1Thread.studentName).toBe('Bé Minh Khôi');
+  });
+
+  it('filters unread 1:1 history by teacher scope for course-assigned teachers and serves 35s hot-read cache on repeat /teacher polls', async () => {
+    const linhToken = signTestSessionToken({
+      id: 'GV-KTN-08',
+      code: 'GV-KTN-08',
+      email: 'linh.lam@khongtunhi.com',
+      name: 'Cô Lâm Mỹ Linh',
+      role: 'teacher',
+      roles: ['teacher'],
+      assignedClasses: ['YCT2-04', 'YCT3-02'],
+    });
+
+    // Seed 120 unread 1:1 threads for students of another teacher's class + 1 video-only student on Cô Linh's course
+    for (let i = 1; i <= 120; i++) {
+      const em = `unrelated.vid.${i}@khongtunhi.com`;
+      harness.state.tables.ktn_students.push({
+        code: `HV-UNREL-${i}`,
+        email: em,
+        name: `HV Khác ${i}`,
+        class_code: 'HSK1-OTHER',
+        account_status: 'active',
+      });
+      harness.state.tables.ktn_messages.push({
+        id: `MSG-UNREL-${i}`,
+        room_id: `student:${em}`,
+        sender_email: em,
+        sender_name: `HV Khác ${i}`,
+        sender_role: 'student',
+        content: `Tin nhắn không thuộc phạm vi Cô Linh ${i}`,
+        created_at: new Date(Date.parse('2026-12-26T10:00:00Z') + i * 1000).toISOString(),
+      });
+    }
+    harness.state.tables.ktn_students.push({
+      code: 'HV-VID-LINH',
+      email: 'video.linh@khongtunhi.com',
+      name: 'Học Viên Video HSK1',
+      class_code: '',
+      online_courses: [{ id: '6adadba969897b0002482ca5', title: 'HSK 1' }],
+      account_status: 'active',
+    });
+    harness.state.tables.ktn_messages.push({
+      id: 'MSG-VID-LINH-1',
+      room_id: 'student:video.linh@khongtunhi.com',
+      sender_email: 'video.linh@khongtunhi.com',
+      sender_name: 'Học Viên Video HSK1',
+      sender_role: 'student',
+      content: 'Cô Linh ơi bài video số 3 đọc thế nào ạ?',
+      created_at: '2026-12-26T11:00:00.000Z',
+    });
+
+    const queriedUrls: string[] = [];
+    harness.state.fetchInterceptor = async (input: any, init: any, fallbackFetch: any) => {
+      const url = typeof input === 'string' ? input : input?.url || '';
+      queriedUrls.push(decodeURIComponent(url));
+      return fallbackFetch(input, init);
+    };
+
+    try {
+      const res1 = await harness.workerModule.fetch(
+        new Request('https://khongtunhi.com/api/ktn/messages/rooms', {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${linhToken}`,
+            'X-KTN-Enable-Summary-Cache': '1',
+          },
+        }),
+        harness.env,
+        { waitUntil: () => {} }
+      );
+      expect(res1.status).toBe(200);
+      expect(res1.headers.get('X-KTN-Hot-Cache')).toBe('MISS');
+      const d1 = await res1.json();
+      expect((d1.privateThreads || []).some((r: any) => r.roomId === 'student:video.linh@khongtunhi.com')).toBe(true);
+      expect((d1.privateThreads || []).some((r: any) => r.roomId.includes('unrelated.vid.'))).toBe(false);
+
+      // Unread ktn_messages history query must NOT pull unrelated teachers' student rooms
+      const msgHistQueries = queriedUrls.filter((u) => u.includes('ktn_messages?room_id=in.('));
+      expect(msgHistQueries.some((u) => u.includes('unrelated.vid.'))).toBe(false);
+
+      // Second /teacher 30s poll hits MEM hot-read cache with zero extra message/student DB queries
+      const beforeSecondPoll = queriedUrls.length;
+      const res2 = await harness.workerModule.fetch(
+        new Request('https://khongtunhi.com/api/ktn/messages/rooms', {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${linhToken}`,
+            'X-KTN-Enable-Summary-Cache': '1',
+          },
+        }),
+        harness.env,
+        { waitUntil: () => {} }
+      );
+      expect(res2.status).toBe(200);
+      expect(res2.headers.get('X-KTN-Hot-Cache')).toBe('MEM');
+      const afterQueries = queriedUrls.slice(beforeSecondPoll);
+      expect(afterQueries.some((u) => u.includes('ktn_messages') || u.includes('ktn_students'))).toBe(false);
+    } finally {
+      harness.state.fetchInterceptor = null;
+    }
+  });
 });

@@ -21,7 +21,7 @@ export function renderWatchdogDashboardHtml({
       --line: #E7E5E4;
       --crimson: #8B0000;
       --crimson-soft: #FEF2F2;
-      --green: #059669;
+      --green: #047857;
       --green-soft: #ECFDF5;
       --amber: #D97706;
       --amber-soft: #FFFBEB;
@@ -103,7 +103,7 @@ export function renderWatchdogDashboardHtml({
       border: 1px solid #D6D3D1;
       background: #FFFFFF;
       color: var(--ink);
-      font-size: 15px;
+      font-size: 16px;
       outline: none;
     }
     .wd-input:focus {
@@ -1211,12 +1211,26 @@ export function renderWatchdogDashboardHtml({
       }
 
       async function loadOverview(silent) {
+        if (silent && typeof document !== 'undefined' && document.hidden) return;
+        if (state._overviewInFlight) return;
+        state._overviewInFlight = true;
         try {
-          var data = await apiJson('/api/ktn/watchdog/overview', { cache: 'no-store' });
-          state.overview = data;
-          renderOverview();
+          var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var tId = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+          try {
+            var data = await apiJson('/api/ktn/watchdog/overview', {
+              cache: 'no-store',
+              signal: ctrl ? ctrl.signal : undefined
+            });
+            state.overview = data;
+            renderOverview();
+          } finally {
+            if (tId) clearTimeout(tId);
+          }
         } catch (err) {
           if (!silent) showToast(err.message || 'Không tải được dữ liệu kiểm tra.', true);
+        } finally {
+          state._overviewInFlight = false;
         }
       }
 

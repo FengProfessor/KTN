@@ -14,11 +14,13 @@ export interface WatchdogClientReportInput {
   method?: string;
   statusCode?: number;
   errorCode?: string;
+  requestId?: string;
   rawMessage?: string;
   stack?: string;
   silentBackgroundSync?: boolean;
 }
 
+export const KTN_CLIENT_APP_VERSION = '3.14.30';
 const SESSION_STORAGE_KEY = 'ktn_sll_persistent_auth_v2';
 const DEDUPE_TTL_MS = 60_000;
 export const ACTION_LABEL_TTL_MS = 6_000;
@@ -94,7 +96,7 @@ function getApiBase(): string {
   return '';
 }
 
-function getActiveScreenPath(): string {
+export function getActiveClientScreenPath(): string {
   if (typeof window === 'undefined') return '/';
   const hash = String(window.location?.hash || '');
   if (hash.startsWith('#/')) {
@@ -149,7 +151,7 @@ export function reportClientError(input: WatchdogClientReportInput): void {
     if (input.silentBackgroundSync && Number(input.statusCode || 0) < 500) {
       return;
     }
-    const screenPath = getActiveScreenPath();
+    const screenPath = getActiveClientScreenPath();
     const endpoint = String(input.endpoint || '').slice(0, 200);
     if (
       endpoint.includes('/api/ktn/watchdog') ||
@@ -198,6 +200,8 @@ export function reportClientError(input: WatchdogClientReportInput): void {
         method: input.method || '',
         statusCode: input.statusCode || 0,
         errorCode: input.errorCode || '',
+        requestId: input.requestId || '',
+        appVersion: KTN_CLIENT_APP_VERSION,
         lastActionLabel: freshActionLabel,
         rawMessage,
         stack: rawStack,
@@ -231,6 +235,7 @@ export function reportClientApiError(opts: {
   method?: string;
   status?: number;
   code?: string;
+  requestId?: string;
   message?: string;
   isNetworkError?: boolean;
   silentBackgroundSync?: boolean;
@@ -247,6 +252,7 @@ export function reportClientApiError(opts: {
       method,
       statusCode: status,
       errorCode: opts.code || `HTTP_${status}`,
+      requestId: opts.requestId,
       rawMessage: opts.message,
       silentBackgroundSync: opts.silentBackgroundSync,
     });

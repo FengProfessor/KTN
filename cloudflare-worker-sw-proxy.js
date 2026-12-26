@@ -19376,6 +19376,10 @@ function getWatchdogTrafficAcc(nowMs = Date.now()) {
 
 async function flushWatchdogTrafficToSupabase(env, forceZeroRead = false) {
   const acc = getWatchdogTrafficAcc();
+  if (!env?.SUPABASE_URL || !env?.SUPABASE_SERVICE_ROLE_KEY) return null;
+  if (acc.flushing) {
+    try { await acc.flushing; } catch {}
+  }
   const todayStr = getVnDateStrForTraffic();
   if (acc.dateStr !== todayStr) {
     acc.dateStr = todayStr;
@@ -19383,12 +19387,8 @@ async function flushWatchdogTrafficToSupabase(env, forceZeroRead = false) {
   }
   const take = acc.pending;
   if (take <= 0 && !forceZeroRead) return null;
-  if (!env?.SUPABASE_URL || !env?.SUPABASE_SERVICE_ROLE_KEY) return null;
-  if (acc.flushing) {
-    try { await acc.flushing; } catch {}
-  }
 
-  acc.pending = 0;
+  acc.pending = Math.max(0, acc.pending - take);
   acc.lastFlushMs = Date.now();
   const run = (async () => {
     try {
@@ -19446,7 +19446,11 @@ const watchdogDependencies = {
   probeFetch: async (probeUrl, init = {}, probeEnv) => {
     const headers = new Headers(init?.headers || {});
     if (!headers.has('X-KTN-Watchdog-Probe')) headers.set('X-KTN-Watchdog-Probe', '1');
-    const req = new Request(probeUrl, { method: init?.method || 'GET', headers });
+    const req = new Request(probeUrl, {
+      method: init?.method || 'GET',
+      headers,
+      redirect: init?.redirect || 'follow'
+    });
     if (typeof _ktnWatchdogInWorkerFetch === 'function' && probeEnv) {
       const probeCtx = {
         waitUntil(p) {
@@ -19456,17 +19460,44 @@ const watchdogDependencies = {
       };
       return _ktnWatchdogInWorkerFetch(req, probeEnv, probeCtx);
     }
-    return fetch(req, init);
+    const timeoutSignal =
+      init?.signal ||
+      (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(6000)
+        : undefined);
+    return fetch(req, { ...init, ...(timeoutSignal ? { signal: timeoutSignal } : {}) });
+  },
+  resolveMediaTokenIdentity: async (request, env) => {
+    try {
+      const reqUrl = new URL(request.url);
+      const mt = String(reqUrl.searchParams.get('mt') || '').trim();
+      if (!mt) return null;
+      const payload = await verifyMediaToken(mt, getMediaSecret(env));
+      if (!payload || typeof payload !== 'object') return null;
+      const email = normalizeEmail(payload.u || payload.email || payload.owner || '');
+      const scope = String(payload.sc || payload.k || '').trim().toLowerCase();
+      let role = '';
+      if (scope === 'teaching_proof' || scope === 'session-proofs' || scope === 'teacher') {
+        role = 'teacher';
+      } else if (scope === 'blog') {
+        role = 'writer';
+      } else if (scope === 'consultations') {
+        role = 'advisor';
+      } else if (scope === 'homeworks' || scope === 'hls' || scope === 'demo' || scope === 's3relay') {
+        role = 'student';
+      }
+      return { email, role, scope };
+    } catch {
+      return null;
+    }
   },
   verifyOwnerInitialPasscode: async (env, passcode) => {
     const raw = String(passcode || '').trim();
     if (!raw) return false;
     const wdPass = String(env?.KTN_WATCHDOG_PASSCODE || '').trim();
-    if (wdPass && constantTimeEqualStr(raw, wdPass)) return true;
+    if (wdPass && wdPass !== '123456' && constantTimeEqualStr(raw, wdPass)) return true;
     const admPass = String(env?.IZTEACH_ADMIN_PASSWORD || '').trim();
     if (admPass && admPass !== '123456' && constantTimeEqualStr(raw, admPass)) return true;
-    const staffPass = String(env?.KTN_STAFF_AND_TEST_PASSWORD || '').trim();
-    if (staffPass && staffPass.length >= 8 && constantTimeEqualStr(raw, staffPass)) return true;
     if (raw.length >= 6 && env?.KTN_SESSION_SECRET) {
       for (const email of SENIOR_ADMIN_EMAIL_SET) {
         const meta = await getAdminCredentialMeta(env, email).catch(() => null);
@@ -21750,6 +21781,15 @@ export default {
         }
       }
     } catch {}
+    const ktnRequestId = String(
+      request?.headers?.get?.('X-KTN-Request-Id') ||
+        request?.headers?.get?.('cf-ray') ||
+        (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? `req_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`
+          : `req_${Date.now().toString(36)}`)
+    )
+      .replace(/[^A-Za-z0-9._:-]/g, '')
+      .slice(0, 64);
     let response;
     try {
       response = await this._handleFetch(request, env, ctx);
@@ -21792,6 +21832,26 @@ export default {
       }
     } catch {}
     try {
+      if (response && ktnRequestId && Number(response.status || 0) !== 101) {
+        const respPath = new URL(request.url).pathname;
+        if (respPath.startsWith('/api/ktn/') || respPath.startsWith('/api/consultations')) {
+          try {
+            response.headers.set('X-KTN-Request-Id', ktnRequestId);
+          } catch {
+            const prevInternalErr = __ktnResponseInternalError.get(response);
+            const mutableHeaders = new Headers(response.headers);
+            mutableHeaders.set('X-KTN-Request-Id', ktnRequestId);
+            response = new Response(response.body, {
+              status: response.status,
+              statusText: response.statusText,
+              headers: mutableHeaders
+            });
+            if (prevInternalErr) __ktnResponseInternalError.set(response, prevInternalErr);
+          }
+        }
+      }
+    } catch {}
+    try {
       const status = Number(response?.status || 0);
       if (status >= 500 && request.headers.get('X-KTN-Watchdog-Probe') !== '1') {
         const reqUrl = new URL(request.url);
@@ -21799,7 +21859,7 @@ export default {
         if (
           !p.startsWith('/api/ktn/watchdog') &&
           !p.startsWith('/suc-khoe-web') &&
-          (p.startsWith('/api/ktn/') || p.startsWith('/api/consultations'))
+          (p.startsWith('/api/ktn/') || p.startsWith('/api/consultations') || p.startsWith('/api/izteach/'))
         ) {
           const internalErr = __ktnResponseInternalError.get(response) || null;
           let clonedBodyPromise = null;
@@ -21819,7 +21879,7 @@ export default {
               request,
               response,
               session,
-              { internalErr, preReadBodyText }
+              { internalErr, preReadBodyText, requestId: ktnRequestId }
             );
           })().catch((wdErr) => {
             console.warn('[Watchdog] 5xx auto-capture skipped:', wdErr?.message || wdErr);

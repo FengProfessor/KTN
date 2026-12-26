@@ -126,6 +126,9 @@ async function handleDeploy(jobId) {
         throw new Error('Phiên bản đã duyệt không còn nằm trên nhánh chính — dừng phát hành để kiểm tra lại.');
       }
       runCmd('git', ['checkout', proposedSha]);
+      if (baseSha && baseSha !== proposedSha && !runCmdCapture('git', ['cat-file', '-e', `${baseSha}^{commit}`]).ok) {
+        runCmdCapture('git', ['fetch', '--depth=200', 'origin', baseSha]);
+      }
       const hasValidBase =
         Boolean(baseSha) &&
         baseSha !== proposedSha &&
@@ -159,6 +162,18 @@ async function handleDeploy(jobId) {
           f === 'wrangler.toml' ||
           f === 'sw.js'
       ) || !needsWebBuild;
+
+    if (needsWorkerDeploy && !String(process.env.CLOUDFLARE_API_TOKEN || '').trim()) {
+      throw new Error('Thiếu khóa triển khai Cloudflare Worker trên máy phát hành từ xa — dừng trước khi gộp nhánh.');
+    }
+    if (needsWebBuild && !String(process.env.IZTEACH_ADMIN_PASSWORD || '').trim()) {
+      throw new Error('Thiếu khóa quản trị trang giao diện trên máy phát hành từ xa — dừng trước khi gộp nhánh.');
+    }
+
+    const fcRes = runCmdCapture('npm', ['run', 'verify:flashcards']);
+    if (!fcRes.ok) {
+      throw new Error('Lỗi kiểm tra toàn vẹn bộ 605 thẻ từ trước khi đưa lên web');
+    }
 
     if (needsWebBuild) {
       console.log('[Release] Installing Web V2 deps, typechecking & building...');

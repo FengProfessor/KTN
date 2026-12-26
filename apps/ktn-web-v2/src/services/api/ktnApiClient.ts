@@ -73,7 +73,11 @@ import type {
 
 import { normalizeViSearchText, normalizeVietnameseText } from '@/lib/utils';
 import { compressImageIfNeeded } from '@/lib/mediaCompression';
-import { reportClientApiError, reportClientError } from '@/lib/clientErrorReporter';
+import {
+  getActiveClientScreenPath,
+  reportClientApiError,
+  reportClientError,
+} from '@/lib/clientErrorReporter';
 import { trStatic } from '@/i18n';
 
 export type { KtnExerciseAttachment, KtnSessionExercise, KtnTeacherSearchResult };
@@ -634,6 +638,9 @@ export async function ktnRequest<T>(
     if (typeof winSim === 'string' && winSim.trim() && !headers.has('X-KTN-QA-Simulated-Now')) {
       headers.set('X-KTN-QA-Simulated-Now', toHttpHeaderSafeValue(winSim));
     }
+    if (path.startsWith('/api/ktn/') && !headers.has('X-KTN-Client-Screen')) {
+      headers.set('X-KTN-Client-Screen', toHttpHeaderSafeValue(getActiveClientScreenPath()));
+    }
   }
 
   const requestMethod = String(options.method || 'GET').toUpperCase();
@@ -818,6 +825,7 @@ export async function ktnRequest<T>(
       method: options.method || 'GET',
       status: res.status || 500,
       code: errCode,
+      requestId: res.headers.get('X-KTN-Request-Id') || undefined,
       message: telemetryMessage
     });
     throw new KtnApiError({
@@ -983,6 +991,7 @@ export async function consultationStaffRequest<T>(
       method: options.method || 'GET',
       status: res.status || 500,
       code: errCode,
+      requestId: res.headers.get('X-KTN-Request-Id') || undefined,
       message: staffTelemetryMsg
     });
     throw new KtnApiError({
@@ -1108,6 +1117,7 @@ export async function consultationWebRequest<T>(
       method: options.method || 'GET',
       status: res.status || 500,
       code: errCode,
+      requestId: res.headers.get('X-KTN-Request-Id') || undefined,
       message: webTelemetryMsg
     });
     throw new KtnApiError({
@@ -1224,7 +1234,7 @@ async function uploadBinaryWithRelayFallback(params: {
   signal?: AbortSignal;
   onProgress?: (percent: number) => void;
   timeoutMs?: number;
-}): Promise<{ ok: boolean; status: number; fileUrl: string; errorMessage?: string }> {
+}): Promise<{ ok: boolean; status: number; fileUrl: string; errorMessage?: string; requestId?: string }> {
   const { presign, body, signal, onProgress } = params;
   const effectiveContentType =
     String(presign.signedContentType || params.contentType || 'application/octet-stream')
@@ -1240,8 +1250,11 @@ async function uploadBinaryWithRelayFallback(params: {
     ok: boolean;
     status: number;
     jsonData: Record<string, unknown> | null;
+    requestId?: string;
   }> => {
     const isSignedTokenUrl = /[?&]mt=[^&]+/.test(targetUrl);
+    const isKtnRelayEndpoint = /\/api\/ktn\/(?:upload-media|r2\/put)\b/.test(targetUrl);
+    const clientScreen = isKtnRelayEndpoint ? toHttpHeaderSafeValue(getActiveClientScreenPath()) : '';
     if (onProgress && typeof XMLHttpRequest !== 'undefined' && !signal) {
       return new Promise((resolve) => {
         const xhr = new XMLHttpRequest();
@@ -1251,6 +1264,9 @@ async function uploadBinaryWithRelayFallback(params: {
         }
         xhr.timeout = dynamicTimeoutMs;
         xhr.setRequestHeader('Content-Type', effectiveContentType);
+        if (clientScreen) {
+          xhr.setRequestHeader('X-KTN-Client-Screen', clientScreen);
+        }
         xhr.upload.onprogress = (evt) => {
           if (evt.lengthComputable && evt.total > 0) {
             onProgress(Math.min(99, Math.max(5, Math.round((evt.loaded / evt.total) * 100))));
@@ -1268,10 +1284,15 @@ async function uploadBinaryWithRelayFallback(params: {
               // non-JSON response (e.g. raw S3 XML)
             }
           }
+          let xhrReqId = '';
+          try {
+            xhrReqId = isKtnRelayEndpoint ? String(xhr.getResponseHeader('X-KTN-Request-Id') || '').trim() : '';
+          } catch {}
           resolve({
             ok: xhr.status >= 200 && xhr.status < 300,
             status: xhr.status || 502,
-            jsonData: parsed
+            jsonData: parsed,
+            requestId: xhrReqId || undefined
           });
         };
         xhr.onerror = () => resolve({ ok: false, status: 0, jsonData: null });
@@ -1281,9 +1302,13 @@ async function uploadBinaryWithRelayFallback(params: {
     }
 
     try {
+      const uploadHeaders: Record<string, string> = { 'Content-Type': effectiveContentType };
+      if (clientScreen) {
+        uploadHeaders['X-KTN-Client-Screen'] = clientScreen;
+      }
       const res = await fetch(targetUrl, {
         method,
-        headers: { 'Content-Type': effectiveContentType },
+        headers: uploadHeaders,
         body,
         signal,
         referrerPolicy: 'no-referrer',
@@ -1294,7 +1319,8 @@ async function uploadBinaryWithRelayFallback(params: {
       if (method === 'POST' || respCt.includes('json')) {
         parsed = (await res.json().catch(() => null)) as Record<string, unknown> | null;
       }
-      return { ok: res.ok, status: res.status || 502, jsonData: parsed };
+      const fetchReqId = isKtnRelayEndpoint ? String(res.headers.get('X-KTN-Request-Id') || '').trim() : '';
+      return { ok: res.ok, status: res.status || 502, jsonData: parsed, requestId: fetchReqId || undefined };
     } catch (err) {
       if (signal?.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
         throw err;
@@ -1349,7 +1375,8 @@ async function uploadBinaryWithRelayFallback(params: {
       ok: false,
       status: relayRes.status || directRes.status || 502,
       fileUrl: presign.fileUrl,
-      errorMessage: relayMsg
+      errorMessage: relayMsg,
+      requestId: relayRes.requestId || directRes.requestId
     };
   }
 
@@ -1357,7 +1384,7 @@ async function uploadBinaryWithRelayFallback(params: {
     typeof directRes.jsonData?.message === 'string' && directRes.jsonData.message.trim()
       ? directRes.jsonData.message.trim()
       : undefined;
-  return { ok: false, status: directRes.status || 502, fileUrl: presign.fileUrl, errorMessage: directMsg };
+  return { ok: false, status: directRes.status || 502, fileUrl: presign.fileUrl, errorMessage: directMsg, requestId: directRes.requestId };
 }
 
 let explicitLogoutInTab = false;
@@ -2437,6 +2464,7 @@ export const ktnApi = {
         method: 'PUT',
         statusCode: uploadRes.status || 502,
         errorCode: 'STORAGE_UPLOAD_FAILED',
+        requestId: uploadRes.requestId,
         rawMessage: `Storage upload HTTP ${uploadRes.status}`
       });
       throw new KtnApiError({
@@ -2597,6 +2625,7 @@ export const ktnApi = {
           method: 'PUT',
           statusCode: uploadRes.status || 502,
           errorCode: 'HOMEWORK_UPLOAD_FAILED',
+          requestId: uploadRes.requestId,
           rawMessage: `Homework storage upload HTTP ${uploadRes.status}`
         });
         throw new KtnApiError({

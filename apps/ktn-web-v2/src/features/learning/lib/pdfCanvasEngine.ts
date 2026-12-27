@@ -31,6 +31,7 @@ export interface PdfJsPage {
   render: (opts: {
     canvasContext: CanvasRenderingContext2D;
     viewport: PdfJsPageViewport;
+    transform?: number[];
   }) => { promise: Promise<void>; cancel?: () => void };
   cleanup?: () => void;
 }

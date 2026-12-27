@@ -1319,6 +1319,7 @@ export const AdminWorkspace: React.FC = () => {
       classCode?: string;
       studentEmail?: string;
       durationPreset?: CourseDurationPreset;
+      durationMode?: CourseDurationMode;
     }) => {
       setOrderDrawerError(null);
       if (isDemoMode) {
@@ -1343,6 +1344,7 @@ export const AdminWorkspace: React.FC = () => {
         confirmActivation: true,
         studentEmail: params.studentEmail,
         durationPreset: params.durationPreset,
+        durationMode: params.durationMode,
       });
     },
     onSuccess: (res, vars) => {
@@ -9448,23 +9450,61 @@ export const AdminWorkspace: React.FC = () => {
               className="mt-4 rounded-xl border border-dashed border-stone-200 bg-stone-50 p-6 text-center"
             >
               <p className="text-xs font-bold text-stone-800">
-                {tr(
-                  'Không tìm thấy học viên phù hợp với từ khóa',
-                  'No students found matching'
-                )}{' '}
-                &ldquo;{searchInput}&rdquo;.
+                {studentsList.length > 0 && shouldHideTestStudents
+                  ? tr(
+                      'Tất cả học viên trên trang này đều là tài khoản thử đang bị ẩn.',
+                      'All students on this page are hidden test accounts.'
+                    )
+                  : (
+                    <>
+                      {tr(
+                        'Không tìm thấy học viên phù hợp với từ khóa',
+                        'No students found matching'
+                      )}{' '}
+                      &ldquo;{searchInput}&rdquo;.
+                    </>
+                  )}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewStuName(searchInput.trim());
-                  setShowCreateStudentModal(true);
-                }}
-                className="mt-2.5 inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                {tr('Tạo học viên mới', 'Create new student')}
-              </button>
+              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+                {studentsList.length > 0 && shouldHideTestStudents && (
+                  <button
+                    type="button"
+                    onClick={() => setHideTestStudents(false)}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                  >
+                    {tr('Hiện tài khoản thử', 'Show test accounts')}
+                  </button>
+                )}
+                {pageOffset > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setPageOffset((p) => Math.max(0, p - pageLimit))}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                  >
+                    {tr('Trang trước', 'Previous')}
+                  </button>
+                )}
+                {studentSearchQuery.data?.hasMore && (
+                  <button
+                    type="button"
+                    onClick={() => setPageOffset((p) => p + pageLimit)}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-100"
+                  >
+                    {tr('Trang sau', 'Next')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewStuName(searchInput.trim());
+                    setShowCreateStudentModal(true);
+                  }}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-red-800 px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  {tr('Tạo học viên mới', 'Create new student')}
+                </button>
+              </div>
             </div>
           ) : (
             <>

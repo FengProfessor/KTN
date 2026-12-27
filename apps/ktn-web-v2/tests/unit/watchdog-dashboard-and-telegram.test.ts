@@ -282,7 +282,7 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
   });
 
   it('enforces owner-only auth on /suc-khoe-web and personal passcode lockout', async () => {
-    const { env, deps } = createInMemoryDlpDeps();
+    const { env, deps, rows } = createInMemoryDlpDeps();
 
     // Unauthenticated HTML shows login gate + noindex
     const gateRes = await handleWatchdogRequest(
@@ -372,7 +372,10 @@ describe('Watchdog 7-Role Error Dashboard & 1-Tap Telegram Bot', () => {
     expect(newPassLogin.status).toBe(200);
 
     // Magic link from Telegram sets cookie & renders unlocked dashboard
-    const magicToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs());
+    const savedCfg = JSON.parse(rows.get('WD_CFG_DEFAULT')?.blocked_content || '{}');
+    const magicToken = await signWatchdogOwnerToken(env, 3600, deps.nowMs(), {
+      passcodeHash: savedCfg.ownerPasscodeHash || '',
+    });
     const dashRes = await handleWatchdogRequest(
       new Request(`https://khongtunhi.com/suc-khoe-web?t=${encodeURIComponent(magicToken)}`),
       env,

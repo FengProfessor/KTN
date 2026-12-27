@@ -456,14 +456,24 @@ function resolveSwColdOpenUrl(data) {
       route = '/teacher/classes';
     } else if (type === 'teaching_completion_reminder') {
       route = classCode ? ('/teacher?class=' + encodeURIComponent(classCode)) : '/teacher';
+    } else if (type === 'class_close_requested' || type === 'class_close_request') {
+      const recipientRole = String(data.recipientRole || data.targetRole || data.role || '').trim().toLowerCase();
+      const isRealSwClassCode =
+        Boolean(classCode) &&
+        classCode !== 'DẠY THỬ' &&
+        classCode !== 'DAY THU' &&
+        classCode !== 'TRIAL';
+      if (recipientRole === 'admin' || recipientRole === 'senior' || recipientRole === 'ops') {
+        route = isRealSwClassCode ? ('/admin/classes?closeRequest=' + encodeURIComponent(classCode)) : '/admin/classes';
+      } else {
+        route = isRealSwClassCode ? ('/teacher?class=' + encodeURIComponent(classCode)) : '/teacher';
+      }
     } else if (
       type === 'teacher_substitute_assigned' ||
       type === 'teacher_trial_assigned' ||
       type === 'teacher_assignment_cancelled' ||
       type === 'co_teacher_added' ||
       type === 'co_teacher_reviewed' ||
-      type === 'class_close_requested' ||
-      type === 'class_close_request' ||
       type === 'class_close_approved' ||
       type === 'class_close_rejected'
     ) {

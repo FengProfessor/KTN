@@ -3,6 +3,39 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.31] - 2026-12-27
+
+### Fixed & Hardened (Full Audit Remediation of `v3.14.27`–`v3.14.30` + CI Guardrails + Agent Guides)
+- **Khóa CORS & đồng bộ 3 chiều phiên bản (`cloudflare-worker-sw-proxy.js`, `clientErrorReporter.ts`, `package.json`, `scripts/check-security-gate.mjs`)**: Bổ sung `X-KTN-Client-Screen` vào `Access-Control-Allow-Headers` và `X-KTN-Request-Id` vào `Access-Control-Expose-Headers` (cả tuyến media); đồng bộ `3.14.31` ở cả `package.json`, `X-KTN-Worker-Version` và `KTN_CLIENT_APP_VERSION`.
+- **Sửa lỗi P0 học viên bị chặn `403` tệp bài tập/ghi âm chấm bài của giáo viên & `session-proofs/` đồng nghiệp (`cloudflare-worker-sw-proxy.js`)**: Cho phép học viên đọc tệp thuộc thư mục email nhân sự/giáo viên (`isStaffMediaOwnerFolder`, cache 60s) trong `homeworks/` mà vẫn chặn chéo giữa học viên với nhau; nhúng `classCode` khi tải minh chứng mới, sửa regex ranh giới dấu `_`, và tra cứu dự phòng `ktn_class_sessions.proof_image_url` cho giáo viên cùng lớp/dạy thay.
+- **Sửa lỗi P0 Họp phụ huynh dùng sai cú pháp `JSONB` `.cs.{CODE}` (`parent-meeting-worker.mjs`)**: Đổi sang `.cs.${encodeURIComponent(JSON.stringify([classCode]))}` cho `enrolled_classes` & `assigned_classes`; bỏ nhánh fallback chỉ lọc `class_code=eq.` để không rớt học viên học đa lớp và `account_status`.
+- **Khóa P0 thu hồi khóa học, `executive_overview` & `advance-level` (`cloudflare-worker-sw-proxy.js`)**: Bổ sung `course_name` khi tra cứu đơn khác của học viên, fail-closed không thu hồi khi truy vấn lỗi `5xx`, ghi đúng cột `last_sync_error` (thay `last_provisioning_error` không tồn tại), sửa danh sách cột `ktn_orders` trong `executive_overview` (bỏ 7 cột ảo, giữ `note` & `student_name`), hạ trần `maxPages` an toàn 50 subrequest, siết regex `queryMayMatchSecondaryClass` để khôi phục `rpc/ktn_search_students` cho truy vấn tên tiếng Việt, và fail-closed `502` nếu `advance-level` tải danh sách học viên lỗi.
+- **Khóa P0 bản quyền HLS & PDF (`cloudflare-worker-sw-proxy.js`, `ProtectedPdfModal.tsx`, `InteractivePdfOverlayWorkbook.tsx`)**: Đính kèm role `r` vào HLS `?mt=` và chặn fail-open khi request không có Cookie/Authorization; khôi phục `paintCanvasWatermarks` qua `watermarkLinesRef` (vẫn không re-render theo đồng hồ 30s); dùng `transform: [1, 0, 0, 1, 0, -sy]` chuẩn của PDF.js 3.11.174 để không hở nền trắng dưới đáy ảnh crop.
+- **Khắc phục P1 Thu học phí, Phòng chat, Watchdog, R2 Media, Excel & Mobile UX (`tuition-worker.mjs`, `watchdog-worker.mjs`, `r2-media-worker.mjs`, `sw.js`, `simpleXlsxBuilder.ts`, `TeacherHome.tsx`, `GameHeaderHud.tsx`, `StudentIntroVideoModal.tsx`, `ktnApiClient.ts`, `AdminWorkspace.tsx`, `OrderDetailDrawer.tsx`, `ClassMembersModal.tsx`, `TeacherTuitionModal.tsx`, `lo6.ts`)**:
+  - Lưu & khôi phục `markedFullyPaidAt` qua metadata snapshot trên SQL DB để học viên mới vào vẫn bị nhắc phí; lưu/hydrate `proposedByRole`; giữ lớp legacy-DLP trong `loadTuitionExecutiveSummary`.
+  - Hỗ trợ cả `__class:` và `__CLASS:`, trả `truncated: true` khi cắt batch và tính đúng `unreadCount` cho giáo viên >250 học viên trong `GET /api/ktn/messages/rooms`.
+  - Gắn `passcodeHash` vào cả 5 chỗ tạo magic-link Telegram và từ chối token cũ không gắn khóa khi đã đặt mã riêng; tránh crash `hmacHex('')` lúc `/login` thiếu secret.
+  - Bắt `uploadErr.cause.message` cho `FILE_TOO_LARGE` (`413`), bắt lỗi đứt luồng `FixedLengthStream` (`400`), và giữ phân trang tìm thư mục con trong `listExpiredSupabaseKeysInPrefix` khi có ≥100 tệp mới.
+  - Sửa `sw.js` (đồng bộ 2 nơi) đưa Admin về `/admin/classes?closeRequest=...` khi bấm thông báo `class_close_requested`.
+  - Chuyển link ảnh minh chứng Excel từ công thức `=HYPERLINK(...)` (lỗi `#VALUE!` >255 ký tự) sang `<hyperlinks>` + `xl/worksheets/_rels/sheetN.xml.rels` chuẩn OOXML.
+  - Sửa dropdown *"Sửa lịch lớp"* trên mobile không bị cắt bởi `overflow-x-auto`; sửa nút back/tiêu đề `GameHeaderHud`; chỉ khởi chạy stall timer `StudentIntroVideoModal` khi bắt đầu phát video; tôn trọng `options.credentials` & cấu hình nén ảnh minh chứng `250KB / 1280px`; truyền `durationMode` ở `AdminWorkspace` & giữ phân trang khi ẩn toàn bộ tài khoản thử; làm sạch câu chữ `OrderDetailDrawer`, `ClassMembersModal`, `TeacherTuitionModal`; bổ sung audio sẵn có cho `lo6:31` & `lo6:41`.
+- **Nâng cấp cổng kiểm định & tài liệu hướng dẫn Gemini web (`scripts/check-security-gate.mjs`, `v3-14-31-audit-remediation.test.ts`, `GEMINI.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md`, `.agents/agents/ktn-*.md`)**: Thêm Gate #6–#8, sửa 4 lỗi CRLF Windows ở suite `v3.14.28`/`v3.14.29`, và bổ sung 13 test hành vi thật (`v3-14-31-audit-remediation.test.ts`).
+
+## [3.14.30] - 2026-12-26 *(bổ sung nhật ký hồi cứu)*
+- **`05d570e`, `d4f8792`, `ffd2498`**: Sửa lỗi đọc lặp `request.body` cho tệp >4MB trên Supabase Storage; khóa 5 lỗ hổng Watchdog P0 & ghép cặp `X-KTN-Request-Id`/`?mt=`; xử lý lỗi `503 Error 1102` ở `GET /api/ktn/messages/rooms` cho giáo viên.
+
+## [3.14.29] - 2026-12-26 *(bổ sung nhật ký hồi cứu)*
+- **`45d1c89`**: Gia cố 10 phân khu luồng Giáo viên/Học viên (DLP, Diễn đàn SLA giờ hành chính, điểm danh/bảng lương, học phí đa lớp, HSK, Arena, Flashcards, Radicals).
+
+## [3.14.28] - 2026-12-26 *(bổ sung nhật ký hồi cứu)*
+- **`c827b35`**: Gia cố 10 luồng vai trò Quản lý (giữ nguyên 100% quyền `ops` và bảng giá/SKU chuẩn).
+
+## [3.14.27] - 2026-12-25 *(bổ sung nhật ký hồi cứu)*
+- **`360070f`, `65cb637`**: Vá XSS/SSRF/R2 private auth, webhook `neq.paid`, fail-closed Telegram webhook, LRU/single-flight cache và thêm composite index `20261225213000_ktn_v3_14_27_composite_indexes.sql`.
+
+## [3.14.26] - 2026-12-25 *(bổ sung nhật ký hồi cứu)*
+- **`ff01863`**: Mở cổng tải ảnh signed `mt` cho `writer`/`advisor` và vá `MAX_GIFT_FILE_BYTES`.
+
 ## [3.14.25] - 2026-12-25
 
 ### Fixed & Hardened (10-Agent Production Audit Remediation: P0 Substitute ACL, Parent Meeting `send-now` & Sidecar Guards, 365-Day Payroll Proof Retention, Edge Cold-Cache & CI Gates)

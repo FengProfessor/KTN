@@ -571,7 +571,7 @@ async function fetchAllPaginated(env, deps, basePath, pageSize = 1000, maxPages 
   return { ...lastRes, ok: true, data: combined };
 }
 
-function sqlPlanRowToPlan(row, studentRecordsObj = {}) {
+function sqlPlanRowToPlan(row, studentRecordsObj = {}, snapMeta = null) {
   return sanitizeTuitionPlan({
     classCode: row?.class_code,
     cycleLabel: row?.cycle_label || '',
@@ -581,6 +581,10 @@ function sqlPlanRowToPlan(row, studentRecordsObj = {}) {
     overlayMode: row?.overlay_mode || 'gentle_banner',
     strictLock: Boolean(row?.strict_lock),
     markedFullyPaid: Boolean(row?.marked_fully_paid),
+    markedFullyPaidAt:
+      row?.marked_fully_paid_at ||
+      snapMeta?.markedFullyPaidAt ||
+      (row?.marked_fully_paid ? (row?.updated_at || null) : null),
     bankNote: row?.bank_note || '',
     students: studentRecordsObj,
     updatedBy: row?.updated_by || '',
@@ -737,11 +741,65 @@ export async function loadAllClassTuitionPlans(env, deps, classCodes = null) {
       if (!studentsByCls.has(cls)) studentsByCls.set(cls, {});
       studentsByCls.get(cls)[rec.email] = rec;
     }
+    const needSnapMetaCodes = (sqlPlansRes.data || [])
+      .filter((row) => row?.marked_fully_paid && !row?.marked_fully_paid_at)
+      .map((row) => normalizeClassCode(row?.class_code))
+      .filter(Boolean);
+    const snapMetaByCls = new Map();
+    if (needSnapMetaCodes.length > 0) {
+      const snapRes = await deps.supabaseRequest(
+        env,
+        'ktn_dlp_alerts?room_id=eq.TUITION_CLASS_PLAN_SNAPSHOT&select=id,blocked_content,created_at&limit=500'
+      ).catch(() => null);
+      if (snapRes?.ok && Array.isArray(snapRes.data)) {
+        for (const sRow of snapRes.data) {
+          const cls = normalizeClassCode(String(sRow?.id || '').replace(/^TUITION_MARK_FULL_SNAP_/, ''));
+          if (!cls) continue;
+          try {
+            const parsed = JSON.parse(sRow.blocked_content || '{}');
+            const mfpAt = parsed?.__meta?.markedFullyPaidAt || sRow.created_at || null;
+            if (mfpAt) snapMetaByCls.set(cls, { markedFullyPaidAt: mfpAt });
+          } catch {
+            if (sRow.created_at) snapMetaByCls.set(cls, { markedFullyPaidAt: sRow.created_at });
+          }
+        }
+      }
+    }
     const map = new Map();
     for (const row of sqlPlansRes.data || []) {
       const cls = normalizeClassCode(row?.class_code);
       if (!cls) continue;
-      map.set(cls, sqlPlanRowToPlan(row, studentsByCls.get(cls) || {}));
+      map.set(cls, sqlPlanRowToPlan(row, studentsByCls.get(cls) || {}, snapMetaByCls.get(cls) || null));
+    }
+    // Hydrate proposedByRole from pending APPROVAL_QUEUE rows when SQL ledger does not store it
+    const needProposalRoleClasses = new Set();
+    for (const [cls, plan] of map.entries()) {
+      for (const rec of Object.values(plan?.students || {})) {
+        if (rec?.teacherReportedAt && !rec?.proposedByRole) {
+          needProposalRoleClasses.add(cls);
+          break;
+        }
+      }
+    }
+    if (needProposalRoleClasses.size > 0) {
+      const propRes = await deps.supabaseRequest(
+        env,
+        'ktn_dlp_alerts?room_id=eq.APPROVAL_QUEUE&reason=eq.TUITION_PAID_PROPOSAL&resolved=eq.false&select=id,blocked_content&limit=200'
+      ).catch(() => null);
+      if (propRes?.ok && Array.isArray(propRes.data)) {
+        for (const pRow of propRes.data) {
+          try {
+            const pp = JSON.parse(pRow.blocked_content || '{}');
+            const cls = normalizeClassCode(pp?.classCode);
+            const em = String(pp?.studentEmail || '').trim().toLowerCase();
+            if (!cls || !em || !pp?.proposedByRole) continue;
+            const targetRec = map.get(cls)?.students?.[em];
+            if (targetRec && !targetRec.proposedByRole) {
+              targetRec.proposedByRole = String(pp.proposedByRole).trim().toLowerCase();
+            }
+          } catch {}
+        }
+      }
     }
     // Include any orphan ledger rows whose class_code has no plan row yet
     for (const [cls, stuObj] of studentsByCls.entries()) {
@@ -2074,20 +2132,67 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
       let nextStudents = { ...existingPlan.students };
       let nextPreSnapshot = existingPlan.preMarkFullSnapshot;
 
-      if (markedFullyPaid && markAllStudentsPaid) {
-        if (!nextPreSnapshot) {
-          const snapRes = await deps.supabaseRequest(
-            env,
-            `ktn_dlp_alerts?id=eq.${encodeURIComponent(`TUITION_MARK_FULL_SNAP_${classCode}`)}&limit=1`
-          ).catch(() => null);
-          if (snapRes?.ok && Array.isArray(snapRes.data) && snapRes.data[0]?.blocked_content) {
-            try {
-              nextPreSnapshot = JSON.parse(snapRes.data[0].blocked_content);
-            } catch {}
-          }
+      if (markedFullyPaid) {
+        let existingSnapParsed = null;
+        const snapRes = await deps.supabaseRequest(
+          env,
+          `ktn_dlp_alerts?id=eq.${encodeURIComponent(`TUITION_MARK_FULL_SNAP_${classCode}`)}&limit=1`
+        ).catch(() => null);
+        if (snapRes?.ok && Array.isArray(snapRes.data) && snapRes.data[0]?.blocked_content) {
+          try {
+            existingSnapParsed = JSON.parse(snapRes.data[0].blocked_content);
+          } catch {}
         }
-        if (!nextPreSnapshot) {
-          nextPreSnapshot = JSON.parse(JSON.stringify(existingPlan.students || {}));
+        const existingSnapStudents =
+          existingSnapParsed && existingSnapParsed.__meta
+            ? (existingSnapParsed.students && typeof existingSnapParsed.students === 'object' ? existingSnapParsed.students : null)
+            : existingSnapParsed;
+        const existingMfpAt = existingSnapParsed?.__meta?.markedFullyPaidAt || existingPlan.markedFullyPaidAt || nowIso;
+
+        if (markAllStudentsPaid) {
+          if (!nextPreSnapshot && existingSnapStudents) {
+            nextPreSnapshot = existingSnapStudents;
+          }
+          if (!nextPreSnapshot) {
+            nextPreSnapshot = JSON.parse(JSON.stringify(existingPlan.students || {}));
+          }
+          if (!existingSnapStudents) {
+            await deps.supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+              method: 'POST',
+              prefer: 'resolution=merge-duplicates,return=minimal',
+              body: {
+                id: `TUITION_MARK_FULL_SNAP_${classCode}`,
+                room_id: 'TUITION_CLASS_PLAN_SNAPSHOT',
+                sender_email: session.email,
+                sender_name: classCode,
+                sender_role: session.role || 'admin',
+                reason: 'TUITION_MARK_FULL_SNAPSHOT',
+                blocked_content: JSON.stringify({
+                  __meta: { markedFullyPaidAt: existingMfpAt },
+                  students: nextPreSnapshot
+                }),
+                created_at: existingMfpAt
+              }
+            }).catch(() => null);
+          }
+          for (const stu of classStudents) {
+            const prev = nextStudents[stu.email] || { email: stu.email, status: 'unpaid' };
+            if (prev.status === 'exempt') continue;
+            const due = prev.amountDue ?? existingPlan.defaultAmount;
+            nextStudents[stu.email] = sanitizeStudentRecordInput({
+              ...prev,
+              email: stu.email,
+              status: 'paid',
+              amountDue: due,
+              amountPaid: Math.max(Number(prev.amountPaid || 0), due),
+              paidAt: prev.paidAt || nowIso,
+              paidMethod: prev.paidMethod || 'Chuyển khoản',
+              updatedBy: session.email,
+              updatedAt: nowIso
+            }, stu.email);
+          }
+        } else if (!existingSnapParsed?.__meta?.markedFullyPaidAt) {
+          // Persist markedFullyPaidAt metadata on live SQL DB even when markAllStudentsPaid is false
           await deps.supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
             method: 'POST',
             prefer: 'resolution=merge-duplicates,return=minimal',
@@ -2098,26 +2203,13 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
               sender_name: classCode,
               sender_role: session.role || 'admin',
               reason: 'TUITION_MARK_FULL_SNAPSHOT',
-              blocked_content: JSON.stringify(nextPreSnapshot),
-              created_at: nowIso
+              blocked_content: JSON.stringify({
+                __meta: { markedFullyPaidAt: existingMfpAt },
+                ...(existingSnapStudents ? { students: existingSnapStudents } : {})
+              }),
+              created_at: existingMfpAt
             }
           }).catch(() => null);
-        }
-        for (const stu of classStudents) {
-          const prev = nextStudents[stu.email] || { email: stu.email, status: 'unpaid' };
-          if (prev.status === 'exempt') continue;
-          const due = prev.amountDue ?? existingPlan.defaultAmount;
-          nextStudents[stu.email] = sanitizeStudentRecordInput({
-            ...prev,
-            email: stu.email,
-            status: 'paid',
-            amountDue: due,
-            amountPaid: Math.max(Number(prev.amountPaid || 0), due),
-            paidAt: prev.paidAt || nowIso,
-            paidMethod: prev.paidMethod || 'Chuyển khoản',
-            updatedBy: session.email,
-            updatedAt: nowIso
-          }, stu.email);
         }
       } else if (!markedFullyPaid) {
         let restoredFromSnap = nextPreSnapshot;
@@ -2128,7 +2220,10 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
           ).catch(() => null);
           if (snapRes?.ok && Array.isArray(snapRes.data) && snapRes.data[0]?.blocked_content) {
             try {
-              restoredFromSnap = JSON.parse(snapRes.data[0].blocked_content);
+              const parsedSnap = JSON.parse(snapRes.data[0].blocked_content);
+              restoredFromSnap = parsedSnap?.__meta
+                ? (parsedSnap.students && typeof parsedSnap.students === 'object' ? parsedSnap.students : null)
+                : parsedSnap;
             } catch {}
           }
         }
@@ -2233,7 +2328,13 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
     ]);
     const clsItem = classes.find((c) => c.id === classCode) || { id: classCode, name: classCode };
     const plan = plansMap.get(classCode) || buildDefaultTuitionPlan(classCode);
-    if (plan.markedFullyPaid) {
+    const rollup = computeClassTuitionRollup({
+      classItem: clsItem,
+      plan,
+      students: studentsByClass.get(classCode) || [],
+      todayYmd
+    });
+    if (plan.markedFullyPaid && rollup.unpaidCount === 0) {
       return deps.jsonResponse({
         ok: true,
         sentCount: 0,
@@ -2241,13 +2342,6 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
         message: 'Lớp đã báo thu đủ, không cần gửi nhắc phí.'
       });
     }
-
-    const rollup = computeClassTuitionRollup({
-      classItem: clsItem,
-      plan,
-      students: studentsByClass.get(classCode) || [],
-      todayYmd
-    });
 
     const targets = targetEmail
       ? rollup.students.filter((s) => s.email === targetEmail && s.effectiveStatus !== 'paid' && s.effectiveStatus !== 'exempt')
@@ -2402,11 +2496,13 @@ export async function handleTuitionRequest(request, env, ctx, deps) {
     const defaultProposalNote = session.role === 'teacher'
       ? 'Giáo viên báo phụ huynh đã chuyển khoản học phí.'
       : 'Quản lý vận hành đề xuất xác nhận đã đóng học phí.';
+    const proposerRole = session.role === 'teacher' ? 'teacher' : (isOpsManager ? 'ops' : 'senior');
     const updatedRec = sanitizeStudentRecordInput({
       ...prevRec,
       email: studentEmail,
       teacherReportedAt: nowIso,
-      teacherReportNote: note || defaultProposalNote
+      teacherReportNote: note || defaultProposalNote,
+      proposedByRole: proposerRole
     }, studentEmail);
     plan.students[studentEmail] = updatedRec;
 
@@ -2682,15 +2778,13 @@ export async function loadTuitionExecutiveSummary(env, deps) {
     }
   }
 
-  if (ledgerMissing) {
-    for (const r of rollups) {
-      for (const s of r.students || []) {
-        const hasRealPayment =
-          Number(s.amountPaid || 0) > 0 &&
-          (Boolean(s.paidAt) || s.rawStatus === 'partial' || (!r.markedFullyPaid && s.rawStatus === 'paid'));
-        if (hasRealPayment) {
-          addCurrentPaidEntry(r.classCode, s.email, s.amountPaid, s.paidAt || s.updatedAt || r.updatedAt || null);
-        }
+  for (const r of rollups) {
+    for (const s of r.students || []) {
+      const hasRealPayment =
+        Number(s.amountPaid || 0) > 0 &&
+        (Boolean(s.paidAt) || s.rawStatus === 'partial' || (!r.markedFullyPaid && s.rawStatus === 'paid'));
+      if (hasRealPayment) {
+        addCurrentPaidEntry(r.classCode, s.email, s.amountPaid, s.paidAt || s.updatedAt || r.updatedAt || null);
       }
     }
   }

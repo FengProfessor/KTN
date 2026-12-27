@@ -1474,31 +1474,39 @@ export const TeacherHome: React.FC = () => {
                   <span>{tr('Sửa lịch lớp', 'Edit schedule')}</span>
                 </button>
                 {scheduleClassPickerOpen && classesList.length > 1 && (
-                  <div
-                    data-testid="teacher-home-schedule-class-picker"
-                    className="absolute right-0 top-full z-40 mt-1.5 w-56 rounded-xl border border-stone-200 bg-white p-1.5 shadow-xl"
-                  >
-                    <p className="px-2 py-1 text-[10.5px] font-bold text-stone-500">
-                      {tr('Chọn lớp muốn sửa lịch:', 'Select class:')}
-                    </p>
-                    {classesList.map((cls) => (
-                      <button
-                        key={cls.id}
-                        type="button"
-                        data-testid={`teacher-schedule-pick-${cls.id}`}
-                        onClick={() => {
-                          setScheduleClassPickerOpen(false);
-                          setScheduleModalClassItem(cls);
-                        }}
-                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-bold text-stone-800 hover:bg-red-50 hover:text-red-900"
-                      >
-                        <span className="truncate">{cls.id}</span>
-                        <span className="ml-2 truncate text-[10.5px] font-normal text-stone-500">
-                          {cls.name}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                  <>
+                    <button
+                      type="button"
+                      aria-label={tr('Đóng chọn lớp', 'Close class picker')}
+                      onClick={() => setScheduleClassPickerOpen(false)}
+                      className="fixed inset-0 z-40 bg-black/20 sm:hidden"
+                    />
+                    <div
+                      data-testid="teacher-home-schedule-class-picker"
+                      className="fixed inset-x-3 bottom-4 z-50 rounded-2xl border border-stone-200 bg-white p-2 shadow-2xl sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:z-40 sm:mt-1.5 sm:w-56 sm:rounded-xl sm:p-1.5 sm:shadow-xl"
+                    >
+                      <p className="px-2 py-1 text-[10.5px] font-bold text-stone-500">
+                        {tr('Chọn lớp muốn sửa lịch:', 'Select class:')}
+                      </p>
+                      {classesList.map((cls) => (
+                        <button
+                          key={cls.id}
+                          type="button"
+                          data-testid={`teacher-schedule-pick-${cls.id}`}
+                          onClick={() => {
+                            setScheduleClassPickerOpen(false);
+                            setScheduleModalClassItem(cls);
+                          }}
+                          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-bold text-stone-800 hover:bg-red-50 hover:text-red-900 sm:py-1.5"
+                        >
+                          <span className="truncate">{cls.id}</span>
+                          <span className="ml-2 truncate text-[10.5px] font-normal text-stone-500">
+                            {cls.name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
             </>

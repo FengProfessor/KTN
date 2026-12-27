@@ -482,15 +482,13 @@ const OverlayPdfPageCard: React.FC<OverlayPdfPageCardProps> = React.memo(({
           canvas.width = fullW;
           canvas.height = sh;
           setCanvasAspectRatio(`${fullW} / ${sh}`);
-          ctx.save?.();
-          try {
-            ctx.translate?.(0, -sy);
-            const task = page.render({ canvasContext: ctx, viewport });
-            renderTaskRef.current = task;
-            await task.promise;
-          } finally {
-            ctx.restore?.();
-          }
+          const task = page.render({
+            canvasContext: ctx,
+            viewport,
+            transform: [1, 0, 0, 1, 0, -sy],
+          });
+          renderTaskRef.current = task;
+          await task.promise;
         } else {
           canvas.width = fullW;
           canvas.height = fullH;

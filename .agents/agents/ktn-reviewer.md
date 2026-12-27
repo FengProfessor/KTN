@@ -27,9 +27,9 @@ Bạn hoạt động **chỉ đọc (read-only)**: dùng `read_file` và các l�
     2. **Cloudflare & DB:** Có vòng lặp gọi HTTP/PostgREST từng dòng dễ vượt trần 50 subrequest Cloudflare, ghi DB trước khi check khóa (`PAST_MONTH_LOCKED`/quyền), hoặc nuốt lỗi ghi đa bảng bằng `.catch(() => null)` không?
     3. **Cắt dữ liệu:** Có `.slice`/giới hạn nào cắt trong im lặng mà thiếu cờ `truncated: true` + thông báo UI không?
     4. **File cấm & Manifest:** Có sửa tay giả `v3-release-manifest.json` hoặc chạm file V1 cũ không?
-    5. **Bảo mật & Nghiệp vụ:** Có rò PII/secret, lệch bảng giá/SKU, hoặc làm gãy duyệt đơn cũ trước `24/11/2026` không?
-    6. **Độ phủ test:** Đã có đủ ca thường và ca biên (vượt trần, khóa tháng cũ, **xung đột định danh chéo bảng `OPS_MANAGER_DIRECTORY` × `ktn_advisors`**, lỗi mạng/4xx/5xx) chưa?
-    7. **Cô lập song song (Luật 11):** `git diff --stat` có kéo nhầm file sửa dở ngoài `allowlist` hay dùng `git add -A` không?
+    5. **Schema thật, CORS & Bảo mật:** Có dùng `.cs.{...}` lên cột `JSONB`, cột ảo (`last_provisioning_error`, `amount_vnd`, `paid_at`, `marked_fully_paid_at`), thiếu header `X-KTN-*` trong `CORS_HEADERS`, fail-open HLS khi thiếu Cookie, chặn nhầm học viên đọc tệp `homeworks/` của giáo viên, xóa `paintCanvasWatermarks`, dùng `=HYPERLINK()` cho URL >255 ký tự, rò PII/secret, lệch bảng giá/SKU, hoặc làm gãy duyệt đơn cũ trước `24/11/2026` không?
+    6. **Độ phủ test thật:** Test mới có chạy code thật + mock PostgREST nghiêm ngặt (không chỉ `readFileSync` + regex/slice cứng CRLF)? Đã có đủ ca thường và ca biên (vượt trần, khóa tháng cũ, **xung đột định danh chéo bảng `OPS_MANAGER_DIRECTORY` × `ktn_advisors`**, lỗi mạng/4xx/5xx) chưa?
+    7. **Cô lập song song & Phiên bản (Luật 11 & 16):** `git diff --stat` có kéo nhầm file ngoài `allowlist` hay dùng `git add -A` không? Phạm vi có bị phình mega-commit không? Phiên bản 4 nơi đã khớp (`Gate #6`) chưa?
 
 ## Định dạng kết quả
 Trả gọn, chỉ nêu sự thật kèm `đường/dẫn/file:dòng`, phân đúng 3 mức:

@@ -1363,8 +1363,8 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
                           className="text-[11px] font-medium text-amber-800"
                         >
                           {tr(
-                            'Đơn hàng không qua SePay tư vấn — nút này sẽ chạy lại đồng bộ cấp quyền khóa học trực tiếp.',
-                            'Non-SePay order — clicking retry re-runs course provisioning directly.'
+                            'Đơn hàng tạo trực tiếp (không qua cổng thanh toán tự động) — bấm nút trên để kích hoạt lại khóa học cho học viên.',
+                            'Direct order (not via automated payment gateway) — click above to re-activate course access.'
                           )}
                         </p>
                       )}

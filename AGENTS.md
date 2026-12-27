@@ -69,14 +69,15 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
 
 ## 6. QUY TRÌNH SỬA TỪ XA TRÊN ANTIGRAVITY CLOUD (KHI ĐI VẮNG)
 
-1. Trước khi commit bất kỳ bản sửa nào từ `https://antigravity.google.com`, chạy đủ 5 vòng kiểm tra tại gốc repo:
+1. Đọc nhanh [`GEMINI.md`](./GEMINI.md) ở gốc repo trước khi bắt tay sửa. Trước khi commit bất kỳ bản sửa nào từ `https://antigravity.google.com`, chạy đủ **6 vòng kiểm tra** tại gốc repo:
    - `npm run check:worker`
-   - `npm run check:security`
+   - `npm run check:security` *(8 chốt: SW parity, env, PII, DDL, iOS lookbehind, 3-way version parity, JSONB/bad-column guard, CORS header parity)*
+   - `npm run verify:flashcards`
    - `npm run typecheck`
    - `npm run test:unit:ci`
    - `npm run build`
-2. Tạo commit với thông điệp tiếng Việt ngắn gọn dễ hiểu (`fix: <mô tả ngắn dễ hiểu>`) và push lên nhánh `autofix/<slug>` hoặc `main` trên `FengProfessor/KTN`.
-3. Thông báo cho chủ sở hữu biết có thể đưa bản sửa lên `khongtunhi.com` (`[LIVE]`) chỉ với 1 chạm qua lệnh `/phathanh` (hoặc bấm **🚀 Phát hành bản mới**) trên Telegram `@KTNhi_bot` hoặc `/suc-khoe-web`.
+2. Tạo commit với thông điệp tiếng Việt ngắn gọn dễ hiểu (`fix(v3.x.y): <mô tả ngắn dễ hiểu>`) kèm đủ 4 mục trong thân commit (`Nguyên nhân` · `Cách sửa` · `Đánh đổi / rủi ro` · `Kết quả 6 cổng kiểm tra`) và push lên nhánh `autofix/<slug>` rồi mở PR (chỉ push thẳng `main` khi chủ sở hữu yêu cầu rõ).
+3. Thông báo cho chủ sở hữu biết có thể đưa bản sửa lên `khongtunhi.com` (`[LIVE]`) chỉ với 1 chạm qua lệnh `/phathanh` (hoặc bấm **🚀 Phát hành bản mới**) trên Telegram `@KTNhi_bot` hoặc `/suc-khoe-web`. *(Lưu ý: phát hành 1 chạm KHÔNG tự chạy SQL migration.)*
 
 ---
 
@@ -101,6 +102,15 @@ Hệ thống Học Viện Khổng Tử Nhí gồm **2 Cổng công khai (`khongt
     - Trước khi `git add`, **chỉ stage đúng danh sách file thuộc `allowlist`** và kiểm tra `git diff --stat -- <allowlist>` khớp đúng thay đổi của mình (nếu file bị phiên khác chạm vào, dừng lại báo/re-plan thay vì ghi đè). **CẤM** `git add -A`, `git add .` hoặc hoàn tác file sửa dở không thuộc nhiệm vụ.
     - Khi cần **deploy Cloudflare Worker `[LIVE]`** mà working tree đang bẩn ở các file khác (vd `arena-worker.mjs`, `*.mjs` root đang sửa dở), **BẮT BUỘC** tạo detached worktree sạch tại commit vừa kiểm định: `git worktree add --detach <tmp> <sha>` → chạy `npm run check:worker` → nạp `CLOUDFLARE_API_TOKEN` từ `.env` (không in ra log) → chạy `npx --yes wrangler deploy` → **luôn dọn** `git worktree remove --force <tmp>` trong khối `finally`.
     - **Lưu ý công cụ:** Supabase MCP có thể đang trỏ project khác (vd `LingoPro-EdTech` của dự án Vocab); mọi truy vấn DB KTN trực tiếp phải dùng `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` từ `.env` cục bộ của KTN (hoặc xác minh đúng project trước khi chạy).
+12. **Khóa phạm vi chống mega-commit (rút ra từ `v3.14.27`–`v3.14.30`):** Mỗi phiên/PR chỉ xử lý **1–2 vấn đề liên quan** (khuyến nghị `≤ 10` file code sản phẩm). **CẤM** gộp 10 phân khu vào 1 commit 30–70 file hoặc nhồi sửa Blog/Học phí/Zalo/Flashcards vào commit `fix(chat)`.
+13. **CẤM lạm dụng test regex soi file nguồn & bảo vệ tương thích Windows CRLF:**
+    - Không dùng `fs.readFileSync(...) + assert.match(...)` hoặc `.slice(idx, idx + N)` làm test chính cho logic Worker/API/UI (sẽ fail giả trên Windows `\r\n` và không bắt được lỗi `400/403/500` thật).
+    - Test mới bắt buộc gọi code thật (`loadWorkerInstance`, `createLocalWorkerHarness`, hoặc import trực tiếp `*-worker.mjs`) kèm mock PostgREST kiểm tra tên cột & cú pháp JSONB. Nếu phải đọc file nguồn trong test cũ, luôn `.replace(/\r\n/g, '\n')`.
+14. **Xác minh schema Supabase thật & SQL migration không tự chạy khi deploy 1 chạm:**
+    - `grep` `supabase_schema.sql` và `supabase/migrations/*.sql` trước khi viết `select=`, `PATCH`, hay bộ lọc PostgREST. Đặc biệt: `enrolled_classes`/`assigned_classes`/`aliases` là **`JSONB`** → dùng `.cs.${encodeURIComponent(JSON.stringify([val]))}`, **CẤM** `.cs.{VAL}`; `ktn_orders` dùng `last_sync_error` (**CẤM** `last_provisioning_error`), không có `amount_vnd`/`paid_at`; `ktn_class_tuition_plans` chưa có `marked_fully_paid_at` trên prod nên phải giữ fallback snapshot.
+    - `KTN Watchdog 1-Tap Live Deploy` chỉ deploy Worker + Web V2, **không tự chạy SQL migration**. Code dùng cột/index mới phải có fallback an toàn và ghi rõ đường dẫn migration cần chạy tay.
+15. **6 chốt chống hồi quy lặp lại trước khi commit:** (a) Thêm header `X-KTN-*` ở client → phải thêm vào `CORS_HEADERS` ở Worker (`Gate #8`); (b) ACL `homeworks/` phải cho phép học viên đọc tệp thuộc thư mục email giáo viên/nhân sự (`isStaffMediaOwnerFolder`); (c) HLS entitlement không được fail-open khi thiếu Cookie/Auth; (d) `ProtectedPdfModal` giữ `paintCanvasWatermarks` qua ref; (e) Link Excel dài >255 ký tự dùng native OOXML `<hyperlinks>` + `.rels` (cấm `=HYPERLINK()`); (f) Dropdown `absolute` không được nằm trong container `overflow-x-auto` trên mobile.
+16. **Đồng bộ 4 nơi phiên bản (`Gate #6`):** Mỗi commit `feat`/`fix` tăng đồng thời `package.json`, `X-KTN-Worker-Version`, `KTN_CLIENT_APP_VERSION` (`clientErrorReporter.ts`) và thêm mục tương ứng ở đầu `CHANGELOG.md`.
 
 ---
 

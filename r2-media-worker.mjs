@@ -203,12 +203,15 @@ export async function handleR2DirectPut(request, url, env, deps) {
     try {
       await bucket.put(safeKey, knownLenStream, putOptions);
     } catch (streamErr) {
-      const msg = String(streamErr?.message || '');
+      const msg = `${streamErr?.message || ''} ${streamErr?.cause?.message || ''}`;
       if (msg.includes('DANGEROUS_MAGIC_BYTES')) {
         return jsonResponse({ ok: false, error: 'DANGEROUS_FILE_TYPE', message: 'Nội dung tệp chứa mã HTML/SVG không an toàn.' }, 400);
       }
       if (msg.includes('STREAM_SIZE_LIMIT_EXCEEDED')) {
         return jsonResponse({ ok: false, error: 'FILE_SIZE_LIMIT_EXCEEDED', maxBytes, message: 'Dung lượng luồng tải lên vượt quá giới hạn.' }, 413);
+      }
+      if (/fixedlength|premature|aborted|expected.*bytes|stream.*closed|body/i.test(msg)) {
+        return jsonResponse({ ok: false, error: 'CLIENT_UPLOAD_ABORTED', message: 'Quá trình tải tệp bị gián đoạn trước khi hoàn tất. Vui lòng thử lại.' }, 400);
       }
       throw streamErr;
     }
@@ -368,9 +371,12 @@ export async function putObjectToSupabaseStorage(
     return null;
   });
   if (uploadErr) {
-    const errMsg = String(uploadErr?.message || '');
-    if (errMsg.includes('DANGEROUS_MAGIC_BYTES') || errMsg.includes('FILE_TOO_LARGE')) {
-      throw uploadErr;
+    const errMsg = `${uploadErr?.message || ''} ${uploadErr?.cause?.message || ''}`;
+    if (errMsg.includes('FILE_TOO_LARGE')) {
+      return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: 'FILE_TOO_LARGE' };
+    }
+    if (errMsg.includes('DANGEROUS_MAGIC_BYTES')) {
+      return { ok: false, status: 400, error: 'DANGEROUS_FILE_TYPE', detail: 'DANGEROUS_MAGIC_BYTES' };
     }
   }
   if (res && !res.ok) {
@@ -506,7 +512,7 @@ async function listExpiredSupabaseKeysInPrefix(env, prefix, cutoffMs, maxDepth =
         }
       }
 
-      if (items.length < pageLimit || sawNewerThanCutoffFile) {
+      if (items.length < pageLimit || (sawNewerThanCutoffFile && depth >= maxDepth)) {
         break;
       }
     }

@@ -171,18 +171,31 @@ export const TeacherTuitionModal: React.FC<TeacherTuitionModalProps> = ({
                         <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badge.pillClass}`}>
                           {badge.labelVi}
                         </span>
-                        {stu.transferClaimedAt && !isPaid && (
-                          <span
-                            data-testid={`teacher-tuition-claimed-${stu.email}`}
-                            title={tr(
-                              `Phụ huynh báo đã chuyển khoản lúc ${stu.transferClaimedAt}${stu.transferNote ? ` · ${stu.transferNote}` : ''}`,
-                              `Transfer claimed at ${stu.transferClaimedAt}`
-                            )}
-                            className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-900"
-                          >
-                            {tr('PH đã báo CK', 'Transfer Claimed')}
-                          </span>
-                        )}
+                        {stu.transferClaimedAt && !isPaid && (() => {
+                          const claimDate = new Date(stu.transferClaimedAt);
+                          const claimLabel = Number.isNaN(claimDate.getTime())
+                            ? stu.transferClaimedAt
+                            : claimDate.toLocaleString('vi-VN', {
+                                timeZone: 'Asia/Ho_Chi_Minh',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                              });
+                          return (
+                            <span
+                              data-testid={`teacher-tuition-claimed-${stu.email}`}
+                              title={tr(
+                                `Phụ huynh báo đã chuyển khoản lúc ${claimLabel}${stu.transferNote ? ` · ${stu.transferNote}` : ''}`,
+                                `Transfer claimed at ${claimLabel}`
+                              )}
+                              className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-900"
+                            >
+                              {tr('PH đã báo CK', 'Transfer Claimed')}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <p className="mt-0.5 text-[11px] text-stone-500">
                         {formatTuitionVnd(stu.remainingAmount || stu.amountDue)}

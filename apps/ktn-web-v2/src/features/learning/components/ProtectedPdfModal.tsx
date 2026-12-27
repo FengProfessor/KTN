@@ -19,6 +19,7 @@ import { buildLearnerWatermarkLines } from '../utils/watermark';
 import {
   loadCachedPdfDocument,
   MAX_PDF_CANVAS_PIXELS,
+  paintCanvasWatermarks,
   type PdfJsDocument,
   type PdfJsPage,
 } from '../lib/pdfCanvasEngine';
@@ -116,6 +117,9 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
     };
   }, [material, loadDocument]);
 
+  const watermarkLinesRef = useRef({ primaryLine, secondaryLine });
+  watermarkLinesRef.current = { primaryLine, secondaryLine };
+
   useEffect(() => {
     const doc = pdfDocRef.current;
     const canvas = canvasRef.current;
@@ -166,6 +170,14 @@ export const ProtectedPdfModal: React.FC<ProtectedPdfModalProps> = ({
         renderTaskRef.current = task;
         await task.promise;
         if (cancelled) return;
+
+        paintCanvasWatermarks(
+          ctx,
+          canvas.width,
+          canvas.height,
+          watermarkLinesRef.current.primaryLine,
+          watermarkLinesRef.current.secondaryLine
+        );
       } catch {
         // ignore render cancellation errors during fast page switch
       } finally {

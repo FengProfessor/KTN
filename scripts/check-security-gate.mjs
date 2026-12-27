@@ -88,3 +88,73 @@ for (const browserFile of browserTargets) {
   );
 }
 console.log(`[OK] Zero RegExp lookbehinds across ${browserTargets.length} browser source/bundle files`);
+
+// 6. Three-way version parity: package.json <-> X-KTN-Worker-Version <-> KTN_CLIENT_APP_VERSION
+const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
+const pkgVer = String(rootPkg.version || '').trim();
+assert.ok(/^\d+\.\d+\.\d+$/.test(pkgVer), `Invalid root package.json version: ${pkgVer}`);
+const workerEntrySrc = fs.readFileSync(path.join(ROOT_DIR, 'cloudflare-worker-sw-proxy.js'), 'utf8');
+const workerVerMatch = workerEntrySrc.match(/'X-KTN-Worker-Version':\s*'ktn-prod-v([^']+)'/);
+assert.ok(workerVerMatch, 'Missing X-KTN-Worker-Version in cloudflare-worker-sw-proxy.js');
+assert.equal(
+  workerVerMatch[1],
+  pkgVer,
+  `Version mismatch: package.json=${pkgVer} vs X-KTN-Worker-Version=${workerVerMatch[1]}`
+);
+const reporterSrc = fs.readFileSync(
+  path.join(ROOT_DIR, 'apps', 'ktn-web-v2', 'src', 'lib', 'clientErrorReporter.ts'),
+  'utf8'
+);
+const clientVerMatch = reporterSrc.match(/export const KTN_CLIENT_APP_VERSION = '([^']+)'/);
+assert.ok(clientVerMatch, 'Missing KTN_CLIENT_APP_VERSION in clientErrorReporter.ts');
+assert.equal(
+  clientVerMatch[1],
+  pkgVer,
+  `Version mismatch: package.json=${pkgVer} vs KTN_CLIENT_APP_VERSION=${clientVerMatch[1]}`
+);
+console.log(`[OK] Three-way version parity verified (${pkgVer})`);
+
+// 7. Supabase JSONB filter syntax & known nonexistent column guard
+const rootServerFiles = fs
+  .readdirSync(ROOT_DIR)
+  .filter((f) => /\.(?:js|mjs)$/.test(f))
+  .map((f) => path.join(ROOT_DIR, f));
+const BAD_JSONB_CS_RE = /\b(?:enrolled_classes|assigned_classes|aliases)\.cs\.\{/;
+const BAD_ORDER_COL_RE = /\blast_provisioning_error\b/;
+for (const srvFile of rootServerFiles) {
+  const txt = fs.readFileSync(srvFile, 'utf8');
+  const rel = path.relative(ROOT_DIR, srvFile);
+  assert.equal(
+    BAD_JSONB_CS_RE.test(txt),
+    false,
+    `Invalid Postgres text[] .cs.{...} filter on JSONB column found in ${rel} — use .cs.\${encodeURIComponent(JSON.stringify([val]))}`
+  );
+  assert.equal(
+    BAD_ORDER_COL_RE.test(txt),
+    false,
+    `Nonexistent column last_provisioning_error found in ${rel} — ktn_orders uses last_sync_error`
+  );
+}
+console.log(`[OK] Zero invalid JSONB .cs.{...} filters or nonexistent ktn_orders columns across ${rootServerFiles.length} server files`);
+
+// 8. CORS custom header parity for client headers sent by ktnApiClient.ts
+const corsBlockMatch = workerEntrySrc.match(/const CORS_HEADERS = \{[\s\S]*?\};/);
+assert.ok(corsBlockMatch, 'Missing CORS_HEADERS block in cloudflare-worker-sw-proxy.js');
+const corsBlock = corsBlockMatch[0];
+for (const reqHdr of [
+  'X-KTN-Client-Screen',
+  'X-KTN-DRM-Token',
+  'X-KTN-Await-Push',
+  'X-KTN-Test-Mode',
+  'X-KTN-QA-Simulated-Now',
+]) {
+  assert.ok(
+    corsBlock.includes(reqHdr),
+    `CORS_HEADERS missing required Access-Control-Allow-Headers entry: ${reqHdr}`
+  );
+}
+assert.ok(
+  /Access-Control-Expose-Headers[\s\S]*X-KTN-Request-Id/.test(corsBlock),
+  'CORS_HEADERS missing Access-Control-Expose-Headers: X-KTN-Request-Id'
+);
+console.log('[OK] CORS_HEADERS custom header & X-KTN-Request-Id expose parity verified');

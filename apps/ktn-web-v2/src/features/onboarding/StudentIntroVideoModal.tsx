@@ -149,7 +149,6 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
       setIsUnlocked(false);
       setWatchedPct(0);
       setRemainingSec(DEFAULT_ESTIMATED_DURATION_BY_VARIANT[detected]);
-      armStallTimer();
     } else {
       clearStallTimer();
       setIsUnlocked(true);
@@ -210,6 +209,7 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
     if (!el || isJsdomEnvironment() || mediaFailed) return;
 
     try {
+      if (mandatory && !isUnlocked) armStallTimer();
       el.muted = false;
       el.volume = 1;
       const playResult = el.play();
@@ -224,6 +224,7 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
     }
 
     try {
+      if (mandatory && !isUnlocked) armStallTimer();
       el.muted = true;
       const mutedResult = el.play();
       if (mutedResult && typeof mutedResult.then === 'function') {
@@ -232,9 +233,10 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
       setIsMuted(true);
       setIsPlaying(true);
     } catch {
+      clearStallTimer();
       setIsPlaying(false);
     }
-  }, [mediaFailed]);
+  }, [mediaFailed, mandatory, isUnlocked, armStallTimer, clearStallTimer]);
 
   useEffect(() => {
     if (!open || mediaFailed) return;
@@ -428,6 +430,7 @@ export const StudentIntroVideoModal: React.FC<StudentIntroVideoModalProps> = ({
     const el = videoRef.current;
     if (!el || isJsdomEnvironment()) return;
     try {
+      if (mandatory && !isUnlocked) armStallTimer();
       if (el.ended) {
         el.currentTime = 0;
         lastTimeRef.current = 0;

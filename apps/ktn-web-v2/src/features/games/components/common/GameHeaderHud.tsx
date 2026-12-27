@@ -96,12 +96,12 @@ export const GameHeaderHud: React.FC<GameHeaderHudProps> = ({
           data-testid="game-hud-back-btn"
           onClick={onBack}
           aria-label={tr('Quay lại sảnh trò chơi', 'Back to game lobby')}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[#B8893E]/70 border-b-[2.5px] border-b-[#7C4D25] bg-gradient-to-b from-[#FFFDF8] to-[#F4E1BF] text-[#5C3718] shadow-xs transition-all hover:from-amber-50 hover:to-amber-100 active:translate-y-[1px] active:scale-95 sm:h-9 sm:w-9"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#B8893E]/70 border-b-[2.5px] border-b-[#7C4D25] bg-gradient-to-b from-[#FFFDF8] to-[#F4E1BF] text-[#5C3718] shadow-xs transition-all hover:from-amber-50 hover:to-amber-100 active:translate-y-[1px] active:scale-95 sm:h-9 sm:w-9"
         >
           <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </button>
 
-        <div className="flex min-w-[110px] items-center gap-1.5 sm:gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
           <div
             className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/25 border-b-2 border-b-black/25 shadow-xs sm:flex ${
               modeId === 'zombie-defender'

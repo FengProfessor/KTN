@@ -1388,18 +1388,14 @@ async function loadRosterContext(env, deps, scopedClassCodes = null, options = {
   const fetchStudents = async () => {
     if (singleClassCode) {
       const encCls = encodeURIComponent(singleClassCode);
+      const encEnrolledArr = encodeURIComponent(JSON.stringify([singleClassCode]));
       const sRes = await deps.supabaseRequest(
         env,
-        `ktn_students?or=(class_code.eq.${encCls},enrolled_classes.cs.{${encCls}})&select=email,code,name,class_code,aliases,account_status,enrolled_classes&limit=1000`
+        `ktn_students?or=(class_code.eq.${encCls},enrolled_classes.cs.${encEnrolledArr})&select=email,code,name,class_code,aliases,account_status,enrolled_classes&limit=1000`
       ).catch(() => ({ ok: false, status: 500, data: [] }));
       if (sRes?.ok && Array.isArray(sRes.data) && sRes.data.length > 0) return sRes;
-      if (sRes && !sRes.ok && sRes.status === 400) {
-        const sFallback = await deps.supabaseRequest(
-          env,
-          `ktn_students?class_code=eq.${encCls}&select=email,code,name,class_code,aliases&limit=1000`
-        ).catch(() => ({ ok: false, status: 500, data: [] }));
-        if (sFallback?.ok && Array.isArray(sFallback.data) && sFallback.data.length > 0) return sFallback;
-      }
+      // On 400 (legacy schema lacking enrolled_classes), fall through to fetchAllKtnStudents
+      // so multi-class students and account_status are never silently dropped.
     }
     if (typeof deps?.fetchAllKtnStudents !== 'function') return { ok: false, data: [] };
     const r1 = await deps.fetchAllKtnStudents(env, 'email,code,name,class_code,aliases,account_status,enrolled_classes').catch(() => ({ ok: false, status: 500, data: [] }));
@@ -1411,8 +1407,8 @@ async function loadRosterContext(env, deps, scopedClassCodes = null, options = {
 
   const fetchTeachers = async (resolvedClasses = null) => {
     if (singleClassCode && Array.isArray(resolvedClasses) && resolvedClasses.length > 0) {
-      const encCls = encodeURIComponent(singleClassCode);
-      const orParts = [`assigned_classes.cs.{${encCls}}`];
+      const encAssignedArr = encodeURIComponent(JSON.stringify([singleClassCode]));
+      const orParts = [`assigned_classes.cs.${encAssignedArr}`];
       for (const c of resolvedClasses) {
         const tEm = normEm(c?.teacher_email || '');
         const tCode = String(c?.teacher_code || '').trim();

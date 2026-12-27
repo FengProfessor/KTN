@@ -20,9 +20,11 @@ Bạn chỉ đảm nhận **sửa code đúng gốc lỗi** theo đúng phạm v
    - Bảo vệ trần **50 subrequest Cloudflare**: gom batch `id=in.(...)` hoặc RPC; CẤM vòng lặp `for` gọi `DELETE`/`PATCH` từng dòng PostgREST.
    - Kiểm tra đầy đủ điều kiện khóa (`PAST_MONTH_LOCKED`, quyền vai trò, validation) **trước** mọi lệnh ghi DB.
    - KHÔNG nuốt lỗi ghi đa bảng bằng `.catch(() => null)` rồi vẫn trả `ok: true`.
-4. **Không cắt im lặng & không sửa giả manifest:**
+4. **Không cắt im lặng, kiểm tra schema thật & đồng bộ phiên bản:**
+   - Đọc [`GEMINI.md`](../../GEMINI.md) & `AGENTS.md` Mục 7: đối chiếu `supabase_schema.sql` / `supabase/migrations/*.sql` trước khi sửa `select=`, `PATCH` hay bộ lọc PostgREST (`enrolled_classes`/`assigned_classes`/`aliases` là `JSONB` → `.cs.["..."]`, không `.cs.{...}`; `ktn_orders` dùng `last_sync_error`, không có `last_provisioning_error`/`amount_vnd`/`paid_at`).
+   - Thêm header `X-KTN-*` ở client → phải thêm vào `CORS_HEADERS` của Worker. Giữ `paintCanvasWatermarks` trên `ProtectedPdfModal`, native OOXML `<hyperlinks>` cho link >255 ký tự, và không đặt dropdown `absolute` trong `overflow-x-auto` mobile.
    - Mọi trần giới hạn dữ liệu mới phải trả cờ `truncated: true` kèm thông báo UI đời thường.
-   - KHÔNG sửa tay riêng dòng `releaseTag` trong `v3-release-manifest.json` (chỉ cập nhật khi chạy deploy `--live`).
+   - Đồng bộ 4 nơi `v3.x.y` (`package.json`, `X-KTN-Worker-Version`, `KTN_CLIENT_APP_VERSION`, `CHANGELOG.md`) khi thực hiện commit `feat`/`fix`. KHÔNG sửa tay giả riêng dòng `releaseTag` trong `v3-release-manifest.json` (chỉ cập nhật khi chạy deploy `--live`).
    - **Nguồn chuẩn định danh & cô lập song song (Luật 10 & 11):** Tài khoản thuộc `OPS_MANAGER_DIRECTORY` (ngoài `SENIOR_ADMIN_EMAIL_SET`) luôn ưu tiên `OPS_MANAGER_DIRECTORY` + `ADMIN_CREDENTIAL_META` kể cả khi có shadow row `ktn_advisors`. Không chạm/hoàn tác file bẩn của phiên song song; kiểm `git diff --stat -- <allowlist>` trước khi báo xong.
 5. **Báo cáo ngay khi thiếu phạm vi:** Nếu phát hiện bắt buộc phải sửa file ngoài `allowlist`, dừng lại báo Điều phối xin mở rộng phạm vi thay vì tự ý sửa.
 

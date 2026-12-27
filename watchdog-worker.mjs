@@ -260,8 +260,13 @@ async function validateWatchdogTokenAgainstConfig(token, config) {
   if (revoked.includes(meta.nonce)) {
     return false;
   }
-  if (meta.passcodeTag) {
-    const expectedTag = computePasscodeBindingTag(config?.ownerPasscodeHash || '');
+  if (config?.ownerPasscodeHash) {
+    const expectedTag = computePasscodeBindingTag(config.ownerPasscodeHash);
+    if (!meta.passcodeTag || !constantTimeEqual(meta.passcodeTag, expectedTag)) {
+      return false;
+    }
+  } else if (meta.passcodeTag) {
+    const expectedTag = computePasscodeBindingTag('');
     if (!constantTimeEqual(meta.passcodeTag, expectedTag)) {
       return false;
     }
@@ -1409,8 +1414,10 @@ function buildPublicDashboardUrl(env, token) {
   return `${base}/suc-khoe-web?t=${encodeURIComponent(token)}`;
 }
 
-async function buildGroupKeyboard(env, group, nowMs) {
-  const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs);
+async function buildGroupKeyboard(env, group, nowMs, config = null) {
+  const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs, {
+    passcodeHash: config?.ownerPasscodeHash || '',
+  });
   const dashUrl = buildPublicDashboardUrl(env, magicToken);
   const rows = [[{ text: '📊 Mở Bảng Sức Khỏe Web', url: dashUrl }]];
   const aiRow = [];
@@ -1452,7 +1459,7 @@ function formatTelegramAlertHtml(group, isFlushSummary = false) {
 async function sendTelegramAlertForGroup(env, deps, config, group, { isFlushSummary = false } = {}) {
   if (!config?.botToken || !config?.ownerChatId) return { ok: false, skipped: true };
   const nowMs = getNowMs(deps);
-  const replyMarkup = await buildGroupKeyboard(env, group, nowMs);
+  const replyMarkup = await buildGroupKeyboard(env, group, nowMs, config);
   const res = await telegramCall(deps, config.botToken, 'sendMessage', {
     chat_id: config.ownerChatId,
     text: formatTelegramAlertHtml(group, isFlushSummary),
@@ -2727,8 +2734,10 @@ function buildTelegramSummaryHtml(overview, titlePrefix = '🛡️ TỔNG QUAN S
   return lines.join('\n');
 }
 
-async function buildBotMenuKeyboard(env, nowMs) {
-  const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs);
+async function buildBotMenuKeyboard(env, nowMs, config = null) {
+  const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs, {
+    passcodeHash: config?.ownerPasscodeHash || '',
+  });
   return {
     inline_keyboard: [
       [{ text: '📊 Mở Bảng Sức Khỏe Web', url: buildPublicDashboardUrl(env, magicToken) }],
@@ -2754,7 +2763,9 @@ async function sendDeployApprovalCard(env, deps, config, chatId, prepRes) {
     return;
   }
   const job = prepRes.job;
-  const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, getNowMs(deps));
+  const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, getNowMs(deps), {
+    passcodeHash: config?.ownerPasscodeHash || '',
+  });
   await telegramCall(deps, config.botToken, 'sendMessage', {
     chat_id: chatId,
     text:
@@ -2849,7 +2860,7 @@ async function handleTelegramWebhook(request, env, deps) {
           `Từ giờ mọi lỗi phát sinh ở bất kỳ vai trò nào sẽ được báo về đây.\n\n` +
           buildTelegramSummaryHtml(ov, '📋 Tình hình hiện tại'),
         parse_mode: 'HTML',
-        reply_markup: await buildBotMenuKeyboard(env, nowMs),
+        reply_markup: await buildBotMenuKeyboard(env, nowMs, nextCfg),
       });
       return deps.jsonResponse({ ok: true, paired: true });
     }
@@ -2861,7 +2872,7 @@ async function handleTelegramWebhook(request, env, deps) {
           chat_id: chatId,
           text: buildTelegramSummaryHtml(ov),
           parse_mode: 'HTML',
-          reply_markup: await buildBotMenuKeyboard(env, nowMs),
+          reply_markup: await buildBotMenuKeyboard(env, nowMs, config),
         });
       }
       return deps.jsonResponse({ ok: true });
@@ -2879,7 +2890,7 @@ async function handleTelegramWebhook(request, env, deps) {
         chat_id: chatId,
         text: buildTelegramSummaryHtml(ov, '🔍 KẾT QUẢ VỪA QUÉT KIỂM TRA'),
         parse_mode: 'HTML',
-        reply_markup: await buildBotMenuKeyboard(env, nowMs),
+        reply_markup: await buildBotMenuKeyboard(env, nowMs, config),
       });
       return deps.jsonResponse({ ok: true });
     }
@@ -2928,7 +2939,7 @@ async function handleTelegramWebhook(request, env, deps) {
       chat_id: chatId,
       text: buildTelegramSummaryHtml(ov),
       parse_mode: 'HTML',
-      reply_markup: await buildBotMenuKeyboard(env, nowMs),
+      reply_markup: await buildBotMenuKeyboard(env, nowMs, config),
     });
     return deps.jsonResponse({ ok: true });
   }
@@ -2961,7 +2972,7 @@ async function handleTelegramWebhook(request, env, deps) {
         chat_id: chatId,
         text: buildTelegramSummaryHtml(ov, arg === 'patrol' ? '🔍 KẾT QUẢ VỪA QUÉT KIỂM TRA' : '🛡️ TỔNG QUAN SỨC KHỎE WEB'),
         parse_mode: 'HTML',
-        reply_markup: await buildBotMenuKeyboard(env, nowMs),
+        reply_markup: await buildBotMenuKeyboard(env, nowMs, config),
       });
       return deps.jsonResponse({ ok: true });
     }
@@ -3171,7 +3182,7 @@ export async function runWatchdogScheduledJobs(env, ctx, deps, opts = {}) {
         chat_id: config.ownerChatId,
         text: buildTelegramSummaryHtml(ovSummary, `☀️ ĐIỂM DANH SỨC KHỎE WEB SÁNG ${vnNow.dateStr}`),
         parse_mode: 'HTML',
-        reply_markup: await buildBotMenuKeyboard(env, nowMs),
+        reply_markup: await buildBotMenuKeyboard(env, nowMs, config),
       }).catch(() => null);
       if (sendDigest?.ok) {
         morningDigestSent = true;
@@ -3411,7 +3422,9 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
       await saveAutofixJob(env, deps, job);
 
       if (config.botToken && config.ownerChatId) {
-        const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs);
+        const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs, {
+          passcodeHash: config?.ownerPasscodeHash || '',
+        });
         const filesCount = job.changedFiles.length;
         const msgText =
           `🤖 <b>ĐÃ SỬA XONG BẢN NHÁP — CHỜ BẠN DUYỆT</b>\n\n` +
@@ -3476,7 +3489,9 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
         }
       }
       if (config.botToken && config.ownerChatId) {
-        const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs);
+        const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs, {
+          passcodeHash: config?.ownerPasscodeHash || '',
+        });
         await telegramCall(deps, config.botToken, 'sendMessage', {
           chat_id: config.ownerChatId,
           text:
@@ -3535,8 +3550,10 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
     let verified = false;
     if (config.ownerPasscodeHash) {
       const secret = getWatchdogSecret(env);
-      const candHash = await hmacHex(secret, `wd_passcode:${passcode}`);
-      verified = Boolean(secret && constantTimeEqual(candHash, config.ownerPasscodeHash));
+      if (secret) {
+        const candHash = await hmacHex(secret, `wd_passcode:${passcode}`);
+        verified = constantTimeEqual(candHash, config.ownerPasscodeHash);
+      }
     } else if (deps && typeof deps.verifyOwnerInitialPasscode === 'function') {
       verified = await deps.verifyOwnerInitialPasscode(env, passcode);
     } else {
@@ -3751,7 +3768,7 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
       chat_id: config.ownerChatId,
       text: `🔔 <b>Tin kiểm tra kết nối thành công!</b>\n\n${buildTelegramSummaryHtml(ov)}`,
       parse_mode: 'HTML',
-      reply_markup: await buildBotMenuKeyboard(env, nowMs),
+      reply_markup: await buildBotMenuKeyboard(env, nowMs, config),
     });
     if (!sent?.ok) {
       return deps.jsonResponse({ ok: false, message: 'Telegram không nhận được tin thử, hãy kiểm tra lại Bot.' }, 502);

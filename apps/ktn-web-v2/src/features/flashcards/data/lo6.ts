@@ -617,7 +617,8 @@ export const FLASHCARDS_LO6: FlashcardItem[] = [
       "坐",
       "着"
     ],
-    "audioApproved": false,
+    "audioFile": "assets/audio/cmn-坐着.mp3",
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo6/card_31_front.webp",
     "backImg": "assets/images/cards/lo6/card_31_back.webp",
     "thumbImg": "assets/images/cards/lo6/thumb_31.webp"
@@ -819,7 +820,8 @@ export const FLASHCARDS_LO6: FlashcardItem[] = [
       "流",
       "汗"
     ],
-    "audioApproved": false,
+    "audioFile": "assets/audio/cmn-流汗.mp3",
+    "audioApproved": true,
     "frontImg": "assets/images/cards/lo6/card_41_front.webp",
     "backImg": "assets/images/cards/lo6/card_41_back.webp",
     "thumbImg": "assets/images/cards/lo6/thumb_41.webp"

@@ -83,11 +83,18 @@ function toColumnLetter(zeroBasedColIdx: number): string {
   return result || 'A';
 }
 
+interface WorksheetHyperlink {
+  ref: string;
+  rId: string;
+  url: string;
+}
+
 function renderCellXml(
   colIdx: number,
   rowNumberOneBased: number,
   value: SimpleXlsxCellValue,
-  styleIndex: number
+  styleIndex: number,
+  hyperlinks?: WorksheetHyperlink[]
 ): string {
   const ref = `${toColumnLetter(colIdx)}${rowNumberOneBased}`;
   if (typeof value === 'number' && Number.isFinite(value)) {
@@ -100,11 +107,13 @@ function renderCellXml(
   if (!str) {
     return `<c r="${ref}" s="${styleIndex}" t="inlineStr"><is><t></t></is></c>`;
   }
-  if (styleIndex === 0 && /^https?:\/\/\S+$/i.test(str.trim())) {
+  if (styleIndex === 0 && hyperlinks && /^https?:\/\/\S+$/i.test(str.trim())) {
     const cleanUrl = str.trim();
-    const formulaSafeUrl = cleanUrl.replace(/"/g, '""');
-    const formula = `HYPERLINK("${formulaSafeUrl}","${formulaSafeUrl}")`;
-    return `<c r="${ref}" s="${styleIndex}" t="str"><f>${escapeXmlText(formula)}</f><v>${escapeXmlText(cleanUrl)}</v></c>`;
+    const rId = `rId${hyperlinks.length + 1}`;
+    hyperlinks.push({ ref, rId, url: cleanUrl });
+    return `<c r="${ref}" s="3" t="inlineStr"><is><t xml:space="preserve">${escapeXmlText(
+      cleanUrl
+    )}</t></is></c>`;
   }
   const safeStr = sanitizeSpreadsheetString(str);
   return `<c r="${ref}" s="${styleIndex}" t="inlineStr"><is><t xml:space="preserve">${escapeXmlText(
@@ -112,7 +121,7 @@ function renderCellXml(
   )}</t></is></c>`;
 }
 
-function buildWorksheetXml(sheet: SimpleXlsxSheet): string {
+function buildWorksheetXml(sheet: SimpleXlsxSheet): { xml: string; relsXml: string } {
   const headers = Array.isArray(sheet.headers) ? sheet.headers : [];
   const dataRows = Array.isArray(sheet.rows) ? sheet.rows : [];
   const totalsRow = Array.isArray(sheet.totalsRow) && sheet.totalsRow.length > 0 ? sheet.totalsRow : null;
@@ -147,6 +156,7 @@ function buildWorksheetXml(sheet: SimpleXlsxSheet): string {
     )
     .join('')}</cols>`;
 
+  const hyperlinks: WorksheetHyperlink[] = [];
   const rowXmlParts: string[] = [];
   if (headers.length > 0) {
     const headerCells = Array.from({ length: colCount }, (_, cIdx) =>
@@ -158,7 +168,7 @@ function buildWorksheetXml(sheet: SimpleXlsxSheet): string {
   let rowNum = headers.length > 0 ? 2 : 1;
   for (const row of dataRows) {
     const cells = Array.from({ length: colCount }, (_, cIdx) =>
-      renderCellXml(cIdx, rowNum, row?.[cIdx] ?? '', 0)
+      renderCellXml(cIdx, rowNum, row?.[cIdx] ?? '', 0, hyperlinks)
     ).join('');
     rowXmlParts.push(`<row r="${rowNum}">${cells}</row>`);
     rowNum += 1;
@@ -183,24 +193,49 @@ function buildWorksheetXml(sheet: SimpleXlsxSheet): string {
       ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
       : `<sheetViews><sheetView workbookViewId="0"/></sheetViews>`;
 
-  return (
+  const hyperlinksXml =
+    hyperlinks.length > 0
+      ? `<hyperlinks>${hyperlinks
+          .map((h) => `<hyperlink ref="${h.ref}" r:id="${h.rId}"/>`)
+          .join('')}</hyperlinks>`
+      : '';
+
+  const xml =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-    `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+    `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
     frozenViewsXml +
     colsXml +
     `<sheetData>${rowXmlParts.join('')}</sheetData>` +
     autoFilterXml +
-    `</worksheet>`
-  );
+    hyperlinksXml +
+    `</worksheet>`;
+
+  const relsXml =
+    hyperlinks.length > 0
+      ? `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+        hyperlinks
+          .map(
+            (h) =>
+              `<Relationship Id="${h.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXmlText(
+                h.url
+              )}" TargetMode="External"/>`
+          )
+          .join('') +
+        `</Relationships>`
+      : '';
+
+  return { xml, relsXml };
 }
 
 function buildStylesXml(): string {
   return (
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
-    `<fonts count="2">` +
+    `<fonts count="3">` +
     `<font><sz val="11"/><name val="Calibri"/></font>` +
     `<font><b/><sz val="11"/><name val="Calibri"/></font>` +
+    `<font><u/><sz val="11"/><color rgb="FF1D4ED8"/><name val="Calibri"/></font>` +
     `</fonts>` +
     `<fills count="4">` +
     `<fill><patternFill patternType="none"/></fill>` +
@@ -214,10 +249,11 @@ function buildStylesXml(): string {
     `<border><left/><right/><top style="medium"><color rgb="FF78716C"/></top><bottom style="double"><color rgb="FF78716C"/></bottom><diagonal/></border>` +
     `</borders>` +
     `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
-    `<cellXfs count="3">` +
+    `<cellXfs count="4">` +
     `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>` +
     `<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>` +
     `<xf numFmtId="0" fontId="1" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>` +
     `</cellXfs>` +
     `</styleSheet>`
   );
@@ -381,16 +417,27 @@ export function buildXlsxUint8Array(sheets: SimpleXlsxSheet[]): Uint8Array {
     `<Relationship Id="${stylesRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
     `</Relationships>`;
 
+  const builtSheets = normalizedSheets.map((s, idx) => {
+    const built = buildWorksheetXml(s);
+    return { s, idx, xml: built.xml, relsXml: built.relsXml };
+  });
+
   const entries: ZipEntryInput[] = [
     { name: '[Content_Types].xml', data: UTF8_ENCODER.encode(contentTypesXml) },
     { name: '_rels/.rels', data: UTF8_ENCODER.encode(rootRelsXml) },
     { name: 'xl/workbook.xml', data: UTF8_ENCODER.encode(workbookXml) },
     { name: 'xl/_rels/workbook.xml.rels', data: UTF8_ENCODER.encode(workbookRelsXml) },
     { name: 'xl/styles.xml', data: UTF8_ENCODER.encode(buildStylesXml()) },
-    ...normalizedSheets.map((s) => ({
-      name: s.path,
-      data: UTF8_ENCODER.encode(buildWorksheetXml(s)),
+    ...builtSheets.map((b) => ({
+      name: b.s.path,
+      data: UTF8_ENCODER.encode(b.xml),
     })),
+    ...builtSheets
+      .filter((b) => Boolean(b.relsXml))
+      .map((b) => ({
+        name: `xl/worksheets/_rels/sheet${b.idx + 1}.xml.rels`,
+        data: UTF8_ENCODER.encode(b.relsXml),
+      })),
   ];
 
   return buildZipStoreArchive(entries);

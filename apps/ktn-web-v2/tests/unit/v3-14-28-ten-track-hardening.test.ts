@@ -214,7 +214,7 @@ const drawerPath = path.join(
   'apps/ktn-web-v2/src/features/admin/components/StudentDetailDrawer.tsx'
 );
 
-const workerSrc = fs.readFileSync(workerPath, 'utf8');
+const workerSrc = fs.readFileSync(workerPath, 'utf8').replace(/\r\n/g, '\n');
 const bulkModalSrc = fs.readFileSync(bulkModalPath, 'utf8');
 const drawerSrc = fs.readFileSync(drawerPath, 'utf8');
 
@@ -389,7 +389,7 @@ const rosterPanelPath = path.join(
   'apps/ktn-web-v2/src/features/admin/components/ClassRosterInlinePanel.tsx'
 );
 
-const workerSrc = fs.readFileSync(workerPath, 'utf8');
+const workerSrc = fs.readFileSync(workerPath, 'utf8').replace(/\r\n/g, '\n');
 const rosterSrc = fs.readFileSync(rosterPanelPath, 'utf8');
 
 function runCheck(name: string, fn: () => void) { test(`Track 3: ${name}`, fn); return; 
@@ -527,7 +527,7 @@ describe('KTN v3.14.28 — Track 4 (v3-14-28-track4-teacher-assignments.test.mjs
 
 const REPO_ROOT = SHARED_REPO_ROOT;
 
-const workerSrc = fs.readFileSync(path.join(REPO_ROOT, 'cloudflare-worker-sw-proxy.js'), 'utf8');
+const workerSrc = fs.readFileSync(path.join(REPO_ROOT, 'cloudflare-worker-sw-proxy.js'), 'utf8').replace(/\r\n/g, '\n');
 const assignmentsPanelSrc = fs.readFileSync(
   path.join(REPO_ROOT, 'apps/ktn-web-v2/src/features/admin/components/TeacherAssignmentsPanel.tsx'),
   'utf8'
@@ -1026,16 +1026,20 @@ test('4. signMediaReadToken & attachSignedProofUrls emit verifyS3RelayUploadToke
   assert.equal(emptyTok, '');
 });
 
-test('5. simpleXlsxBuilder emits HYPERLINK formula for URLs and keeps formula-injection protection', async () => {
+test('5. simpleXlsxBuilder emits native OOXML <hyperlinks> + _rels (supports >255-char URLs) and keeps formula-injection protection', async () => {
   const { buildXlsxUint8Array } = await import(
     '../../src/features/admin/utils/simpleXlsxBuilder.ts'
   );
+  const longSignedUrl =
+    'https://khongtunhi.com/api/ktn/media/r2/session-proofs/vendor/gv_test/1766700000-abcdef123456-proof.jpg?mt=' +
+    'a'.repeat(320) +
+    '&x=1';
   const bytes = buildXlsxUint8Array([
     {
       name: 'ChiTiet_BuoiDay',
       headers: ['Ghi chú', 'Ảnh minh chứng'],
       rows: [
-        ['=SUM(A1:A5)', 'https://khongtunhi.com/api/ktn/media/r2/session-proofs/p.jpg?mt=tok123&x=1'],
+        ['=SUM(A1:A5)', longSignedUrl],
         ['+cmd|calc', 'http://example.com/a"b'],
       ],
     },
@@ -1043,13 +1047,16 @@ test('5. simpleXlsxBuilder emits HYPERLINK formula for URLs and keeps formula-in
   const raw = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
   assert.ok(raw.includes('&apos;=SUM(A1:A5)'), 'Formula injection guard must stay intact');
   assert.ok(raw.includes('&apos;+cmd|calc'), 'Formula injection guard for + must stay intact');
+  assert.equal(raw.includes('HYPERLINK('), false, 'Must NOT emit Excel =HYPERLINK() formula that fails >255 chars');
+  assert.ok(raw.includes('<hyperlinks>'), 'Must emit native OOXML <hyperlinks>');
+  assert.ok(raw.includes('xl/worksheets/_rels/sheet1.xml.rels'), 'Must include worksheet hyperlink rels file');
   assert.ok(
-    raw.includes('HYPERLINK(&quot;https://khongtunhi.com/api/ktn/media/r2/session-proofs/p.jpg?mt=tok123&amp;x=1&quot;,&quot;https://khongtunhi.com/api/ktn/media/r2/session-proofs/p.jpg?mt=tok123&amp;x=1&quot;)'),
-    'HTTPS proof URL should render as clickable Excel HYPERLINK formula'
+    raw.includes(`Target="${longSignedUrl.replace(/&/g, '&amp;')}" TargetMode="External"`),
+    'Worksheet rels must preserve exact signed URL without truncation'
   );
   assert.ok(
-    raw.includes('HYPERLINK(&quot;http://example.com/a&quot;&quot;b&quot;,&quot;http://example.com/a&quot;&quot;b&quot;)'),
-    'Quotes inside URLs must be doubled inside Excel HYPERLINK formula'
+    raw.includes('Target="http://example.com/a&quot;b" TargetMode="External"'),
+    'Quotes inside URLs must be XML-escaped in rels Target'
   );
 });
 
@@ -1250,7 +1257,7 @@ test('worker revokes course entitlements on refunded/cancelled transition of app
   const worker = readText('cloudflare-worker-sw-proxy.js');
   assert.match(worker, /const isTransitioningToRevoke = Boolean\(/);
   assert.match(worker, /nextMeta\.provisioning_status = 'revoked';/);
-  assert.match(worker, /payment_status=eq\.paid&approval_status=neq\.cancelled&select=order_id,course_id,payment_status,approval_status/);
+  assert.match(worker, /payment_status=eq\.paid&approval_status=neq\.cancelled&select=order_id,course_id,course_name,payment_status,approval_status/);
   assert.match(worker, /revokeStudentCoursesOnIzTeach\(env,/);
   assert.match(worker, /removeCourseIds: coursesToRemove/);
 });

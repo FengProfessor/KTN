@@ -671,7 +671,7 @@ export async function ktnRequest<T>(
       res = await fetch(`${getApiBase()}${path}`, {
         ...options,
         headers,
-        credentials: 'same-origin',
+        credentials: options.credentials ?? 'same-origin',
         signal: controller.signal
       });
     } catch (err) {
@@ -2955,7 +2955,12 @@ export const ktnApi = {
     );
     const comp = alreadyCompressed
       ? { file, compressed: false, originalBytes: file.size, finalBytes: file.size }
-      : await compressImageIfNeeded(file).catch(() => ({
+      : await compressImageIfNeeded(file, {
+          minBytes: 250 * 1024,
+          maxDim: 1280,
+          quality: 0.78,
+          preferWebp: true
+        }).catch(() => ({
           file,
           compressed: false,
           originalBytes: file.size,

@@ -19,7 +19,7 @@ const SHARED_REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url
 
 describe('KTN v3.14.29 — Track 1 (v3-14-29-track1-r2-acl-onboarding.test.mjs)', () => {
 const ROOT = SHARED_REPO_ROOT;
-const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-sw-proxy.js'), 'utf8');
+const workerSrc = fs.readFileSync(path.join(ROOT, 'cloudflare-worker-sw-proxy.js'), 'utf8').replace(/\r\n/g, '\n');
 const modalSrc = fs.readFileSync(
   path.join(ROOT, 'apps/ktn-web-v2/src/features/onboarding/StudentIntroVideoModal.tsx'),
   'utf8'
@@ -40,18 +40,18 @@ const authStoreSrc = fs.readFileSync(
 test('Fix 1: Private R2 media ACL isolates students and teachers while preserving public prefixes & ?mt=', () => {
   assert.match(workerSrc, /isPublicForumOrBlog\s*=\s*safeKeyLower\.startsWith\('blog\/'\)\s*\|\|\s*safeKeyLower\.startsWith\('forum\/'\)/);
   assert.match(workerSrc, /mediaViewer\.role === 'student'[\s\S]{0,400}safeKeyLower\.startsWith\('session-proofs\/'\)[\s\S]{0,200}MEDIA_FORBIDDEN/);
-  assert.match(workerSrc, /safeKeyLower\.startsWith\('homeworks\/'\)\s*&&\s*r2Parts\.length\s*>=\s*4[\s\S]{0,350}folderSeg\s*!==\s*viewerFolder[\s\S]{0,200}MEDIA_FORBIDDEN/);
-  assert.match(workerSrc, /mediaViewer\.role === 'teacher'\s*&&\s*safeKeyLower\.startsWith\('session-proofs\/'\)[\s\S]{0,900}hasTeacherClassOrActiveAssignmentAccess[\s\S]{0,500}MEDIA_FORBIDDEN/);
+  assert.match(workerSrc, /safeKeyLower\.startsWith\('homeworks\/'\)\s*&&\s*r2Parts\.length\s*>=\s*4[\s\S]{0,450}folderSeg\s*!==\s*viewerFolder[\s\S]{0,350}isStaffMediaOwnerFolder[\s\S]{0,250}MEDIA_FORBIDDEN/);
+  assert.match(workerSrc, /mediaViewer\.role === 'teacher'\s*&&\s*safeKeyLower\.startsWith\('session-proofs\/'\)[\s\S]{0,900}hasTeacherClassOrActiveAssignmentAccess[\s\S]{0,3500}MEDIA_FORBIDDEN/);
   assert.match(workerSrc, /mediaViewer\.role === 'writer' \|\| mediaViewer\.role === 'advisor'/);
   assert.match(workerSrc, /hasValidSignedRead = true/);
 });
 
 test('Fix 2: HLS 2h token checks student course entitlement (cached) on /hls-key & .m3u8 and retries .ts on 502/503/504', () => {
-  assert.match(workerSrc, /const checkHlsStudentEntitlement = async \(courseId, userEmail\)/);
+  assert.match(workerSrc, /const checkHlsStudentEntitlement = async \(courseId, userEmail, tokenRole = ''\)/);
   assert.match(workerSrc, /__ktnHlsEntitlementCache/);
   assert.match(workerSrc, /verifyStudentCourseAccessServerSide\(/);
-  assert.match(workerSrc, /path === '\/api\/ktn\/media\/hls-key'[\s\S]{0,600}checkHlsStudentEntitlement\(guard\.payload\.c, guard\.payload\.u\)/);
-  assert.match(workerSrc, /if \(isManifest\) \{\s*const entCheck = await checkHlsStudentEntitlement\(guard\.payload\.c, guard\.payload\.u\);/);
+  assert.match(workerSrc, /path === '\/api\/ktn\/media\/hls-key'[\s\S]{0,650}checkHlsStudentEntitlement\(guard\.payload\.c, guard\.payload\.u, guard\.payload\.r\)/);
+  assert.match(workerSrc, /if \(isManifest\) \{\s*const entCheck = await checkHlsStudentEntitlement\(guard\.payload\.c, guard\.payload\.u, guard\.payload\.r\);/);
   // Segment .ts retry 1x after 150ms on 502/503/504
   const segBlockStart = workerSrc.indexOf('const edgeSegCacheKey =');
   assert.ok(segBlockStart > 0);
@@ -332,7 +332,7 @@ test('MessageComposer and ClassMembersModal show 7-day video retention (no 60 ng
   assert.ok(!composerSrc.includes('60 ngày'));
   assert.ok(!composerSrc.includes('60 days'));
   assert.ok(!composerSrc.includes('60-day retention'));
-  assert.ok(membersSrc.includes('Hết hạn 7d'));
+  assert.ok(membersSrc.includes('Hết hạn 7 ngày'));
   assert.ok(!membersSrc.includes('Hết hạn 60d'));
 });
 
@@ -1269,11 +1269,12 @@ describe('KTN v3.14.29 Track 7 — Grading, Assignment, Learning Preview, Hybrid
     assert.match(src, /activeItems\.length > 0 && activeItems\.every\(\(b\) => b\.status === 'taught'\)/);
   });
 
-  it('ProtectedPdfModal excludes watermark from canvas render deps and resolves download href via resolveMediaUrl', () => {
+  it('ProtectedPdfModal excludes watermark from canvas render deps, keeps canvas-baked watermark via ref, and resolves download href via resolveMediaUrl', () => {
     const src = read('apps/ktn-web-v2/src/features/learning/components/ProtectedPdfModal.tsx');
     assert.match(src, /\}, \[pageNumber, zoom, numPages, isLoadingDoc\]\);/);
     assert.match(src, /href=\{resolveMediaUrl\(material\.fileUrl \|\| cleanPdfUrl\)\}/);
-    assert.ok(!src.includes('paintCanvasWatermarks('), 'canvas must not re-rasterize on watermark clock tick');
+    assert.match(src, /watermarkLinesRef/);
+    assert.match(src, /paintCanvasWatermarks\(/);
   });
 
   it('HlsVideoPlayer updates watermark position via DOM ref without recreating MutationObserver every 9s', () => {
@@ -1411,8 +1412,7 @@ test('Track 8.4: Offscreen PDF canvas GPU memory eviction and zero-copy crop', (
 
   // Zero-copy translated viewport crop (no temporary offscreen scratch canvas)
   assert.doesNotMatch(cardSrc, /document\.createElement\('canvas'\)/);
-  assert.match(cardSrc, /ctx\.translate\?\.\(0,\s*-sy\)/);
-  assert.match(cardSrc, /ctx\.restore\?\.\(\)/);
+  assert.match(cardSrc, /transform:\s*\[1,\s*0,\s*0,\s*1,\s*0,\s*-sy\]/);
 });
 
 });
@@ -1748,7 +1748,7 @@ test('Track 10: arena-match-do.mjs alarm() cancels abandoned active match before
 
 test('Track 10: Mobile HUD compaction & fast WS-drop settlement fallback preserve data-testids', () => {
   const hud = readRepoFile('apps/ktn-web-v2/src/features/games/components/common/GameHeaderHud.tsx');
-  assert.match(hud, /min-w-\[110px\]/);
+  assert.match(hud, /min-w-0 flex-1 items-center gap-1\.5/);
 
   const pvp = readRepoFile('apps/ktn-web-v2/src/features/games/components/arena/WordCrushPvPArena.tsx');
   assert.match(pvp, /localDoneRef/);

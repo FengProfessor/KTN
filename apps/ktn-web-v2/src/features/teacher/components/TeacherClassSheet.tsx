@@ -3315,7 +3315,15 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         onMessageStudent={(st) => {
           clearHoverTimer();
           setHoverStudent(null);
-          navigate(`/chat?room=student:${encodeURIComponent(st.email)}`);
+          navigate(`/chat?room=student:${encodeURIComponent(st.email)}`, {
+            state: {
+              directStudent: {
+                email: st.email,
+                name: st.name,
+                classCode: st.class_code || classCode,
+              },
+            },
+          });
         }}
         onRequestCourse={(st) => {
           clearHoverTimer();

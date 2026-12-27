@@ -536,7 +536,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push, X-KTN-Client-Screen',
   'Access-Control-Expose-Headers': 'X-KTN-Request-Id',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v3.14.31'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.32'
 };
 
 // ============================================================================
@@ -47229,7 +47229,7 @@ export default {
         updatedAt: new Date().toISOString()
       };
       mergedMap[canonicalRoom] = entry;
-      if (access.classCode) {
+      if (access.type === 'class' && access.classCode) {
         mergedMap[access.classCode] = entry;
         mergedMap[`class:${access.classCode}`] = entry;
       }
@@ -47642,12 +47642,20 @@ export default {
 
       const enrichRoomsWithStats = async (roomsList) => {
         if (!Array.isArray(roomsList) || roomsList.length === 0) return [];
+        const isClassRoomEntry = (r) =>
+          r?.type === 'class' || String(r?.roomId || '').trim().toLowerCase().startsWith('class:');
+        const getRoomLookupKeys = (r) => {
+          const keys = [];
+          if (r?.roomId) keys.push(r.roomId);
+          if (isClassRoomEntry(r) && r?.classCode) {
+            keys.push(r.classCode, `class:${r.classCode}`);
+          }
+          return Array.from(new Set(keys));
+        };
         const queryKeys = new Set();
         for (const r of roomsList) {
-          if (r.roomId) queryKeys.add(r.roomId);
-          if (r.classCode) {
-            queryKeys.add(r.classCode);
-            queryKeys.add(`class:${r.classCode}`);
+          for (const k of getRoomLookupKeys(r)) {
+            queryKeys.add(k);
           }
         }
         const queryKeyArray = Array.from(queryKeys);
@@ -47679,7 +47687,7 @@ export default {
             }
           }
           for (const r of roomsList) {
-            const rKeys = [r.roomId, r.classCode, r.classCode ? `class:${r.classCode}` : ''].filter(Boolean);
+            const rKeys = getRoomLookupKeys(r);
             let latestRow = null;
             let bestTs = -1;
             for (const k of rKeys) {
@@ -47693,7 +47701,7 @@ export default {
             }
             if (!latestRow) continue;
             if (normalizeEmail(latestRow.sender_email || '') === myEmail) continue;
-            const readEntry = readStateByRoom[r.roomId] || (r.classCode ? readStateByRoom[r.classCode] : null) || null;
+            const readEntry = readStateByRoom[r.roomId] || (isClassRoomEntry(r) && r.classCode ? readStateByRoom[r.classCode] : null) || null;
             if (readEntry?.lastReadMessageId && String(latestRow.id || '') === String(readEntry.lastReadMessageId)) continue;
             const latestTs = bestTs >= 0 ? bestTs : (Date.parse(latestRow.created_at || '') || 0);
             const lastReadAtMs = readEntry?.lastReadAt ? Date.parse(readEntry.lastReadAt) : 0;
@@ -47758,7 +47766,7 @@ export default {
             const coveredKeys = new Set(recentMsgs.map(m => String(m?.room_id || m?.class_code || '').trim()).filter(Boolean));
             const missingRoomKeys = new Set();
             for (const r of roomsList) {
-              const rKeys = [r.roomId, r.classCode, r.classCode ? `class:${r.classCode}` : ''].filter(Boolean);
+              const rKeys = getRoomLookupKeys(r);
               if (!rKeys.some(k => coveredKeys.has(k))) {
                 rKeys.forEach(k => missingRoomKeys.add(k));
               }
@@ -47801,7 +47809,7 @@ export default {
         }
 
         return roomsList.map(r => {
-          const matchKeys = Array.from(new Set([r.roomId, r.classCode, r.classCode ? `class:${r.classCode}` : ''].filter(Boolean)));
+          const matchKeys = getRoomLookupKeys(r);
           let rawRoomMsgs = [];
           if (matchKeys.length === 1) {
             rawRoomMsgs = msgsByRoomKey.get(matchKeys[0]) || [];
@@ -47820,7 +47828,7 @@ export default {
           }
           const roomMsgs = sortMessagesChronologically(rawRoomMsgs);
           const latest = roomMsgs[roomMsgs.length - 1] || null;
-          const readEntry = readStateByRoom[r.roomId] || (r.classCode ? readStateByRoom[r.classCode] : null) || null;
+          const readEntry = readStateByRoom[r.roomId] || (isClassRoomEntry(r) && r.classCode ? readStateByRoom[r.classCode] : null) || null;
           const lastReadAtMs = readEntry?.lastReadAt ? Date.parse(readEntry.lastReadAt) : 0;
           const lastReadId = readEntry?.lastReadMessageId || null;
           let unreadCount = 0;

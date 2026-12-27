@@ -157,6 +157,40 @@ export function sortChatRoomsLatestFirst(rooms: ChatRoom[]): ChatRoom[] {
   });
 }
 
+export function findChatRoomByParam(
+  rooms: ChatRoom[],
+  roomParam?: string | null
+): ChatRoom | null {
+  const trimmed = String(roomParam || '').trim();
+  if (!trimmed || !Array.isArray(rooms) || rooms.length === 0) return null;
+
+  const normParam = trimmed.toUpperCase().replace(/^DIRECT:STUDENT:/, 'STUDENT:');
+
+  // 1. Always prefer exact roomId match (case-insensitive)
+  const exactMatch = rooms.find(
+    (r) => String(r.roomId || '').trim().toUpperCase() === normParam
+  );
+  if (exactMatch) return exactMatch;
+
+  // 2. Fallback by classCode ONLY when targeting a class room (`class:<CODE>` or legacy bare `<CODE>`),
+  //    and ONLY match actual class group rooms — never 1-1 `student:` threads carrying student `classCode` metadata.
+  const isTargetingClassRoom =
+    normParam.startsWith('CLASS:') || !normParam.includes(':');
+  if (!isTargetingClassRoom) return null;
+
+  const normClassParam = normParam.replace(/^CLASS:/, '').trim();
+  if (!normClassParam) return null;
+
+  return (
+    rooms.find((r) => {
+      const normRoomId = String(r.roomId || '').trim().toUpperCase();
+      const isClassRoom = r.type === 'class' || normRoomId.startsWith('CLASS:');
+      if (!isClassRoom) return false;
+      return String(r.classCode || '').trim().toUpperCase() === normClassParam;
+    }) || null
+  );
+}
+
 export function translateTeacherDisplayName(
   name?: string | null,
   langOverride?: AppLanguage

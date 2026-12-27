@@ -75,6 +75,7 @@ function reconcileRoomsWithActiveClasses(
 
   const existingCodes = new Set(
     filteredRooms
+      .filter((r) => r.type === 'class' || r.roomId.toLowerCase().startsWith('class:'))
       .map((r) =>
         String(
           r.classCode || (r.roomId.toLowerCase().startsWith('class:') ? r.roomId.slice(6) : '')

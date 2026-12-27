@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { MessageSquareOff, Search, X, Loader2, UserPlus, Upload } from 'lucide-react';
 import { ConversationList } from './ConversationList';
@@ -29,6 +29,7 @@ import { getInitials } from '@/lib/utils';
 import { getStoredSession, KtnApiError } from '@/services/api/ktnApiClient';
 import {
   chatApi,
+  findChatRoomByParam,
   findChatSearchMatchIds,
   formatQuotedReplyText,
   normalizeVietnameseSearchText,
@@ -60,6 +61,12 @@ const DEMO_FALLBACK_STUDENTS: KtnStudentProfile[] = [
 export const ChatLayout: React.FC = () => {
   const { lang, tr } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
+  const navDirectStudent = (
+    location.state as {
+      directStudent?: { email?: string; name?: string; classCode?: string };
+    } | null
+  )?.directStudent;
   const [searchParams, setSearchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const isDemoMode = useUiStore((s) => s.isDemoMode);
@@ -212,13 +219,8 @@ export const ChatLayout: React.FC = () => {
 
   useEffect(() => {
     if (roomParam) {
-      const normParam = roomParam.toUpperCase();
-      const normClassParam = normParam.replace(/^CLASS:/, '');
-      const matched = rooms.find(
-        (r) =>
-          String(r.roomId || '').trim().toUpperCase() === normParam ||
-          String(r.classCode || '').trim().toUpperCase() === normClassParam
-      );
+      const normParam = roomParam.toUpperCase().replace(/^DIRECT:STUDENT:/, 'STUDENT:');
+      const matched = findChatRoomByParam(rooms, roomParam);
       if (matched) {
         if (activeRoomId !== matched.roomId) {
           setActiveRoomId(matched.roomId);
@@ -228,26 +230,33 @@ export const ChatLayout: React.FC = () => {
         }
         return;
       }
-      // If Student opens their own 1-1 room or Admin deep-links to a student: room that has no messages yet, open ephemeral draft room
+      // If Student opens their own 1-1 room or Teacher/Admin deep-links to a student: room with no messages yet, open ephemeral draft room
       if (!isRoomsLoading && normParam.startsWith('STUDENT:')) {
-        const targetStudentEmail = roomParam.slice(8).trim().toLowerCase();
+        const targetStudentEmail = roomParam.replace(/^(?:direct:)?student:/i, '').trim().toLowerCase();
         const isOwnStudentRoom =
           user?.role === 'student' &&
           String(user?.email || '').trim().toLowerCase() === targetStudentEmail;
-        if (targetStudentEmail && (isOwnStudentRoom || user?.role === 'admin')) {
+        if (targetStudentEmail && (isOwnStudentRoom || user?.role === 'admin' || user?.role === 'teacher')) {
           const directTarget = resolveStudentDirectTarget();
+          const matchedNavStudent =
+            String(navDirectStudent?.email || '').trim().toLowerCase() === targetStudentEmail
+              ? navDirectStudent
+              : undefined;
+          const staffStudentName = String(matchedNavStudent?.name || targetStudentEmail).trim();
+          const staffClassCode = String(matchedNavStudent?.classCode || '').trim().toUpperCase() || undefined;
           const draftRoom: ChatRoom = {
             roomId: `student:${targetStudentEmail}`,
             type: 'student',
+            classCode: isOwnStudentRoom ? undefined : staffClassCode,
             studentEmail: targetStudentEmail,
-            studentName: isOwnStudentRoom ? user?.name || targetStudentEmail : targetStudentEmail,
+            studentName: isOwnStudentRoom ? user?.name || targetStudentEmail : staffStudentName,
             hasAssignedTeacher: isOwnStudentRoom ? directTarget.hasAssignedTeacher : undefined,
             recipientTargetType: isOwnStudentRoom ? directTarget.recipientTargetType : undefined,
             teacherName: isOwnStudentRoom ? directTarget.teacherName : undefined,
             label: isOwnStudentRoom
               ? directTarget.label
-              : `1-1: ${targetStudentEmail}`,
-            shortLabel: isOwnStudentRoom ? directTarget.shortLabel : targetStudentEmail,
+              : `1-1: ${staffStudentName}${staffClassCode ? ` (${staffClassCode})` : ''}`,
+            shortLabel: isOwnStudentRoom ? directTarget.shortLabel : staffStudentName,
             lastMessage: '',
             hasMessages: false,
             isEphemeral: true,
@@ -283,20 +292,15 @@ export const ChatLayout: React.FC = () => {
     user?.role,
     user?.email,
     user?.name,
+    navDirectStudent?.email,
+    navDirectStudent?.name,
+    navDirectStudent?.classCode,
     tr,
   ]);
 
   const activeRoom = useMemo(() => {
     if (roomParam) {
-      const normParam = roomParam.toUpperCase();
-      const normClassParam = normParam.replace(/^CLASS:/, '');
-      return (
-        rooms.find(
-          (r) =>
-            String(r.roomId || '').trim().toUpperCase() === normParam ||
-            String(r.classCode || '').trim().toUpperCase() === normClassParam
-        ) || null
-      );
+      return findChatRoomByParam(rooms, roomParam);
     }
     return rooms.find((r) => r.roomId === activeRoomId) || rooms[0] || null;
   }, [rooms, activeRoomId, roomParam]);
@@ -943,18 +947,33 @@ export const ChatLayout: React.FC = () => {
               <MessageSquareOff className="h-10 w-10 text-stone-400" />
               <h3 className="mt-3 font-display text-base font-bold text-stone-800">
                 {roomParam && !isRoomsLoading
-                  ? tr(
-                      `Nhóm lớp "${roomParam.replace(/^class:/i, '')}" không còn hoạt động hoặc bạn không có quyền truy cập`,
-                      `Class group "${roomParam.replace(/^class:/i, '')}" is no longer active or you do not have access`
-                    )
+                  ? /^(?:direct:)?student:/i.test(roomParam)
+                    ? tr(
+                        'Hội thoại riêng 1-1 này không còn hoạt động hoặc bạn không có quyền truy cập',
+                        'This 1-1 conversation is no longer active or you do not have access'
+                      )
+                    : /^course:/i.test(roomParam)
+                    ? tr(
+                        'Phòng khóa học này không còn hoạt động hoặc bạn không có quyền truy cập',
+                        'This course room is no longer active or you do not have access'
+                      )
+                    : tr(
+                        `Nhóm lớp "${roomParam.replace(/^class:/i, '')}" không còn hoạt động hoặc bạn không có quyền truy cập`,
+                        `Class group "${roomParam.replace(/^class:/i, '')}" is no longer active or you do not have access`
+                      )
                   : tr('Chưa chọn phòng trao đổi lớp học', 'No class conversation selected')}
               </h3>
               <p className="mt-1 max-w-sm text-xs text-stone-500">
                 {roomParam && !isRoomsLoading
-                  ? tr(
-                      'Lớp học có thể đã được lưu trữ hoặc tài khoản hiện tại không thuộc danh sách thành viên lớp.',
-                      'The class may have been archived or your current account is not on the class roster.'
-                    )
+                  ? /^(?:direct:)?student:/i.test(roomParam)
+                    ? tr(
+                        'Học viên có thể không còn thuộc lớp phụ trách hoặc tài khoản hiện tại không có quyền nhắn 1-1.',
+                        'This student may no longer be in your assigned classes or your account does not have access.'
+                      )
+                    : tr(
+                        'Lớp học có thể đã được lưu trữ hoặc tài khoản hiện tại không thuộc danh sách thành viên lớp.',
+                        'The class may have been archived or your current account is not on the class roster.'
+                      )
                   : tr(
                       'Vui lòng chọn một lớp học hoặc kênh hỗ trợ ở danh sách bên trái để bắt đầu nhắn tin.',
                       'Please select a class or support channel from the list on the left to start messaging.'

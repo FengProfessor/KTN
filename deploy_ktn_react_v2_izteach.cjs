@@ -22,6 +22,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { execSync } = require('child_process');
 
 try {
@@ -475,6 +476,34 @@ async function uploadBufferToWorkerStorage(r2Key, buffer, mimeType) {
   if (!res.ok) {
     const bodyText = await res.text().catch(() => '');
     throw new Error(`Worker storage PUT failed for ${r2Key}: HTTP ${res.status} ${bodyText.slice(0, 240)}`);
+  }
+  return true;
+}
+
+async function uploadBufferToSupabaseStorage(r2Key, buffer) {
+  const sbUrl = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const sbKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const bucketName = String(process.env.KTN_SUPABASE_MEDIA_BUCKET || 'ktn-media').trim();
+  if (!sbUrl || !sbKey) {
+    throw new Error('Supabase Storage fallback unavailable: missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.');
+  }
+  const compressed = zlib.gzipSync(buffer);
+  const encodedKey = encodeR2ObjectKeyPreservingSlashes(r2Key);
+  const putUrl = `${sbUrl}/storage/v1/object/${encodeURIComponent(bucketName)}/${encodedKey}`;
+  const res = await fetchWithRetry(putUrl, {
+    method: 'POST',
+    headers: {
+      apikey: sbKey,
+      Authorization: `Bearer ${sbKey}`,
+      'Content-Type': 'application/octet-stream',
+      'x-upsert': 'true',
+      'cache-control': '31536000',
+    },
+    body: compressed,
+  });
+  if (!res.ok) {
+    const bodyText = await res.text().catch(() => '');
+    throw new Error(`Supabase Storage PUT failed for ${r2Key}: HTTP ${res.status} ${bodyText.slice(0, 240)}`);
   }
   return true;
 }
@@ -1002,7 +1031,8 @@ async function main() {
 
   const adminToken = await resolveIzTeachAdminToken();
 
-  let activeStorage = args.storage === 'r2' ? 'r2' : 's3';
+  let activeStorage =
+    args.storage === 'r2' ? 'r2' : args.storage === 'supabase' ? 'supabase' : 's3';
   let activeEmbedArtifacts = embedArtifacts;
   let cdnVerifications = [];
 
@@ -1029,18 +1059,33 @@ async function main() {
       cdnVerifications = [probeVerified, ...restVerifications];
     } catch (s3Err) {
       const canFallbackToWorker = args.storage !== 's3' && Boolean(String(process.env.KTN_AUTOFIX_SECRET || '').trim());
+      const canFallbackToSupabase =
+        args.storage !== 's3' &&
+        Boolean(String(process.env.SUPABASE_URL || '').trim()) &&
+        Boolean(String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
       const canFallbackToR2 = args.storage !== 's3' && Boolean(String(process.env.CLOUDFLARE_API_TOKEN || '').trim());
-      if (!canFallbackToWorker && !canFallbackToR2) {
+      if (!canFallbackToWorker && !canFallbackToSupabase && !canFallbackToR2) {
         throw s3Err;
       }
-      activeStorage = canFallbackToWorker ? 'worker' : 'r2';
-      console.warn(`[KTN-DEPLOY-V3] ⚠️ izTeach S3 failed (${s3Err.message}) — switching automatically to ${activeStorage === 'worker' ? 'Worker/Supabase Storage' : 'Cloudflare R2'} fallback!`);
+      activeStorage = canFallbackToWorker ? 'worker' : canFallbackToSupabase ? 'supabase' : 'r2';
+      const fallbackLabel =
+        activeStorage === 'worker'
+          ? 'Worker/Supabase Storage'
+          : activeStorage === 'supabase'
+          ? 'Direct Supabase Storage (gzip)'
+          : 'Cloudflare R2';
+      console.warn(`[KTN-DEPLOY-V3] ⚠️ izTeach S3 failed (${s3Err.message}) — switching automatically to ${fallbackLabel} fallback!`);
     }
   }
 
-  if (activeStorage === 'worker' || activeStorage === 'r2') {
+  if (activeStorage === 'worker' || activeStorage === 'supabase' || activeStorage === 'r2') {
     const r2PublicBase = switchAssetsToR2(assets, args.releaseTag);
-    manifest.assetStorage = activeStorage === 'worker' ? 'ktn-worker-storage' : 'cloudflare-r2';
+    manifest.assetStorage =
+      activeStorage === 'r2'
+        ? 'cloudflare-r2'
+        : activeStorage === 'supabase'
+        ? 'ktn-supabase-storage'
+        : 'ktn-worker-storage';
     manifest.cloudfrontOrigin = r2PublicBase;
     activeEmbedArtifacts = buildEmbedArtifacts(manifest);
     fs.writeFileSync(distManifestPath, JSON.stringify(manifest, null, 2), 'utf8');
@@ -1051,6 +1096,8 @@ async function main() {
       const buf = fs.readFileSync(absPath);
       if (activeStorage === 'worker') {
         await uploadBufferToWorkerStorage(a.r2Key, buf, a.mimeType);
+      } else if (activeStorage === 'supabase') {
+        await uploadBufferToSupabaseStorage(a.r2Key, buf);
       } else {
         await uploadBufferToR2(a.r2Key, buf, a.mimeType);
       }

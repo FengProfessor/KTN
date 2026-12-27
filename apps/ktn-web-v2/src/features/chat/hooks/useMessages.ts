@@ -84,8 +84,8 @@ function doesMessageBelongToRoom(msg: ChatMessage, targetRoomId: string, isDemoM
   if (isDemoMode) return true;
   const msgRoom = String(msg.room_id || msg.class_code || '').trim();
   if (!msgRoom) return true;
-  const normMsgRoom = msgRoom.toUpperCase();
-  const normTarget = String(targetRoomId || '').trim().toUpperCase();
+  const normMsgRoom = msgRoom.toUpperCase().replace(/^DIRECT:STUDENT:/, 'STUDENT:');
+  const normTarget = String(targetRoomId || '').trim().toUpperCase().replace(/^DIRECT:STUDENT:/, 'STUDENT:');
   const normTargetBare = normTarget.replace(/^CLASS:/, '');
   const normMsgBare = normMsgRoom.replace(/^CLASS:/, '');
   return normMsgRoom === normTarget || (Boolean(normTargetBare) && normMsgBare === normTargetBare);

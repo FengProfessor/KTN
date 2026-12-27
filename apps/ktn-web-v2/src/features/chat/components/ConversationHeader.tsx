@@ -15,6 +15,7 @@ import {
 import type { UserRole } from '@/types/ktn.types';
 import { ChatConnectionState, ChatRoom } from '../types/chat.types';
 import { useI18n } from '@/i18n';
+import { getInitials } from '@/lib/utils';
 import { translateChatRoomLabel, translateTeacherDisplayName } from '../services/chatApi';
 
 interface ConversationHeaderProps {
@@ -67,10 +68,21 @@ export const ConversationHeader: React.FC<ConversationHeaderProps> = ({
       ? room.memberCount
       : undefined;
 
-  const shortBadge = (room.classCode || room.shortLabel || room.roomId)
-    .replace(/^class:|^course:|^student:/, '')
-    .slice(0, 4)
-    .toUpperCase();
+  const isDirectRoom =
+    room.type === 'student' ||
+    String(room.roomId || '').trim().toLowerCase().startsWith('student:');
+  const shortBadge = isDirectRoom
+    ? getInitials(
+        room.studentName ||
+          room.teacherName ||
+          String(room.shortLabel || room.label || room.roomId)
+            .replace(/^(?:👩‍🏫|👨‍🏫|🏫|🎬|💬)\s*/u, '')
+            .replace(/^1-1:\s*/i, '')
+      )
+    : (room.classCode || room.shortLabel || room.roomId)
+        .replace(/^class:|^course:|^student:/i, '')
+        .slice(0, 4)
+        .toUpperCase();
 
   const renderConnectionBadge = () => {
     if (connectionState === 'offline') {

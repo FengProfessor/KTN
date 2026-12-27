@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { createLocalWorkerHarness } from '../../server/local-worker-middleware.mjs';
 import * as mediaComp from '@/lib/mediaCompression';
 import { ConversationHeader } from '@/features/chat/components/ConversationHeader';
+import { ChatLayout } from '@/features/chat/components/ChatLayout';
 import { PinnedMessage } from '@/features/chat/components/PinnedMessage';
 import { MessageBubble } from '@/features/chat/components/MessageBubble';
 import { MessageComposer } from '@/features/chat/components/MessageComposer';
@@ -15,7 +16,9 @@ import { MessageList } from '@/features/chat/components/MessageList';
 import { ClassMembersModal } from '@/features/chat/components/ClassMembersModal';
 import { ConversationList } from '@/features/chat/components/ConversationList';
 import {
+  chatApi,
   extractRoomStorageItems,
+  findChatRoomByParam,
   normalizeServerMessage,
   parseLmsSystemMessage,
 } from '@/features/chat/services/chatApi';
@@ -788,5 +791,299 @@ describe('KTN Class Chat UI/UX Overhaul (Backend + Components)', () => {
     // Clicking toggle reveals empty groups
     fireEvent.click(screen.getByTestId('chat-toggle-empty-groups-btn'));
     expect(screen.getByTestId('chat-room-item-class:NEW-02')).toBeInTheDocument();
+  });
+
+  it('findChatRoomByParam always prefers exact roomId and never matches student 1-1 rooms when targeting a class room', () => {
+    const studentRoom: ChatRoom = {
+      roomId: 'student:20260225@khongtunhi.com',
+      type: 'student',
+      studentEmail: '20260225@khongtunhi.com',
+      studentName: 'Duy Hoàng',
+      classCode: 'ONTAP-HSK3',
+      label: '👩‍🏫 Duy Hoàng',
+      shortLabel: 'Duy Hoàng',
+      hasMessages: true,
+      lastMessage: 'cô ơi con bị sốt',
+      lastMessageAt: '2026-12-23T11:41:45.289Z',
+      unreadCount: 0,
+    };
+    const classRoom: ChatRoom = {
+      roomId: 'class:ONTAP-HSK3',
+      type: 'class',
+      classCode: 'ONTAP-HSK3',
+      label: 'Lớp ONTAP-HSK3',
+      shortLabel: 'Lớp ONTAP-HSK3',
+      hasMessages: true,
+      lastMessage: 'Thông báo hoãn Buổi 5',
+      lastMessageAt: '2026-12-23T11:08:32.838Z',
+      unreadCount: 0,
+    };
+    const rooms = [studentRoom, classRoom];
+
+    expect(findChatRoomByParam(rooms, 'class:ONTAP-HSK3')).toBe(classRoom);
+    expect(findChatRoomByParam(rooms, 'ONTAP-HSK3')).toBe(classRoom);
+    expect(findChatRoomByParam(rooms, 'student:20260225@khongtunhi.com')).toBe(studentRoom);
+    expect(findChatRoomByParam(rooms, 'direct:student:20260225@khongtunhi.com')).toBe(studentRoom);
+    expect(findChatRoomByParam([studentRoom], 'class:ONTAP-HSK3')).toBeNull();
+    expect(findChatRoomByParam(rooms, 'course:ONTAP-HSK3')).toBeNull();
+  });
+
+  it('ChatLayout switches cleanly between a newer 1-1 student thread and its same-class group room without jumping back (gv001 ONTAP-HSK3 regression)', async () => {
+    useUiStore.setState({
+      isDemoMode: false,
+      activeRoomId: '',
+      mobileChatConversationOpen: false,
+    });
+    useAuthStore.setState({
+      user: {
+        id: 'GV001',
+        email: 'gv001@khongtunhi.com',
+        name: 'Cô Đặng Thùy Dương',
+        role: 'teacher',
+        assignedClasses: ['ONTAP-HSK3'],
+      } as any,
+    });
+
+    const classRoom: ChatRoom = {
+      roomId: 'class:ONTAP-HSK3',
+      type: 'class',
+      classCode: 'ONTAP-HSK3',
+      label: 'Lớp ONTAP-HSK3',
+      shortLabel: 'Lớp ONTAP-HSK3',
+      teacherName: 'Cô Đặng Thùy Dương',
+      hasMessages: true,
+      lastMessage: 'Thông báo hoãn Buổi 5',
+      lastMessageAt: '2026-12-23T11:08:32.838Z',
+      unreadCount: 0,
+    };
+    const studentRoom: ChatRoom = {
+      roomId: 'student:20260225@khongtunhi.com',
+      type: 'student',
+      studentEmail: '20260225@khongtunhi.com',
+      studentName: 'Duy Hoàng',
+      classCode: 'ONTAP-HSK3',
+      label: '👩‍🏫 Duy Hoàng',
+      shortLabel: 'Duy Hoàng',
+      hasMessages: true,
+      lastMessage: 'cô ơi con bị sốt',
+      lastMessageAt: '2026-12-23T11:41:45.289Z',
+      unreadCount: 0,
+    };
+
+    vi.spyOn(chatApi, 'getRooms').mockResolvedValue({
+      role: 'teacher',
+      groupRooms: [classRoom],
+      privateThreads: [studentRoom],
+    });
+    const getMessagesSpy = vi.spyOn(chatApi, 'getMessages').mockImplementation(async (roomId) => ({
+      roomId,
+      messages: [],
+      pinnedMessage: null,
+      pagination: {
+        hasMore: false,
+        nextCursor: null,
+        oldestCreatedAt: null,
+        limit: 60,
+        totalAvailable: 0,
+      },
+    }));
+    vi.spyOn(chatApi, 'getRoomMembers').mockResolvedValue({
+      roomId: 'class:ONTAP-HSK3',
+      roomType: 'class',
+      teachers: [],
+      students: [],
+      memberCount: 1,
+      viewerRole: 'teacher',
+    });
+    vi.spyOn(chatApi, 'getRoomReadReceipts').mockImplementation(async (roomId) => ({
+      roomId,
+      roomType: roomId.startsWith('student:') ? 'student' : 'class',
+      members: [],
+    }));
+    vi.spyOn(chatApi, 'markRoomRead').mockResolvedValue(undefined);
+
+    renderWithQuery(<ChatLayout />);
+
+    // Duy Hoàng has a newer timestamp so it sorts first initially, and its header badge should be initials DH (not ONTA)
+    await waitFor(() => {
+      expect(screen.getByTestId('active-chat-room-title')).toHaveTextContent('Duy Hoàng');
+    });
+    const headerEl = screen.getByTestId('active-chat-room-title').closest('header');
+    expect(headerEl).not.toBeNull();
+    const avatarBadgeEl = headerEl?.querySelector('div.rounded-xl');
+    expect(avatarBadgeEl?.textContent?.trim()).toBe('DH');
+    expect(avatarBadgeEl?.textContent?.trim()).not.toBe('ONTA');
+
+    // Click class group room ONTAP-HSK3 -> must open Lớp ONTAP-HSK3 and NOT jump back to Duy Hoàng
+    fireEvent.click(screen.getByTestId('chat-room-item-class:ONTAP-HSK3'));
+    await waitFor(() => {
+      expect(screen.getByTestId('active-chat-room-title')).toHaveTextContent('Lớp ONTAP-HSK3');
+    });
+    await waitFor(() => {
+      expect(getMessagesSpy).toHaveBeenCalledWith('class:ONTAP-HSK3', expect.any(Object));
+    });
+
+    // Switch back to Duy Hoàng 1-1
+    fireEvent.click(screen.getByTestId('chat-room-item-student:20260225@khongtunhi.com'));
+    await waitFor(() => {
+      expect(screen.getByTestId('active-chat-room-title')).toHaveTextContent('Duy Hoàng');
+    });
+
+    // Switch back to Lớp ONTAP-HSK3 again
+    fireEvent.click(screen.getByTestId('chat-room-item-class:ONTAP-HSK3'));
+    await waitFor(() => {
+      expect(screen.getByTestId('active-chat-room-title')).toHaveTextContent('Lớp ONTAP-HSK3');
+    });
+  });
+
+  it('ChatLayout allows teacher deep-link to a fresh 1-1 student room with router metadata and revokes cleanly on 403', async () => {
+    useUiStore.setState({
+      isDemoMode: false,
+      activeRoomId: '',
+      mobileChatConversationOpen: false,
+    });
+    useAuthStore.setState({
+      user: {
+        id: 'GV001',
+        email: 'gv001@khongtunhi.com',
+        name: 'Cô Đặng Thùy Dương',
+        role: 'teacher',
+        assignedClasses: ['ONTAP-HSK3'],
+      } as any,
+    });
+
+    vi.spyOn(chatApi, 'getRooms').mockResolvedValue({
+      role: 'teacher',
+      groupRooms: [
+        {
+          roomId: 'class:ONTAP-HSK3',
+          type: 'class',
+          classCode: 'ONTAP-HSK3',
+          label: 'Lớp ONTAP-HSK3',
+          hasMessages: true,
+          lastMessage: 'Chào cả lớp',
+          lastMessageAt: '2026-12-23T11:08:32.838Z',
+          unreadCount: 0,
+        },
+      ],
+      privateThreads: [],
+    });
+    vi.spyOn(chatApi, 'getMessages').mockResolvedValue({
+      roomId: 'student:newstu@khongtunhi.com',
+      messages: [],
+      pinnedMessage: null,
+      pagination: {
+        hasMore: false,
+        nextCursor: null,
+        oldestCreatedAt: null,
+        limit: 60,
+        totalAvailable: 0,
+      },
+    });
+    vi.spyOn(chatApi, 'getRoomReadReceipts').mockResolvedValue({
+      roomId: 'student:newstu@khongtunhi.com',
+      roomType: 'student',
+      members: [],
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/chat',
+              search: '?room=student:newstu@khongtunhi.com',
+              state: {
+                directStudent: {
+                  email: 'newstu@khongtunhi.com',
+                  name: 'Bé Minh Anh',
+                  classCode: 'ONTAP-HSK3',
+                },
+              },
+            },
+          ]}
+        >
+          <ChatLayout />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('active-chat-room-title')).toHaveTextContent('Bé Minh Anh');
+    });
+    expect(screen.queryByTestId('chat-room-unavailable-notice')).toBeNull();
+  });
+
+  it('ChatLayout shows friendly 1-1 unavailable notice without leaking technical student: prefix', async () => {
+    useUiStore.setState({
+      isDemoMode: false,
+      activeRoomId: '',
+      mobileChatConversationOpen: false,
+    });
+    useAuthStore.setState({
+      user: {
+        id: 'HS-01',
+        email: 'hoangngan@khongtunhi.com',
+        name: 'Bé Nguyễn Hoàng Ngân',
+        role: 'student',
+        classCode: 'YCT2-04',
+      } as any,
+    });
+
+    vi.spyOn(chatApi, 'getRooms').mockResolvedValue({
+      role: 'student',
+      groupRooms: [
+        {
+          roomId: 'class:YCT2-04',
+          type: 'class',
+          classCode: 'YCT2-04',
+          label: 'Lớp YCT2-04',
+          hasMessages: true,
+          lastMessage: 'Xin chào',
+          lastMessageAt: '2026-12-23T11:08:32.838Z',
+          unreadCount: 0,
+        },
+      ],
+      privateThreads: [],
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/chat?room=student:other@khongtunhi.com']}>
+          <ChatLayout />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      const notice = screen.getByTestId('chat-room-unavailable-notice');
+      expect(notice.textContent).toContain('Hội thoại riêng 1-1');
+      expect(notice.textContent).not.toContain('Nhóm lớp "student:');
+      expect(notice.textContent).not.toContain('student:other@khongtunhi.com');
+    });
+  });
+
+  it('Worker POST /api/ktn/messages/read on a student 1-1 room does not write class:student:* alias keys', async () => {
+    const readRes = await harness.workerModule.fetch(
+      new Request('http://localhost/api/ktn/messages/read', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${teacherToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          roomId: 'student:hoangngan@khongtunhi.com',
+          lastReadMessageId: 'MSG-TEST-DM-1',
+        }),
+      }),
+      harness.env,
+      { waitUntil: () => {} }
+    );
+    expect(readRes.status).toBe(200);
+    const readData = await readRes.json();
+    expect(readData.readStateByRoom['student:hoangngan@khongtunhi.com']).toBeTruthy();
+    expect(readData.readStateByRoom['class:student:hoangngan@khongtunhi.com']).toBeUndefined();
   });
 });

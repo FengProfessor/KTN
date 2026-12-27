@@ -45,11 +45,12 @@ export function useSendMessage(
       const executionPromise = (async () => {
         const nowIso = new Date().toISOString();
 
+        const isDirectOrCourseRoom = /^(?:(?:direct:)?student:|course:)/i.test(input.roomId);
         const optimisticMessage: ChatMessage = {
           id: clientMessageId,
           clientMessageId,
           room_id: input.roomId,
-          class_code: input.classCode || input.roomId.replace(/^class:/, ''),
+          class_code: isDirectOrCourseRoom ? undefined : input.classCode || input.roomId.replace(/^class:/i, ''),
           sender_email: user?.email || (isDemoMode ? 'hoangngan@khongtunhi.com' : ''),
           sender_name: user?.name || user?.email || trStatic('Thành viên KTN', 'KTN Member'),
           sender_role: user?.role || 'student',

@@ -3,6 +3,14 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.32] - 2026-12-27
+
+### Fixed & Hardened (Chat Room Matching Collision `gv001` / `ONTAP-HSK3`, Teacher 1-1 Deep-Link & Worker Room-Key Isolation)
+- **Sửa lỗi bấm nhóm lớp bị nhảy sang tin nhắn 1-1 học sinh (`chatApi.ts`, `ChatLayout.tsx`, `useChatRooms.ts`, `ConversationHeader.tsx`)**: Thêm helper `findChatRoomByParam` luôn ưu tiên khớp chính xác `roomId` (chuẩn hóa cả `direct:student:`), chỉ fallback theo `classCode` khi đích là phòng lớp (`class:` hoặc mã lớp cũ không chứa `:`) và chỉ khớp với phòng `type === 'class'`; sửa `reconcileRoomsWithActiveClasses` chỉ gom `existingCodes` từ phòng lớp; hiển thị avatar `getInitials` cho phòng 1-1 thay vì mã lớp (`DH` thay vì `ONTA`).
+- **Mở phòng nháp 1-1 cho giáo viên khi deep-link & thông báo thân thiện (`TeacherClassSheet.tsx`, `ChatLayout.tsx`, `useMessages.ts`, `useSendMessage.ts`)**: Truyền metadata học viên qua router state khi bấm nhắn riêng từ Sổ lớp; cho phép vai trò `teacher` mở phòng nháp 1-1 qua `?room=student:...` (Worker `canAccessChatRoom` vẫn giữ quyền kiểm soát `403`); sửa câu thông báo khi không truy cập được phòng `student:`/`course:` để không lộ tiền tố kỹ thuật; chuẩn hóa `direct:student:` trong `doesMessageBelongToRoom` và không gán `class_code` lạc chỗ cho tin nhắn 1-1/khóa học.
+- **Cô lập khóa phòng chat ở Worker & dự phòng phát hành Supabase Storage (`cloudflare-worker-sw-proxy.js`, `deploy_ktn_react_v2_izteach.cjs`)**: Chỉ ghi alias `class:<CODE>` trong `POST /api/ktn/messages/read` và `enrichRoomsWithStats` khi `access.type === 'class'`; bổ sung fallback `uploadBufferToSupabaseStorage` (nén gzip qua `zlib.gzipSync`) khi chạy deploy local không có `KTN_AUTOFIX_SECRET`; đồng bộ 3 chiều phiên bản `3.14.32`.
+- **Khóa hồi quy trong CI (`chat-ui-overhaul.test.tsx`, `apps/ktn-web-v2/package.json`)**: Bổ sung 5 test hành vi thật (tìm phòng `findChatRoomByParam`, chuyển đổi `ChatLayout` `ONTAP-HSK3` ↔ `Duy Hoàng`, deep-link 1-1 giáo viên, thông báo `student:` thân thiện, cô lập khóa `readStateByRoom`) và đưa `tests/unit/chat-ui-overhaul.test.tsx` vào `test:unit:ci`.
+
 ## [3.14.31] - 2026-12-27
 
 ### Fixed & Hardened (Full Audit Remediation of `v3.14.27`–`v3.14.30` + CI Guardrails + Agent Guides)

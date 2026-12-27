@@ -38,13 +38,14 @@ Trước khi sửa bất kỳ câu query PostgREST nào, **bắt buộc `grep` t
 - Workflow `KTN Watchdog 1-Tap Live Deploy` ([`scripts/run-watchdog-autofix.mjs`](./scripts/run-watchdog-autofix.mjs)) chỉ deploy **Cloudflare Worker + Web V2**.
 - Mọi code dựa vào cột/index SQL mới **bắt buộc có fallback chạy được ngay trên DB hiện hành** VÀ ghi rõ đường dẫn file `supabase/migrations/*.sql` cần chạy tay trong PR/báo cáo.
 
-### 6. Checklist 6 cái bẫy production hay tái diễn
+### 6. Checklist 7 cái bẫy production hay tái diễn
 1. **CORS header:** Thêm bất kỳ header `X-KTN-*` nào trong `apps/ktn-web-v2/src/services/api/ktnApiClient.ts` → **bắt buộc** thêm vào `CORS_HEADERS['Access-Control-Allow-Headers']` (hoặc `Access-Control-Expose-Headers`) trong `cloudflare-worker-sw-proxy.js` *(đã khóa bằng Gate #8)*.
 2. **ACL kho tệp `homeworks/` & `session-proofs/`:** Tệp bài tập & ghi âm chấm bài của giáo viên cũng nằm trong `homeworks/<vendor>/<email_gv>/...` → **không được chặn `student` đọc tệp của nhân sự/giáo viên** (`isStaffMediaOwnerFolder`).
 3. **HLS entitlement không được fail-open:** Khi request `/api/ktn/media/hls-key` hoặc `.m3u8` không có Cookie/Authorization, **không được `return { ok: true }`** — phải kiểm tra theo role `r` ký trong `?mt=` và verify quyền khóa học thật.
 4. **PDF bản quyền:** Giữ `paintCanvasWatermarks` khắc thẳng lên `<canvas>` trong `ProtectedPdfModal.tsx` (dùng `watermarkLinesRef` để tránh re-render theo đồng hồ 30s — **không xóa** hàm vẽ watermark).
 5. **Xuất Excel (`.xlsx`):** URL ký `?mt=` dài >350 ký tự → **cấm** dùng công thức `=HYPERLINK("...")` (Excel giới hạn 255 ký tự, báo `#VALUE!`). Bắt buộc dùng `<hyperlinks>` + `xl/worksheets/_rels/sheetN.xml.rels`.
 6. **Dropdown trên Mobile (`390px`):** **Cấm** đặt popover `position: absolute` bên trong container có `overflow-x-auto` (CSS ép `overflow-y: auto` và cắt cụt danh sách). Dùng fixed bottom-sheet trên mobile (`sm:absolute`).
+7. **Cô lập `roomId` phòng chat vs `classCode` metadata & đăng ký CI:** Hội thoại 1-1 `student:<email>` luôn kèm `classCode` của học viên → mọi hàm tìm/lọc phòng, avatar header, alias `readStateByRoom` và `enrichRoomsWithStats` **bắt buộc** khớp chính xác `roomId` trước, chỉ fallback theo `classCode` khi `type === 'class'` (dùng helper `findChatRoomByParam`, chuẩn hóa `direct:student:` → `student:`). Mọi thông báo lỗi phòng chat phải tách riêng `student:`/`course:`/`class:` (cấm lộ tiền tố kỹ thuật) và mọi test hồi quy mới phải được thêm vào `apps/ktn-web-v2/package.json` → `test:unit:ci`.
 
 ### 7. Đồng bộ 4 nơi phiên bản & `CHANGELOG.md`
 Mỗi commit `feat`/`fix` phải tăng cùng 1 số `v3.x.y` tại **cả 4 chỗ** *(tự động chặn bởi Gate #6)*:

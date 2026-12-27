@@ -58,6 +58,7 @@ Mọi chỉnh sửa ở Trang chủ, Chatbot `/tu-van`, Worker SePay (`/api/ktn/
 2. **Chat lớp & Lưu trữ media:**
    - Xem thành viên lớp và bấm xem thông tin nhanh ngay trong chat (theo quyền); xem **ai đã xem** tin nhắn (PC: chuột trái; Mobile: nhấn giữ).
    - Video gửi trong chat lớp > 30 phút → nhắc đăng lên Drive hoặc áp chính sách tự xóa sau 60 ngày.
+   - Phân biệt tuyệt đối `roomId` (`class:<CODE>`, `course:<ID>`, `student:<email>`) với `classCode` metadata của học viên: dùng `findChatRoomByParam` ở client, chỉ tạo alias `class:<CODE>` khi `type === 'class'` ở Worker, và cho phép giáo viên mở phòng nháp 1-1 qua deep-link (`canAccessChatRoom` giữ quyền chặn `403`).
 3. **Thu học phí đa luồng:**
    - **Quản lý:** Lớp quá hạn / sắp đến hạn nhảy lên đầu danh sách; có chế độ **`Báo lớp đã thu đủ`** để tắt toàn bộ nhắc nhở của lớp đó.
    - **Giáo viên:** Gom gọn thành 1 nút `Học phí` + chip bấm 1 chạm dưới tên học sinh đến hạn.
@@ -94,3 +95,4 @@ Mọi chỉnh sửa ở Trang chủ, Chatbot `/tu-van`, Worker SePay (`/api/ktn/
 - **NEVER** khôi phục section `#bang-vang` lên trang chủ `khongtunhi.com` hoặc nhồi Zalo OA / Messenger vào luồng tư vấn Web-only hiện tại.
 - **NEVER** ép trang Gia sư K12 (`giasu.html`) đổi sang bộ màu đỏ-vàng của KTN.
 - **NEVER** gán lại link file vào luồng V1 cũ (`so-lien-lac-lms.js`, `demo_hsk1_student_portal.html`) cho tính năng thuộc React Web V2 (`apps/ktn-web-v2`).
+- **NEVER** dùng `room.classCode === param` để khớp phòng chat mà không kiểm tra `type === 'class'`, để lộ tiền tố `student:`/`course:` trong thông báo lỗi UI, hoặc quên đăng ký file test hồi quy mới vào `test:unit:ci`.

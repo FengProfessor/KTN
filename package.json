@@ -16,6 +16,7 @@
     "test:static": "node --test tests/e2e-zalo-crm/suites/static_safety.test.mjs",
     "check:worker": "node -e \"const fs=require('fs'),cp=require('child_process');const files=[...fs.readdirSync('.').filter(f=>f.endsWith('.mjs')),'cloudflare-worker-sw-proxy.js','deploy_ktn_react_v2_izteach.cjs','deploy_homepage_split_demo_live.cjs'];for(const f of files){cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'})}console.log('Checked '+files.length+' root modules')\"",
     "check:security": "node scripts/check-security-gate.mjs",
+    "check:evolution": "node scripts/check-evolution-gate.mjs",
     "verify:flashcards": "node flashcards/tests/verify-flashcards.mjs",
     "verify:migrations": "node scripts/verify-dlp-migration-pglite.mjs",
     "deploy:web:dry": "node deploy_ktn_react_v2_izteach.cjs --dry-run",

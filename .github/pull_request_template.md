@@ -13,6 +13,7 @@
 ## Kiểm tra (dán kết quả THẬT — không tick suông)
 - [ ] `npm run check:worker`
 - [ ] `npm run check:security` *(8/8 chốt: SW, env, PII, DDL, iOS lookbehind, 3-way version, JSONB/bad-col, CORS)*
+- [ ] `npm run check:evolution` *(trần `<= 18 KB` cho rules/skills + `docs/lessons.md` hợp lệ)*
 - [ ] `npm run verify:flashcards`
 - [ ] `npm run typecheck`
 - [ ] `npm run test:unit:ci` — số suite / test pass:
@@ -23,3 +24,8 @@
 - [ ] Đã đồng bộ `v3.x.y` ở 4 nơi: `package.json`, `X-KTN-Worker-Version`, `KTN_CLIENT_APP_VERSION`, `CHANGELOG.md`
 - [ ] Không sửa tay giả `v3-release-manifest.json`
 - Trạng thái: `[LOCAL]` (chưa deploy) / `[LIVE]` (đã deploy + đã kiểm chứng)
+
+## Bài học tiến hóa (Learn / Retro — bắt buộc)
+<!-- Quy tắc 2 lần (Rule of Two): Gặp lần 1 -> ghi 1 dòng vào docs/lessons.md (watching). Gặp lần 2 / lỗi P0 / bước lặp cố định -> chuyển thành CI Gate / Script / Test / Skill. Nếu không có mẫu mới, ghi rõ "None — không phát sinh mẫu mới" (cấm bịa). -->
+- Bài học mới / mẫu lặp:
+- Đã cập nhật `docs/lessons.md` / CI Gate / Skill (hoặc ghi `None`):

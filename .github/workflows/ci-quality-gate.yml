@@ -39,6 +39,17 @@ jobs:
       - name: Run Security, SW Parity, PII & DDL Safety Gate
         run: npm run check:security
 
+      - name: Run Evolution, Rule Size Budget & PR Learn Gate
+        if: github.event_name == 'pull_request'
+        env:
+          ENFORCE_PR_LEARN_GATE: "true"
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/check-evolution-gate.mjs
+
+      - name: Run Evolution & Rule Size Budget Gate (non-PR)
+        if: github.event_name != 'pull_request'
+        run: node scripts/check-evolution-gate.mjs
+
   web-v2-quality:
     name: Web V2 Typecheck, Unit CI, Bundle Budget (<500 KiB) & Dry-Run
     runs-on: ubuntu-latest

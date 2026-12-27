@@ -1,0 +1,72 @@
+name: KTN Evolution Loop (0-Token Rule-of-Two)
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check-promotions:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    name: Detect Recurring Lessons & Open Promotion Issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - name: Scan docs/lessons.md for Rule-of-Two Promotions
+        run: node scripts/check-evolution-gate.mjs --emit-promotions-json /tmp/promotions.json
+
+      - name: Open Idempotent Issues for Lessons with count >= 2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const { execFileSync } = require("child_process");
+            const report = JSON.parse(fs.readFileSync("/tmp/promotions.json", "utf8"));
+            const pending = Array.isArray(report.pendingPromotions) ? report.pendingPromotions : [];
+            if (pending.length === 0) {
+              console.log("[Evolution Loop] 0 lessons pending promotion.");
+              process.exit(0);
+            }
+            const existingRaw = execFileSync("gh", [
+              "issue", "list", "--repo", process.env.REPO,
+              "--state", "open", "--limit", "100", "--json", "number,title"
+            ], { encoding: "utf8" });
+            const existing = JSON.parse(existingRaw || "[]");
+            for (const item of pending) {
+              const title = `[Evolution] Thang hang bai hoc ${item.id}`;
+              if (existing.some(e => e.title === title)) {
+                console.log(`[Evolution Loop] Skip existing open issue: ${title}`);
+                continue;
+              }
+              const body = [
+                `Bài học **${item.id}** trong \`docs/lessons.md\` đã lặp **${item.count} lần** nhưng vẫn ở trạng thái \`watching\`.`,
+                "",
+                `- **Mẫu lỗi / ma sát:** ${item.pattern}`,
+                `- **Hướng đề xuất:** ${item.action}`,
+                `- **Tham chiếu:** ${item.ref}`,
+                "",
+                "Theo **Rule of Two**, hãy chuyển hóa thành **CI Gate / Script / Test hành vi / Skill** (rồi đổi trạng thái sang `promoted` trong `docs/lessons.md`).",
+              ].join("\n");
+              execFileSync("gh", [
+                "issue", "create", "--repo", process.env.REPO,
+                "--title", title, "--body", body
+              ], { stdio: "inherit" });
+              console.log(`[Evolution Loop] Opened issue: ${title}`);
+            }
+          '

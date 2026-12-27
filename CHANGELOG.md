@@ -3,6 +3,14 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.33] - 2026-12-27
+
+### Fixed & Hardened (Live QA 3-Issue Remediation: Live-Only Learning 403 Guard, Blog Google Ads CSP & Virtual Offline Chat Self-Healing)
+- **Chặn gọi thừa `GET /api/ktn/courses/units` (`HTTP 403`) cho học sinh chỉ học lớp live (`LearningPage.tsx`)**: Khóa `studentEntitlementSettled` chỉ hoàn tất khi cả `studentMeQuery` và `myOrdersQuery` đều đã kết thúc (`isFetched || isError`), đóng khe hở race condition khi hai API phản hồi lệch nhịp; bổ sung chốt chặn `!studentNeedsEntitlementCheck` ở cả `enabled`, `queryFn` và nút `Thử lại` để không bắn `HTTP 403 COURSE_NOT_ENTITLED` vào Console và Watchdog telemetry.
+- **Cho phép ping Google Ads trên CSP trang Blog công khai (`blog-public-page.mjs`)**: Bổ sung `https://www.google.com` vào chỉ thị `connect-src` của `buildBlogSecurityHeaders` để trình duyệt không chặn các request đo lường chuyển đổi/remarketing Google Ads (`/ccm/collect`, `/rmkt/collect`).
+- **Tự phục hồi trạng thái `connected` phòng chat khi `navigator.onLine` báo `false` ảo (`useChatRealtime.ts`)**: Theo dõi kết quả `QueryCache`, `MutationCache` và `broadcastChatEvent` của các luồng polling/gửi `/api/ktn/messages` (kèm `networkMode: 'always'` cho truy vấn phòng chat); khi nhận phản hồi `HTTP 200` thật và không bật `isOfflineSimulated`, tự khôi phục `onlineManager` + chuyển `connectionState` về `connected` thay vì treo badge đỏ `Mất kết nối`.
+- **Khóa hồi quy hành vi thật trong CI (`v3-14-33-qa-2way-fixes.test.tsx`, `apps/ktn-web-v2/package.json`)**: Bổ sung bộ test hành vi chạy component/hook/Worker thật kiểm chứng race lệch nhịp `students/me` ↔ `orders/my`, SSR `/blog` CSP với mock PostgREST nghiêm ngặt, và tự phục hồi `useChatRealtime` khi `navigator.onLine === false`; đồng bộ 4 nơi phiên bản `3.14.33`.
+
 ## [3.14.32] - 2026-12-27
 
 ### Fixed & Hardened (Chat Room Matching Collision `gv001` / `ONTAP-HSK3`, Teacher 1-1 Deep-Link & Worker Room-Key Isolation)

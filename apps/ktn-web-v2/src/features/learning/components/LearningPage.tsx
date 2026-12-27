@@ -850,7 +850,7 @@ export const LearningPage: React.FC = () => {
     },
   });
 
-  // 2. Fetch Lesson Units for Selected Course (skip needless 403 when student entitlement check confirms unentitled)
+  // 2. Fetch Lesson Units for Selected Course (block GET /api/ktn/courses/units whenever live-only or unentitled student lacks course entitlement)
   const studentNeedsEntitlementCheck = Boolean(
     !isDemoMode &&
       videoDemoScenario === 'live_real' &&
@@ -858,14 +858,13 @@ export const LearningPage: React.FC = () => {
       !isCourseEntitled(activeCourse.id)
   );
   const studentEntitlementSettled = Boolean(
-    studentMeQuery.isSuccess && myOrdersQuery.isSuccess
+    (studentMeQuery.isFetched || studentMeQuery.isError) &&
+      (myOrdersQuery.isFetched || myOrdersQuery.isError)
   );
   const studentDefinitelyUnentitled =
     studentNeedsEntitlementCheck && studentEntitlementSettled;
   const studentAwaitingEntitlementCheck =
-    studentNeedsEntitlementCheck &&
-    !studentMeQuery.isFetched &&
-    !studentMeQuery.isError;
+    studentNeedsEntitlementCheck && !studentEntitlementSettled;
 
   const unitsQuery = useQuery<KtnLessonUnit[]>({
     queryKey: [
@@ -901,10 +900,15 @@ export const LearningPage: React.FC = () => {
         return DEMO_LESSONS;
       }
 
+      if (user?.role === 'student' && !isCourseEntitled(activeCourse.id)) {
+        return [];
+      }
+
       return ktnApi.getCourseUnits(activeCourse.id);
     },
     enabled:
       (Boolean(user) || isDemoMode) &&
+      !studentNeedsEntitlementCheck &&
       !studentDefinitelyUnentitled &&
       !studentAwaitingEntitlementCheck,
     retry: false,
@@ -1707,8 +1711,10 @@ export const LearningPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              coursesQuery.refetch();
-              unitsQuery.refetch();
+              void coursesQuery.refetch();
+              if (!studentNeedsEntitlementCheck) {
+                void unitsQuery.refetch();
+              }
             }}
             className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-red-800"
           >

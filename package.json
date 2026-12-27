@@ -1,7 +1,7 @@
 {
   "name": "ktn-learning-platform",
   "private": true,
-  "version": "3.14.32",
+  "version": "3.14.33",
   "engines": {
     "node": ">=20.0.0"
   },

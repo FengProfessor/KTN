@@ -576,7 +576,7 @@ export function buildBlogSecurityHeaders(nonce) {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' data: https:",
     "font-src 'self' data: https://fonts.gstatic.com",
-    "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.doubleclick.net https://www.googleadservices.com https://cloudflareinsights.com https://www.facebook.com https://connect.facebook.net https://*.clarity.ms",
+    "connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.google.com https://*.doubleclick.net https://www.googleadservices.com https://cloudflareinsights.com https://www.facebook.com https://connect.facebook.net https://*.clarity.ms",
     "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://*.youtube-nocookie.com",
     "base-uri 'self'",
     "object-src 'none'",

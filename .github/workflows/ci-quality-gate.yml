@@ -133,3 +133,69 @@ jobs:
 
       - name: Verify DLP & Ephemeral KV SQL Migration in PGlite
         run: npm run verify:migrations
+
+  watchdog-auto-release:
+    name: Watchdog 1-Tap & Auto-Release Trigger
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [worker-and-security-gate, web-v2-quality, flashcards-and-db-integrity]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Checkout recent commit metadata
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Notify Watchdog Telegram & Auto-Deploy Pipeline
+        env:
+          KTN_WATCHDOG_BASE_URL: https://khongtunhi.com
+          KTN_AUTOFIX_SECRET: ${{ secrets.KTN_AUTOFIX_SECRET }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const secret = String(process.env.KTN_AUTOFIX_SECRET || "").trim();
+            if (!secret) {
+              console.log("[Watchdog Auto-Release] KTN_AUTOFIX_SECRET not configured; skipping.");
+              process.exit(0);
+            }
+            const baseUrl = String(process.env.KTN_WATCHDOG_BASE_URL || "https://khongtunhi.com").replace(/\/+$/, "");
+            const sha = String(process.env.COMMIT_SHA || "").trim();
+            const commitTitle = execFileSync("git", ["log", "-1", "--pretty=%s"], { encoding: "utf8" }).trim();
+            let changedFiles = [];
+            try {
+              changedFiles = execFileSync("git", ["diff", "--name-only", "HEAD~1", "HEAD"], { encoding: "utf8" })
+                .split(/\r?\n/)
+                .map((s) => s.trim())
+                .filter(Boolean);
+            } catch {}
+            (async () => {
+              const res = await fetch(baseUrl + "/api/ktn/watchdog/ci-release-ready", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-Watchdog-Autofix-Secret": secret,
+                },
+                body: JSON.stringify({
+                  branch: "main",
+                  sha,
+                  commitTitle,
+                  changedFiles,
+                  ciPassed: true,
+                }),
+              });
+              const text = await res.text();
+              console.log("[Watchdog Auto-Release] HTTP", res.status, text.slice(0, 300));
+              if (res.status === 404) {
+                console.log("[Watchdog Auto-Release] Live Worker has not upgraded to v3.14.37+ yet; approve v3.14.37 once via /phathanh.");
+                process.exit(0);
+              }
+              if (!res.ok) {
+                process.exit(1);
+              }
+            })().catch((err) => {
+              console.error("[Watchdog Auto-Release] Failed:", err?.message || err);
+              process.exit(1);
+            });
+          '

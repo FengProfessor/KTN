@@ -741,6 +741,7 @@ export async function loadWatchdogConfig(env, deps) {
     githubWorkflow: String(parsed.githubWorkflow || 'watchdog-autofix.yml').trim(),
     autofixSecret: String(parsed.autofixSecret || '').trim(),
     lastDeployedSha: String(parsed.lastDeployedSha || '').trim(),
+    autoDeployOnMainCi: parsed.autoDeployOnMainCi !== false,
     geminiAccountEmail: String(parsed.geminiAccountEmail || '').trim(),
     updatedAt: parsed.updatedAt || null,
   };
@@ -1019,7 +1020,7 @@ async function inspectGithubCommitCiGate(fetchFn, repo, sha, hdrs) {
   }
   const relevantRuns = data.check_runs.filter((r) => {
     const nm = String(r?.name || '').toLowerCase();
-    return !nm.includes('watchdog-autofix') && !nm.includes('1-tap');
+    return !nm.includes('watchdog-autofix') && !nm.includes('1-tap') && !nm.includes('auto-release');
   });
   if (relevantRuns.length === 0) {
     return { ciStatus: 'unknown', ciLabelVi: '' };
@@ -1295,7 +1296,7 @@ async function approveAndDeployAutofixJob(env, deps, jobId, options = {}) {
     const fetchFn = getFetchImpl(deps);
     const repo = config.githubRepo || 'FengProfessor/KTN';
     const liveCi =
-      job.ciStatus === 'success'
+      !options.verifyRemoteCi && job.ciStatus === 'success'
         ? { ciStatus: 'success', ciLabelVi: job.ciLabelVi || 'đã vượt kiểm tra tự động' }
         : await inspectGithubCommitCiGate(fetchFn, repo, job.proposedSha, githubHeaders(config));
     if (liveCi.ciStatus !== 'unknown' && liveCi.ciStatus !== job.ciStatus) {
@@ -1357,6 +1358,204 @@ async function discardAutofixJob(env, deps, jobId) {
   job.updatedAt = new Date(getNowMs(deps)).toISOString();
   await saveAutofixJob(env, deps, job);
   return { ok: true, job, message: 'Đã bỏ qua bản phát hành này — web thật khongtunhi.com giữ nguyên không thay đổi.' };
+}
+
+function buildAutoDeployToggleMessage(enabled) {
+  if (enabled) {
+    return (
+      '🟢 <b>ĐÃ BẬT TỰ ĐỘNG PHÁT HÀNH</b>\n\n' +
+      'Mỗi khi nhánh chính vượt qua trọn vẹn các cổng kiểm tra an toàn (và không có tệp nâng cấp cấu trúc bảng dữ liệu thủ công), hệ thống sẽ tự báo tin vào đây và tự đưa bản mới lên khongtunhi.com.'
+    );
+  }
+  return (
+    '⏸️ <b>ĐÃ TẠM TẮT TỰ ĐỘNG PHÁT HÀNH</b>\n\n' +
+    'Khi có bản mới vượt kiểm tra trên nhánh chính, hệ thống vẫn tự báo tin vào đây nhưng sẽ chờ bạn bấm nút <b>🚀 Duyệt đưa lên web thật</b>.'
+  );
+}
+
+async function handleCiReleaseReady(env, deps, config, body = {}) {
+  const branch = String(body?.branch || '').trim().replace(/^refs\/heads\//, '');
+  const sha = String(body?.sha || '').trim().toLowerCase();
+  const commitTitle = String(body?.commitTitle || '').split(/\r?\n/)[0].trim();
+  const changedFiles = Array.isArray(body?.changedFiles)
+    ? body.changedFiles.map((f) => String(f || '').trim()).filter(Boolean).slice(0, 60)
+    : [];
+
+  if (branch !== 'main' || !/^[0-9a-f]{7,40}$/.test(sha) || body?.ciPassed === false) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'INVALID_CI_RELEASE_PAYLOAD',
+      message: 'Thông tin bản kiểm tra tự động gửi sang chưa hợp lệ.',
+    };
+  }
+
+  if (config.lastDeployedSha && config.lastDeployedSha.toLowerCase() === sha) {
+    return { ok: true, skipped: 'ALREADY_DEPLOYED', sha };
+  }
+
+  const isManifestChoreTitle = /^chore\(release\):\s*cap nhat manifest/i.test(commitTitle);
+  const isOnlyManifestFiles =
+    changedFiles.length > 0 &&
+    changedFiles.every(
+      (f) => f.startsWith('reports/') || f.endsWith('v3-release-manifest.json')
+    );
+  if (isManifestChoreTitle || isOnlyManifestFiles) {
+    return { ok: true, skipped: 'MANIFEST_OR_RELEASE_CHORE_ONLY', sha };
+  }
+
+  const nowMs = getNowMs(deps);
+  const nowIso = new Date(nowMs).toISOString();
+  const recent = await loadRecentAutofixJobs(env, deps, 15);
+  await reapStuckAutofixDeployJobs(env, deps, recent, config, nowMs);
+
+  const inFlightOrDeployed = recent.find(
+    (j) =>
+      String(j?.proposedSha || '').toLowerCase() === sha &&
+      (j.status === 'approved_for_deploy' || j.status === 'deployed')
+  );
+  if (inFlightOrDeployed) {
+    return {
+      ok: true,
+      skipped: 'ALREADY_IN_FLIGHT_OR_DEPLOYED',
+      jobId: inFlightOrDeployed.jobId,
+    };
+  }
+
+  const hasSqlMigration = changedFiles.some(
+    (f) => /^supabase\/migrations\/.*\.sql$/i.test(f) || f === 'supabase_schema.sql'
+  );
+  const hasConcurrentDeploy = recent.some(
+    (j) => j.status === 'approved_for_deploy' && String(j?.proposedSha || '').toLowerCase() !== sha
+  );
+
+  const cleanTitle = sanitizeUiText(scrubVisibleJargon(commitTitle || 'Bản cập nhật từ nhánh chính'), 160);
+  const summaryVi = `${cleanTitle || 'Bản cập nhật mới'} (mã ${sha.slice(0, 7)} · đã vượt kiểm tra tự động)`;
+  const plainSummary = 'Phát hành tự động từ nhánh chính';
+
+  let job = recent.find(
+    (j) => j.status === 'awaiting_approval' && j.branch === 'main' && String(j?.proposedSha || '').toLowerCase() === sha
+  );
+  if (!job) {
+    job = {
+      jobId: `fx_${nowMs.toString(36)}_${randomAlphaNum(4)}`,
+      source: 'github_ci_main',
+      fingerprint: '',
+      branch: 'main',
+      status: 'awaiting_approval',
+      plainSummary,
+      summaryVi,
+      proposedSha: sha,
+      baseSha: config.lastDeployedSha || '',
+      ciStatus: 'success',
+      ciLabelVi: 'đã vượt kiểm tra tự động',
+      changedFiles: changedFiles.slice(0, 30),
+      errorReason: '',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    await saveAutofixJob(env, deps, job);
+  } else {
+    job.ciStatus = 'success';
+    job.ciLabelVi = 'đã vượt kiểm tra tự động';
+    job.summaryVi = summaryVi;
+    if (changedFiles.length > 0) job.changedFiles = changedFiles.slice(0, 30);
+    job.updatedAt = nowIso;
+    await saveAutofixJob(env, deps, job);
+  }
+
+  const autoEnabled = config.autoDeployOnMainCi !== false;
+  if (autoEnabled && !hasSqlMigration && !hasConcurrentDeploy) {
+    const appRes = await approveAndDeployAutofixJob(env, deps, job.jobId, { verifyRemoteCi: true });
+    if (appRes.ok) {
+      if (config.botToken && config.ownerChatId) {
+        const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs, {
+          passcodeHash: config?.ownerPasscodeHash || '',
+        });
+        await telegramCall(deps, config.botToken, 'sendMessage', {
+          chat_id: config.ownerChatId,
+          text:
+            `🚀 <b>BẢN MỚI ĐÃ VƯỢT KIỂM TRA — ĐANG TỰ ĐỘNG PHÁT HÀNH</b>\n\n` +
+            `<b>Nội dung:</b> ${escapeTelegramHtml(job.summaryVi)}\n` +
+            `<b>Trạng thái:</b> Máy chủ đang tự động cập nhật lên khongtunhi.com (~1–2 phút), hoàn tất sẽ báo tin mừng ngay.`,
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: '📊 Mở Bảng Sức Khỏe Web', url: buildPublicDashboardUrl(env, magicToken) }],
+              [{ text: '⏸️ Tạm tắt tự động phát hành', callback_data: 'wd:autodep:off' }],
+            ],
+          },
+        }).catch(() => null);
+      }
+      return {
+        ok: true,
+        mode: 'auto_deploy_dispatched',
+        jobId: job.jobId,
+        job: appRes.job,
+      };
+    }
+
+    if (config.botToken && config.ownerChatId && !job.autoNotifiedAt) {
+      job.autoNotifiedAt = nowIso;
+      await saveAutofixJob(env, deps, job);
+      await sendDeployApprovalCard(env, deps, config, config.ownerChatId, { ok: true, job });
+    }
+    return {
+      ok: true,
+      mode: 'fallback_manual_approval',
+      jobId: job.jobId,
+      reason: appRes.message || '',
+      job,
+    };
+  }
+
+  if (job.autoNotifiedAt) {
+    return {
+      ok: true,
+      skipped: 'ALREADY_NOTIFIED_AWAITING_APPROVAL',
+      jobId: job.jobId,
+    };
+  }
+  job.autoNotifiedAt = nowIso;
+  await saveAutofixJob(env, deps, job);
+
+  if (config.botToken && config.ownerChatId) {
+    if (hasSqlMigration) {
+      const magicToken = await signWatchdogOwnerToken(env, 86400 * 3, nowMs, {
+        passcodeHash: config?.ownerPasscodeHash || '',
+      });
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: config.ownerChatId,
+        text:
+          `⚠️ <b>BẢN MỚI CÓ NÂNG CẤP BẢNG DỮ LIỆU — CHỜ BẠN DUYỆT</b>\n\n` +
+          `<b>Nội dung:</b> ${escapeTelegramHtml(job.summaryVi)}\n` +
+          `<b>Lưu ý an toàn:</b> Bản này có tệp nâng cấp cấu trúc bảng dữ liệu nên hệ thống tạm dừng tự phát hành. Hãy chạy nâng cấp bảng dữ liệu trước rồi bấm nút duyệt bên dưới.`,
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: '🚀 Duyệt đưa lên web thật', callback_data: `wd:af_ok:${job.jobId}` },
+              { text: '❌ Bỏ qua', callback_data: `wd:af_no:${job.jobId}` },
+            ],
+            [{ text: '📊 Mở Bảng Sức Khỏe Web', url: buildPublicDashboardUrl(env, magicToken) }],
+          ],
+        },
+      }).catch(() => null);
+    } else {
+      await sendDeployApprovalCard(env, deps, config, config.ownerChatId, { ok: true, job });
+    }
+  }
+
+  return {
+    ok: true,
+    mode: hasSqlMigration
+      ? 'paused_for_sql_migration'
+      : !autoEnabled
+        ? 'manual_approval_notified'
+        : 'queued_behind_active_deploy',
+    jobId: job.jobId,
+    job,
+  };
 }
 
 function clampTelegramHtmlMessage(rawText, maxChars = 3950) {
@@ -2666,6 +2865,7 @@ async function buildOverviewPayload(env, deps) {
     systemLimits: WATCHDOG_SYSTEM_LIMITS,
     autofix: {
       configured: Boolean(config.githubPat && config.autofixSecret),
+      autoDeployOnMainCi: config.autoDeployOnMainCi !== false,
       cloudUrl: ANTIGRAVITY_CLOUD_URL,
       googleEmail: config.geminiAccountEmail || '',
       lastDeployedSha: config.lastDeployedSha ? config.lastDeployedSha.slice(0, 7) : '',
@@ -2849,6 +3049,7 @@ async function handleTelegramWebhook(request, env, deps) {
           { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
           { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
           { command: 'phathanh', description: 'Kiểm tra bản sửa mới trên kho mã & duyệt lên web thật' },
+          { command: 'autodeploy', description: 'Bật hoặc tắt tự động phát hành khi kiểm tra xanh' },
           { command: 'debai', description: 'Tạo đề bài chuẩn để dán vào Antigravity Cloud' },
         ],
       }).catch(() => null);
@@ -2903,6 +3104,49 @@ async function handleTelegramWebhook(request, env, deps) {
       });
       await sendDeployApprovalCard(env, deps, config, chatId, prepRes);
       return deps.jsonResponse({ ok: true, prepared: Boolean(prepRes.ok), jobId: prepRes.job?.jobId || '' });
+    }
+
+    if (/^\/autodeploy(?:@\S+)?\b/i.test(text)) {
+      const rawArg = text.replace(/^\/autodeploy(?:@\S+)?\s*/i, '').trim().toLowerCase();
+      if (/^(?:on|bat|bật|1|true)$/.test(rawArg) || /^(?:off|tat|tắt|0|false)$/.test(rawArg)) {
+        const nextEnabled = /^(?:on|bat|bật|1|true)$/.test(rawArg);
+        await saveWatchdogConfig(env, deps, { autoDeployOnMainCi: nextEnabled }, config);
+        await telegramCall(deps, config.botToken, 'sendMessage', {
+          chat_id: chatId,
+          text: buildAutoDeployToggleMessage(nextEnabled),
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [
+              [
+                {
+                  text: nextEnabled ? '⏸️ Tạm tắt tự động phát hành' : '🟢 Bật tự động phát hành',
+                  callback_data: nextEnabled ? 'wd:autodep:off' : 'wd:autodep:on',
+                },
+              ],
+            ],
+          },
+        });
+        return deps.jsonResponse({ ok: true, autoDeployOnMainCi: nextEnabled });
+      }
+      const curEnabled = config.autoDeployOnMainCi !== false;
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text:
+          `⚙️ <b>CHẾ ĐỘ TỰ ĐỘNG PHÁT HÀNH: ${curEnabled ? 'ĐANG BẬT 🟢' : 'ĐANG TẮT ⏸️'}</b>\n\n` +
+          `Gõ <code>/autodeploy on</code> để tự động đưa bản mới trên nhánh chính lên web ngay khi vượt kiểm tra, hoặc <code>/autodeploy off</code> để chuyển về duyệt tay 1 chạm.`,
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [
+              {
+                text: curEnabled ? '⏸️ Tạm tắt tự động phát hành' : '🟢 Bật tự động phát hành',
+                callback_data: curEnabled ? 'wd:autodep:off' : 'wd:autodep:on',
+              },
+            ],
+          ],
+        },
+      });
+      return deps.jsonResponse({ ok: true, autoDeployOnMainCi: curEnabled });
     }
 
     if (/^\/(?:debai|sua)(?:@\S+)?\b/i.test(text)) {
@@ -3075,6 +3319,21 @@ async function handleTelegramWebhook(request, env, deps) {
         parse_mode: 'HTML',
       });
       return deps.jsonResponse({ ok: true, discarded: Boolean(disRes.ok) });
+    }
+
+    if (kind === 'autodep') {
+      const nextEnabled = arg !== 'off';
+      await saveWatchdogConfig(env, deps, { autoDeployOnMainCi: nextEnabled }, config);
+      await telegramCall(deps, config.botToken, 'answerCallbackQuery', {
+        callback_query_id: cb.id,
+        text: nextEnabled ? 'Đã bật tự động phát hành!' : 'Đã tạm tắt tự động phát hành!',
+      }).catch(() => null);
+      await telegramCall(deps, config.botToken, 'sendMessage', {
+        chat_id: chatId,
+        text: buildAutoDeployToggleMessage(nextEnabled),
+        parse_mode: 'HTML',
+      });
+      return deps.jsonResponse({ ok: true, autoDeployOnMainCi: nextEnabled });
     }
   }
 
@@ -3524,6 +3783,17 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
     return deps.jsonResponse({ ok: false, error: 'UNKNOWN_AUTOFIX_EVENT' }, 400);
   }
 
+  if (path === '/api/ktn/watchdog/ci-release-ready' && method === 'POST') {
+    const config = await loadWatchdogConfig(env, deps);
+    const incomingSecret = String(request.headers.get('X-Watchdog-Autofix-Secret') || '').trim();
+    if (!config.autofixSecret || !constantTimeEqual(incomingSecret, config.autofixSecret)) {
+      return deps.jsonResponse({ ok: false, error: 'INVALID_AUTOFIX_SECRET' }, 403);
+    }
+    const body = await request.json().catch(() => ({}));
+    const res = await handleCiReleaseReady(env, deps, config, body);
+    return deps.jsonResponse(res, res.ok ? 200 : res.status || 400);
+  }
+
   // 4. Owner Unlock / Logout
   if (path === '/api/ktn/watchdog/login' && method === 'POST') {
     const loginIp = String(request.headers.get('CF-Connecting-IP') || 'local').trim();
@@ -3819,6 +4089,7 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
             { command: 'trangthai', description: 'Xem tình hình sức khỏe web & 7 vai trò' },
             { command: 'kiemtra', description: 'Quét kiểm tra toàn bộ web ngay' },
             { command: 'phathanh', description: 'Kiểm tra bản sửa mới trên kho mã & duyệt lên web thật' },
+          { command: 'autodeploy', description: 'Bật hoặc tắt tự động phát hành khi kiểm tra xanh' },
             { command: 'debai', description: 'Tạo đề bài chuẩn để dán vào Antigravity Cloud' },
           ],
         }).catch(() => null);
@@ -3828,6 +4099,17 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
         configured: Boolean(nextCfg.githubPat && nextCfg.autofixSecret),
         googleEmail: nextCfg.geminiAccountEmail || '',
         message: 'Đã lưu kết nối phát hành 1 chạm từ xa.',
+      });
+    }
+    if (action === 'set_auto_deploy') {
+      const nextEnabled = Boolean(body?.enabled);
+      const nextCfg = await saveWatchdogConfig(env, deps, { autoDeployOnMainCi: nextEnabled });
+      return deps.jsonResponse({
+        ok: true,
+        autoDeployOnMainCi: nextCfg.autoDeployOnMainCi !== false,
+        message: nextEnabled
+          ? 'Đã bật tự động phát hành khi nhánh chính vượt kiểm tra an toàn.'
+          : 'Đã chuyển về chế độ báo tin và chờ bạn bấm duyệt thủ công.',
       });
     }
     if (action === 'prepare_deploy') {

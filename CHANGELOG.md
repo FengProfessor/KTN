@@ -3,6 +3,13 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.37] - 2026-12-28
+
+### Added & Hardened
+- **Watchdog Zero-Touch Auto-Telegram & Auto-Deploy (`watchdog-worker.mjs`, `watchdog-dashboard-page.mjs`, `ci-quality-gate.yml`)**: Nối job chốt `watchdog-auto-release` sau khi cả 3 cổng CI trên `main` xanh 100% sang `POST /api/ktn/watchdog/ci-release-ready` — tự động báo tin về `@KTNhi_bot` và tự kích hoạt `watchdog-autofix.yml` đưa bản mới lên `khongtunhi.com`.
+- **3 Khóa an toàn phát hành tự động**: Chặn lặp vô hạn với commit chỉ cập nhật `v3-release-manifest.json` hoặc trùng `lastDeployedSha`; tự động phanh về duyệt tay 1 chạm khi có tệp `supabase/migrations/*.sql`; hỗ trợ bật/tắt tức thì qua lệnh `/autodeploy on|off`, nút inline Telegram hoặc nút gạt trên `/suc-khoe-web`.
+- **Unit CI & Evolution (`v3-14-37-watchdog-auto-deploy.test.ts`, `docs/lessons.md`)**: Thêm 5 bài test hành vi thật kiểm chứng xác thực khóa bí mật, loại trừ self check-run đang chạy, chống lặp manifest, phanh SQL migration, công tắc `/autodeploy` và kiểm tra không rò rỉ thuật ngữ kỹ thuật; ghi nhận bài học `L-013`.
+
 ## [3.14.36] - 2026-12-28
 
 ### Fixed & Hardened (Co-Teaching Payroll Attribution Revert, Multi-Shift Co-Teacher Guard, Fail-Closed Sync & Chat Hardening)

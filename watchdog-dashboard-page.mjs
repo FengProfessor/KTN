@@ -668,6 +668,7 @@ export function renderWatchdogDashboardHtml({
         </form>
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;">
           <span id="wd-google-account-label" class="wd-muted" style="font-size:12.5px;">Đang kiểm tra trạng thái phát hành...</span>
+          <button type="button" id="wd-autodeploy-toggle-btn" class="wd-btn wd-btn-soft" style="min-height:34px;padding:5px 12px;font-size:12.5px;">🟢 Tự phát hành khi kiểm tra xanh: BẬT</button>
         </div>
         <p class="wd-muted" style="font-size:12px;margin-top:8px;">Mở Antigravity Cloud trên điện thoại bằng Gmail gói Google AI Pro của bạn để sửa lỗi (tắt máy ở nhà vẫn chạy), lưu lên kho mã rồi bấm nút xanh bên trên để đẩy ra web thật.</p>
         <div id="wd-autofix-jobs" class="wd-list" style="margin-top:12px;" data-testid="watchdog-autofix-jobs"></div>
@@ -974,6 +975,13 @@ export function renderWatchdogDashboardHtml({
         if (afPill) {
           afPill.className = 'wd-pill ' + (afState.configured ? 'wd-pill-green' : 'wd-pill-neutral');
           afPill.textContent = afState.configured ? '🟢 Phát hành 1 chạm sẵn sàng' : 'Chưa gắn khóa phát hành';
+        }
+        var afAutoBtn = document.getElementById('wd-autodeploy-toggle-btn');
+        if (afAutoBtn) {
+          var isAutoOn = afState.autoDeployOnMainCi !== false;
+          afAutoBtn.textContent = isAutoOn
+            ? '🟢 Tự phát hành khi kiểm tra xanh: BẬT'
+            : '⏸️ Tự phát hành khi kiểm tra xanh: TẮT';
         }
         if (afGoogleLbl) {
           var metaInfo = [];
@@ -1433,6 +1441,14 @@ export function renderWatchdogDashboardHtml({
               showToast('Đã chép lại đề bài chuẩn.', false);
             });
           }
+        });
+      }
+
+      var autoToggleBtn = document.getElementById('wd-autodeploy-toggle-btn');
+      if (autoToggleBtn) {
+        autoToggleBtn.addEventListener('click', async function () {
+          var curAuto = !(state.overview && state.overview.autofix && state.overview.autofix.autoDeployOnMainCi === false);
+          await runAutofixCall({ action: 'set_auto_deploy', enabled: !curAuto }, autoToggleBtn);
         });
       }
 

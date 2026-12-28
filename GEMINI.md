@@ -45,7 +45,7 @@ Trước khi sửa bất kỳ câu query PostgREST nào, **bắt buộc `grep` t
 6. **Dropdown trên Mobile (`390px`):** **Cấm** đặt popover `position: absolute` bên trong container `overflow-x-auto`. Dùng fixed bottom-sheet trên mobile (`sm:absolute`).
 
 ### 7. Đồng bộ 4 nơi phiên bản & `CHANGELOG.md`
-Mỗi commit `feat`/`fix` phải tăng cùng 1 số `v3.x.y` tại **cả 4 chỗ** *(tự động chặn bởi Gate #6)*:
+Mỗi commit `feat`/`fix` phải tăng cùng 1 số `v3.x.y` bằng `npm run version:bump -- 3.x.y` (cập nhật 3 file code, tự động chặn bởi Gate #6) và thêm mục mới vào đầu `CHANGELOG.md`:
 1. `package.json` (`"version": "3.x.y"`)
 2. `cloudflare-worker-sw-proxy.js` (`'X-KTN-Worker-Version': 'ktn-prod-v3.x.y'`)
 3. `apps/ktn-web-v2/src/lib/clientErrorReporter.ts` (`export const KTN_CLIENT_APP_VERSION = '3.x.y';`)
@@ -53,8 +53,9 @@ Mỗi commit `feat`/`fix` phải tăng cùng 1 số `v3.x.y` tại **cả 4 ch�
 
 ### 8. Chạy ĐỦ cổng kiểm tra & dán số liệu thật vào commit/PR
 ```bash
-npm run check:worker && npm run check:security && npm run check:evolution && npm run verify:flashcards && npm run typecheck && npm run test:unit:ci && npm run build
+npm run check:ci
 ```
+*(Tương đương cross-platform 7 cổng: `check:worker`, `check:security`, `check:evolution`, `verify:flashcards`, `typecheck`, `test:unit:ci`, `build`. Dùng `npm run check:ci -- --quick` khi chỉ rà soát nhanh 3 cổng đầu.)*
 - **Không ghi `[LIVE]`** nếu chưa thực sự deploy.
 - **Không `git add -A`:** Chỉ stage đúng các file thuộc nhiệm vụ.
 - **Không đọc nguyên file `cloudflare-worker-sw-proxy.js`** (56.500+ dòng) — dùng `rg -n` rồi `sed -n 'A,Bp'`.

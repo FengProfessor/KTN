@@ -57,11 +57,13 @@ Hai cổng công khai (`khongtunhi.com` & `/giao-vien/gia-su`) kết nối qua *
 
 ## 5. 6 CỔNG CI CHUẨN + EVOLUTION GATE
 
-Chạy tại gốc repo (trên Cloud VM dùng Node 20/22, `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, `NODE_OPTIONS="--max-old-space-size=4096"`, Vitest `--maxWorkers=2`):
+Chạy 1 lệnh tại gốc repo (`npm run check:ci`, hoặc `-- --quick` cho 3 cổng nhanh; trên Cloud VM dùng Node 20/22, `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`, `NODE_OPTIONS="--max-old-space-size=4096"`, Vitest `--maxWorkers=2`):
 
 ```bash
-npm run check:worker && npm run check:security && npm run check:evolution && npm run verify:flashcards && npm run typecheck && npm run test:unit:ci && npm run build
+npm run check:ci
 ```
+
+Tương đương chuỗi 7 cổng: `check:worker` · `check:security` · `check:evolution` · `verify:flashcards` · `typecheck` · `test:unit:ci` · `build`. Dùng `npm run version:bump -- 3.x.y` để đồng bộ nhanh 3 file mã nguồn version trước khi cập nhật `CHANGELOG.md`.
 
 - `check:security`: đủ **8/8 chốt** (SW parity, env, PII, DDL, iOS lookbehind `<16.4`, 3-way version parity, JSONB/bad-col, CORS header parity).
 - `check:evolution`: trần `<= 18 KB` cho `GEMINI.md`/`AGENTS.md`/`.agents/skills/*/SKILL.md`, `docs/lessons.md` hợp lệ, PR có mục `## Bài học tiến hóa`.
@@ -73,7 +75,7 @@ npm run check:worker && npm run check:security && npm run check:evolution && npm
 
 1. **Không cắt im lặng:** Mọi trần `.slice`/`limit` mới phải trả `truncated: true` kèm thông báo UI đời thường.
 2. **Không thu hẹp `select=` bừa bãi:** `grep` toàn bộ caller trước khi bỏ cột.
-3. **Đồng bộ 4 nơi phiên bản (`Gate #6`):** `package.json`, `X-KTN-Worker-Version`, `KTN_CLIENT_APP_VERSION` (`clientErrorReporter.ts`), đầu `CHANGELOG.md`.
+3. **Đồng bộ 4 nơi phiên bản (`Gate #6`):** `npm run version:bump -- 3.x.y` (`package.json`, `X-KTN-Worker-Version`, `KTN_CLIENT_APP_VERSION`) + đầu `CHANGELOG.md`.
 4. **Nhánh + PR + 4 mục + Retro:** Push `autofix/<slug>` + PR gồm `Nguyên nhân` · `Cách sửa` · `Đánh đổi/rủi ro` · `Kết quả CI thật` · `Bài học tiến hóa`. Chỉ push thẳng `main` khi chủ yêu cầu rõ.
 5. **Khóa phạm vi chống mega-commit (`v3.14.27–30`):** Mỗi phiên/PR tối đa **1–2 vấn đề (`<= 10` file code sản phẩm)**.
 6. **Dry-run lệnh hàng loạt & sửa file trực tiếp:** Không dùng script ghi đè cho chỉnh sửa code thường.
@@ -82,7 +84,7 @@ npm run check:worker && npm run check:security && npm run check:evolution && npm
 9. **Cô lập phiên song song & Deploy Worker sạch:** Chỉ stage file trong `allowlist` (kiểm `git diff --stat -- <allowlist>`). Deploy Worker `[LIVE]` khi tree bẩn bắt buộc dùng detached worktree sạch (`git worktree add --detach <tmp> <sha>` → `check:worker` → `wrangler deploy` → `git worktree remove --force <tmp>` trong `finally`). Truy vấn DB KTN dùng `.env` cục bộ của KTN (không nhầm Supabase MCP trỏ project khác).
 10. **Cấm test regex soi file nguồn:** Test mới bắt buộc gọi code thật (`loadWorkerInstance`, `createLocalWorkerHarness`, import `*-worker.mjs`) + mock PostgREST kiểm tên cột & `JSONB` `.cs.["..."]` + ca biên. Test cũ buộc đọc nguồn phải `.replace(/\r\n/g, '\n')`.
 11. **Schema thật & migration thủ công:** `enrolled_classes`/`assigned_classes`/`aliases` là **`JSONB`** → `.cs.${encodeURIComponent(JSON.stringify([val]))}` (cấm `.cs.{VAL}`); `ktn_orders` dùng `last_sync_error` (cấm `last_provisioning_error`, `amount_vnd`, `paid_at`); giữ fallback snapshot `marked_fully_paid_at`. Watchdog 1-Tap Deploy **không tự chạy SQL migration**.
-12. **7 chốt chống hồi quy:** (a) header `X-KTN-*` → thêm vào `CORS_HEADERS`; (b) `homeworks/` giữ `isStaffMediaOwnerFolder`; (c) HLS không fail-open khi thiếu Cookie/Auth; (d) `ProtectedPdfModal` giữ `paintCanvasWatermarks` qua ref; (e) Excel link >255 ký tự dùng OOXML `<hyperlinks>` + `.rels`; (f) Dropdown `absolute` không đặt trong `overflow-x-auto` mobile; (g) Cô lập `roomId` phòng chat khỏi `classCode` metadata và đăng ký test mới vào `test:unit:ci` (vì `.gitignore` ẩn `tests/*` ở root).
+12. **8 chốt chống hồi quy:** (a) header `X-KTN-*` → thêm vào `CORS_HEADERS`; (b) `homeworks/` giữ `isStaffMediaOwnerFolder`; (c) HLS không fail-open khi thiếu Cookie/Auth; (d) `ProtectedPdfModal` giữ `paintCanvasWatermarks` qua ref; (e) Excel link >255 ký tự dùng OOXML `<hyperlinks>` + `.rels`; (f) Dropdown `absolute` không đặt trong `overflow-x-auto` mobile; (g) Cô lập `roomId` phòng chat khỏi `classCode` metadata và đăng ký test mới vào `test:unit:ci` (vì `.gitignore` ẩn `tests/*` ở root); (h) Upload/Retry an toàn: khớp giới hạn tệp client↔Worker (tài liệu `100MB`, video gồm `webm/avi/mkv`), bọc `.catch()` mọi nút retry/recall Promise, retry buffer `429/5xx` ở Storage (giữ `ReadableStream` 1 lần), không ép `status: 0` thành HTTP `502` giả.
 13. **Môi trường Sandbox cục bộ (Gemini Desktop):** Nếu bị cô lập `%APPDATA%`, chỉ commit cục bộ đúng `allowlist`, không gọi `gh`/`git push` (chủ dự án tự bấm `Push KTN`).
 
 ---

@@ -59,6 +59,7 @@ Mọi chỉnh sửa ở Trang chủ, Chatbot `/tu-van`, Worker SePay (`/api/ktn/
    - Xem thành viên lớp và bấm xem thông tin nhanh ngay trong chat (theo quyền); xem **ai đã xem** tin nhắn (PC: chuột trái; Mobile: nhấn giữ).
    - Video gửi trong chat lớp > 30 phút → nhắc đăng lên Drive hoặc áp chính sách tự xóa sau 60 ngày.
    - Phân biệt tuyệt đối `roomId` (`class:<CODE>`, `course:<ID>`, `student:<email>`) với `classCode` metadata của học viên: dùng `findChatRoomByParam` ở client, chỉ tạo alias `class:<CODE>` khi `type === 'class'` ở Worker, và cho phép giáo viên mở phòng nháp 1-1 qua deep-link (`canAccessChatRoom` giữ quyền chặn `403`).
+   - Upload & Retry: giữ giới hạn đồng bộ client↔Worker (`100MB` tài liệu, `500MB` video gồm `mp4/mov/m4v/webm/avi/mkv`), bọc `.catch()` mọi nút retry/recall Promise, retry buffer `429/5xx` ở Storage và giữ nguyên `status: 0` khi rớt mạng (không ép `502` giả).
 3. **Thu học phí đa luồng:**
    - **Quản lý:** Lớp quá hạn / sắp đến hạn nhảy lên đầu danh sách; có chế độ **`Báo lớp đã thu đủ`** để tắt toàn bộ nhắc nhở của lớp đó.
    - **Giáo viên:** Gom gọn thành 1 nút `Học phí` + chip bấm 1 chạm dưới tên học sinh đến hạn.
@@ -83,7 +84,7 @@ Mọi chỉnh sửa ở Trang chủ, Chatbot `/tu-van`, Worker SePay (`/api/ktn/
 6. `[ ]` **SEO SSR (izTeach + Worker):** `HTMLRewriter` giữ đủ `<title>`, `canonical`, `og:*`, `/robots.txt`, `/sitemap.xml` khi đụng trang công khai.
 7. `[ ]` **Không lọt dữ liệu kiểm thử:** Không lộ `e2e.*`, tài khoản thử nghiệm hay URL `-test` trong ảnh/video bàn giao.
 8. `[ ]` **Sách & Kho tài liệu:** Không để sót mô tả lặp máy móc hoặc file thiếu bìa mà không báo rõ.
-9. `[ ]` **Build & Test:** Chạy `tsc --noEmit`, `vite build` và bộ test liên quan phần vừa sửa; ghi rõ kết quả chạy thực tế sau lần sửa cuối.
+9. `[ ]` **Build & Test:** Chạy `npm run check:ci` (đủ 7 cổng gồm `check:evolution`, `typecheck`, `test:unit:ci`, `build`); ghi rõ kết quả chạy thực tế sau lần sửa cuối.
 10. `[ ]` **Phân định `[LOCAL]` / `[LIVE]`:** Nêu rõ hạng mục nào mới nằm ở máy local, hạng mục nào đã deploy live.
 
 ---

@@ -166,3 +166,6 @@ scripts/.native-audio-uploaded.json
 coverage/
 .eslintcache
 _local-archive/
+
+# Windows PowerShell sandbox cache
+Microsoft/

@@ -187,7 +187,7 @@ jobs:
               });
               const text = await res.text();
               console.log("[Watchdog Auto-Release] HTTP", res.status, text.slice(0, 300));
-              if (res.status === 404) {
+              if (res.status === 404 || (res.status === 401 && text.includes("WATCHDOG_UNAUTHORIZED"))) {
                 console.log("[Watchdog Auto-Release] Live Worker has not upgraded to v3.14.37+ yet; approve v3.14.37 once via /phathanh.");
                 process.exit(0);
               }

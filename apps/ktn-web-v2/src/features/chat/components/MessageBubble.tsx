@@ -281,7 +281,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             <button
               type="button"
               data-testid="retry-failed-message-btn"
-              onClick={() => onRetry(message)}
+              onClick={() => {
+                void Promise.resolve(onRetry(message)).catch(() => undefined);
+              }}
               className="inline-flex items-center gap-1 rounded bg-red-700 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-red-800"
             >
               <RotateCcw className="h-3 w-3" />

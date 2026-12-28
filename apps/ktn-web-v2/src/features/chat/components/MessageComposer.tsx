@@ -25,6 +25,8 @@ import {
   CHAT_VIDEO_RETENTION_DAYS,
   LONG_VIDEO_DURATION_SEC,
   MAX_RAW_VIDEO_BEFORE_COMPRESS_BYTES,
+  MAX_UPLOAD_AUDIO_BYTES,
+  MAX_UPLOAD_DOC_BYTES,
   compressImageIfNeeded,
   compressShortVideoIfNeeded,
   formatVideoDuration,
@@ -193,13 +195,13 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
       const isAud = file.type.startsWith('audio/') || /\.(wav|mp3|m4a|ogg|aac)$/i.test(file.name);
       if (!isVid && !isImg) {
-        const maxNonMediaBytes = isAud ? 50 * 1024 * 1024 : 500 * 1024 * 1024;
+        const maxNonMediaBytes = isAud ? MAX_UPLOAD_AUDIO_BYTES : MAX_UPLOAD_DOC_BYTES;
         if (file.size > maxNonMediaBytes) {
           addToast({
             title: isAud ? tr('Âm thanh quá lớn (>50MB)', 'Audio too large (>50MB)') : tr('Tài liệu quá lớn (>100MB)', 'File too large (>100MB)'),
             description: isAud
               ? tr('Vui lòng chọn tệp âm thanh tối đa 50MB.', 'Please select an audio file up to 50MB.')
-              : tr('Vui lòng chọn tài liệu hoặc PDF tối đa 500MB, tự xóa sau 7 ngày.', 'Please select a document or PDF up to 500MB (auto-deletes after 7d).'),
+              : tr('Vui lòng chọn tài liệu hoặc PDF tối đa 100MB (tệp lớn hơn vui lòng đăng Google Drive rồi gửi link vào lớp).', 'Please select a document or PDF up to 100MB (for larger files, upload to Google Drive and paste the link).'),
             variant: 'error',
           });
           return;

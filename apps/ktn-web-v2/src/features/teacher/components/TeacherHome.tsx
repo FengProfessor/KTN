@@ -1755,11 +1755,15 @@ export const TeacherHome: React.FC = () => {
                   const isPreWebStart = Boolean(b.isPreWebStart) && !isTaught && !isPostponed && !isHandedOff;
                   const isSub = b.assignmentType === 'substitute' && !isHandedOff;
                   const isTrial = b.assignmentType === 'trial';
+                  const isNativeIncoming = b.assignmentType === 'native_teacher' && !isHandedOff;
+                  const isAssistantIncoming = b.assignmentType === 'assistant' && !isHandedOff;
                   const isPendingSubAssign = !isHandedOff && b.assignmentStatus === 'pending_assign';
                   const classTheme = getClassColorTheme(b.classCode, classColorMap);
                   const stateTitle = isHandedOff
                     ? b.assignmentType === 'native_teacher'
-                      ? b.assignmentStatus === 'pending_approval'
+                      ? b.assignmentStatus === 'completed'
+                        ? tr(`GV Bản ngữ (${b.assignedTeacherName || 'GV'}) · ✓ Đã dạy`, 'Native · ✓ Taught')
+                        : b.assignmentStatus === 'pending_approval'
                         ? tr(`GV Bản ngữ (${b.assignedTeacherName || 'GV'}) · Chờ duyệt`, 'Native · Pending')
                         : tr(`GV Bản ngữ (${b.assignedTeacherName || 'GV'}) · 0 công`, 'Native · 0 credit')
                       : tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, `Substituted`)
@@ -1778,6 +1782,10 @@ export const TeacherHome: React.FC = () => {
                     ? tr('Dạy thay', 'Substitute')
                     : isTrial
                     ? tr('Dạy thử', 'Trial')
+                    : isNativeIncoming
+                    ? tr('GV bản ngữ', 'Native Teacher')
+                    : isAssistantIncoming
+                    ? tr('Trợ giảng', 'TA')
                     : b.isMakeup
                     ? tr('Học bù', 'Makeup')
                     : tr('Sắp tới', 'Upcoming');
@@ -1806,6 +1814,10 @@ export const TeacherHome: React.FC = () => {
                           ? 'border-sky-300 border-l-sky-600 bg-sky-50 text-sky-950'
                           : isTrial
                           ? 'border-violet-300 border-l-violet-600 bg-violet-50 text-violet-950'
+                          : isNativeIncoming
+                          ? 'border-indigo-300 border-l-indigo-600 bg-indigo-50 text-indigo-950'
+                          : isAssistantIncoming
+                          ? 'border-teal-300 border-l-teal-600 bg-teal-50 text-teal-950'
                           : b.isMakeup
                           ? `border-amber-300 ${classTheme.accentBorderClass} bg-amber-50 text-amber-950`
                           : classTheme.blockClass
@@ -1829,6 +1841,10 @@ export const TeacherHome: React.FC = () => {
                               ? 'bg-sky-700 text-white'
                               : isTrial
                               ? 'bg-violet-700 text-white'
+                              : isNativeIncoming
+                              ? 'bg-indigo-700 text-white'
+                              : isAssistantIncoming
+                              ? 'bg-teal-700 text-white'
                               : b.isMakeup
                               ? 'bg-amber-600 text-white'
                               : classTheme.pillClass
@@ -1859,7 +1875,7 @@ export const TeacherHome: React.FC = () => {
                           </span>
                         )}
                       </p>
-                      {(isHandedOff || isTaught || isUnconfirmedOverdue || isPostponed || isSub || isTrial || isPendingSubAssign || b.isMakeup) && (
+                      {(isHandedOff || isTaught || isUnconfirmedOverdue || isPostponed || isSub || isTrial || isNativeIncoming || isAssistantIncoming || isPendingSubAssign || b.isMakeup) && (
                         <p
                           className={`mt-0.5 truncate text-[9.5px] font-bold leading-tight ${
                             isHandedOff
@@ -1874,20 +1890,30 @@ export const TeacherHome: React.FC = () => {
                               ? 'text-sky-800'
                               : isTrial
                               ? 'text-violet-800'
+                              : isNativeIncoming
+                              ? 'text-indigo-800'
+                              : isAssistantIncoming
+                              ? 'text-teal-800'
                               : 'text-amber-800'
                           }`}
                         >
                           {isHandedOff
                             ? b.assignmentType === 'native_teacher'
-                              ? b.assignmentStatus === 'pending_approval'
+                              ? b.assignmentStatus === 'completed'
+                                ? tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · ✓ Đã dạy`, 'Native · ✓ Taught')
+                                : b.assignmentStatus === 'pending_approval'
                                 ? tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · Chờ duyệt`, 'Native · Pending')
-                                : tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · 0 công`, 'Native · 0 credit')
+                                : tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · Đã phân công`, 'Native · Assigned')
                               : tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, 'Subbed out')
                             : isTaught
                             ? isSub
                               ? tr('✓ Đã dạy thay', '✓ Taught sub')
                               : isTrial
                               ? tr('✓ Đã dạy thử', '✓ Taught trial')
+                              : isNativeIncoming
+                              ? tr('✓ Đã dạy (Bản ngữ)', '✓ Taught (Native)')
+                              : isAssistantIncoming
+                              ? tr('✓ Đã dạy (TG)', '✓ Taught (TA)')
                               : tr('✓ Đã dạy', '✓ Taught')
                             : isUnconfirmedOverdue
                             ? tr('Chưa chấm', 'Unconfirmed')
@@ -1899,6 +1925,10 @@ export const TeacherHome: React.FC = () => {
                             ? tr(`Dạy thay${b.originalTeacherName ? ` · ${b.originalTeacherName}` : ''}`, 'Substitute')
                             : isTrial
                             ? tr(`Dạy thử · ${b.classCode}`, 'Trial')
+                            : isNativeIncoming
+                            ? tr(`GV bản ngữ${b.originalTeacherName ? ` · ${b.originalTeacherName}` : ''}`, 'Native')
+                            : isAssistantIncoming
+                            ? tr(`Trợ giảng${b.originalTeacherName ? ` · ${b.originalTeacherName}` : ''}`, 'TA')
                             : tr('Học bù', 'Makeup')}
                         </p>
                       )}
@@ -2060,6 +2090,8 @@ export const TeacherHome: React.FC = () => {
               const isPreWebStart = Boolean(b.isPreWebStart) && !isTaught && !isPostponed && !isHandedOff;
               const isSub = b.assignmentType === 'substitute' && !isHandedOff;
               const isTrial = b.assignmentType === 'trial';
+              const isNativeIncoming = b.assignmentType === 'native_teacher' && !isHandedOff;
+              const isAssistantIncoming = b.assignmentType === 'assistant' && !isHandedOff;
               const isPendingSubAssign = !isHandedOff && b.assignmentStatus === 'pending_assign';
               const classTheme = getClassColorTheme(b.classCode, classColorMap);
               return (
@@ -2083,6 +2115,10 @@ export const TeacherHome: React.FC = () => {
                       ? 'border-sky-300 border-l-sky-600 bg-sky-50/80 text-sky-950'
                       : isTrial
                       ? 'border-violet-300 border-l-violet-600 bg-violet-50/80 text-violet-950'
+                      : isNativeIncoming
+                      ? 'border-indigo-300 border-l-indigo-600 bg-indigo-50/80 text-indigo-950'
+                      : isAssistantIncoming
+                      ? 'border-teal-300 border-l-teal-600 bg-teal-50/80 text-teal-950'
                       : b.isMakeup
                       ? `border-amber-200 ${classTheme.accentBorderClass} bg-amber-50/70 text-stone-900`
                       : classTheme.mobileClass
@@ -2101,7 +2137,7 @@ export const TeacherHome: React.FC = () => {
                       )}
                     </p>
                     <p className="truncate text-[11px] text-stone-500">{b.className}</p>
-                    {(isHandedOff || isTaught || isUnconfirmedOverdue || isPostponed || isSub || isTrial || isPendingSubAssign || b.isMakeup) && (
+                    {(isHandedOff || isTaught || isUnconfirmedOverdue || isPostponed || isSub || isTrial || isNativeIncoming || isAssistantIncoming || isPendingSubAssign || b.isMakeup) && (
                       <p
                         className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           isHandedOff
@@ -2116,17 +2152,27 @@ export const TeacherHome: React.FC = () => {
                             ? 'bg-sky-100 text-sky-800'
                             : isTrial
                             ? 'bg-violet-100 text-violet-800'
+                            : isNativeIncoming
+                            ? 'bg-indigo-100 text-indigo-800'
+                            : isAssistantIncoming
+                            ? 'bg-teal-100 text-teal-800'
                             : 'bg-amber-100 text-amber-900'
                         }`}
                       >
                         {isHandedOff
                           ? b.assignmentType === 'native_teacher'
-                            ? b.assignmentStatus === 'pending_approval'
+                            ? b.assignmentStatus === 'completed'
+                              ? tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · ✓ Đã dạy`, 'Native · ✓ Taught')
+                              : b.assignmentStatus === 'pending_approval'
                               ? tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · Chờ duyệt`, 'Native · Pending')
-                              : tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · 0 công`, 'Native · 0 credit')
+                              : tr(`BẢN NGỮ (${b.assignedTeacherName || 'GV'}) · Đã phân công`, 'Native · Assigned')
                             : tr(`${b.assignedTeacherName || 'GV khác'} dạy thay · 0 công`, 'Subbed out')
                           : isTaught
-                          ? tr('✓ Đã dạy', '✓ Taught')
+                          ? isNativeIncoming
+                            ? tr('✓ Đã dạy (Bản ngữ)', '✓ Taught (Native)')
+                            : isAssistantIncoming
+                            ? tr('✓ Đã dạy (TG)', '✓ Taught (TA)')
+                            : tr('✓ Đã dạy', '✓ Taught')
                           : isUnconfirmedOverdue
                           ? tr('Chưa chấm công', 'Unconfirmed')
                           : isPostponed
@@ -2137,6 +2183,10 @@ export const TeacherHome: React.FC = () => {
                           ? tr(`Dạy thay${b.originalTeacherName ? ` · ${b.originalTeacherName}` : ''}`, 'Substitute')
                           : isTrial
                           ? tr(`Dạy thử · ${b.classCode}`, 'Trial')
+                          : isNativeIncoming
+                          ? tr(`GV bản ngữ${b.originalTeacherName ? ` · ${b.originalTeacherName}` : ''}`, 'Native')
+                          : isAssistantIncoming
+                          ? tr(`Trợ giảng${b.originalTeacherName ? ` · ${b.originalTeacherName}` : ''}`, 'TA')
                           : tr('Học bù', 'Makeup')}
                       </p>
                     )}
@@ -2155,6 +2205,10 @@ export const TeacherHome: React.FC = () => {
                         ? 'bg-sky-700 text-white'
                         : isTrial
                         ? 'bg-violet-700 text-white'
+                        : isNativeIncoming
+                        ? 'bg-indigo-700 text-white'
+                        : isAssistantIncoming
+                        ? 'bg-teal-700 text-white'
                         : b.isMakeup
                         ? 'bg-amber-600 text-white'
                         : classTheme.pillClass
@@ -2434,12 +2488,15 @@ export const TeacherHome: React.FC = () => {
                       />
                       {livePopoverBlock.assignmentId ? (
                         <p className="rounded bg-sky-50 px-2 py-1 text-[10px] font-medium text-sky-900">
-                          {livePopoverBlock.assignmentType === 'substitute'
+                          {livePopoverBlock.assignmentType === 'substitute' ||
+                          livePopoverBlock.assignmentType === 'native_teacher'
                             ? tr(
                                 'Link phòng học sẽ tự động gửi vào lịch buổi học và nhóm lớp — bạn không cần vào nhóm chat lớp.',
                                 'Link is shared with the class schedule and group automatically.'
                               )
-                            : tr('Link phòng học cho buổi dạy thử.', 'Meeting link for this trial session.')}
+                            : livePopoverBlock.assignmentType === 'assistant'
+                              ? tr('Link phòng học cho buổi trợ giảng.', 'Meeting link for this TA session.')
+                              : tr('Link phòng học cho buổi dạy thử.', 'Meeting link for this trial session.')}
                         </p>
                       ) : (
                         <>
@@ -2792,7 +2849,12 @@ export const TeacherHome: React.FC = () => {
                 <>
                   <div>
                     <p className="font-bold text-stone-900">
-                      {livePopoverBlock.assignmentStatus === 'pending_approval'
+                      {livePopoverBlock.assignmentStatus === 'completed'
+                        ? tr(
+                            `GV Bản ngữ (${livePopoverBlock.assignedTeacherName || 'GV'}) đã dạy · 0 công chính`,
+                            `Native Teacher (${livePopoverBlock.assignedTeacherName || 'Teacher'}) taught · 0 primary credit`
+                          )
+                        : livePopoverBlock.assignmentStatus === 'pending_approval'
                         ? tr(
                             `GV Bản ngữ (${livePopoverBlock.assignedTeacherName || 'GV'}) · Chờ Quản lý duyệt`,
                             `Native Teacher (${livePopoverBlock.assignedTeacherName || 'Teacher'}) · Pending`
@@ -2803,10 +2865,15 @@ export const TeacherHome: React.FC = () => {
                           )}
                     </p>
                     <p className="mt-1 text-stone-600">
-                      {tr(
-                        'Buổi này tính công GV Bản ngữ. Nếu có bạn làm Trợ giảng hoặc cần gửi ảnh lớp (đầy đủ thành viên), hãy bấm bên dưới.',
-                        'Native teacher receives primary credit. Upload the full class photo or edit co-teachers below.'
-                      )}
+                      {livePopoverBlock.assignmentStatus === 'completed'
+                        ? tr(
+                            'Buổi học đã hoàn thành và tính công cho GV Bản ngữ.',
+                            'This session is completed and credited to the native teacher.'
+                          )
+                        : tr(
+                            'Đã phân công trực tiếp. Sau buổi học, GV bản ngữ hoặc bạn bấm Tải ảnh lớp bên dưới để chốt công.',
+                            'Directly assigned. Upload the full class photo below after class to record credit.'
+                          )}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -3074,11 +3141,13 @@ export const TeacherHome: React.FC = () => {
           ) : !showPostponeForm ? (
             <div className="mt-2.5 space-y-1.5">
               {(() => {
-                const isActiveSub =
+                const isActiveClassAssignment =
                   Boolean(livePopoverBlock.assignmentId) &&
-                  livePopoverBlock.assignmentType === 'substitute' &&
+                  (livePopoverBlock.assignmentType === 'substitute' ||
+                    livePopoverBlock.assignmentType === 'native_teacher' ||
+                    livePopoverBlock.assignmentType === 'assistant') &&
                   !livePopoverBlock.isHandedOff;
-                const showEnterClassBtn = !livePopoverBlock.assignmentId || isActiveSub;
+                const showEnterClassBtn = !livePopoverBlock.assignmentId || isActiveClassAssignment;
                 const gridColsClass = livePopoverBlock.assignmentId
                   ? showEnterClassBtn
                     ? 'grid-cols-2'
@@ -3874,6 +3943,8 @@ export const TeacherHome: React.FC = () => {
                     ? tr('Dạy thử', 'Trial')
                     : proofModalState.block.assignmentType === 'native_teacher'
                     ? tr('GV Bản ngữ', 'Native Teacher')
+                    : proofModalState.block.assignmentType === 'assistant'
+                    ? tr('Trợ giảng', 'TA')
                     : tr('Chính khóa', 'Regular'),
                 badgeTone:
                   proofModalState.block.assignmentType === 'substitute'

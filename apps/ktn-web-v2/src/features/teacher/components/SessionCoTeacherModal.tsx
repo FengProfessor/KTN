@@ -512,10 +512,10 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-monthly-attendance-summary'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-admin-teacher-attendance-summary'] });
       addToast({
-        title:
-          user?.role === 'admin'
-            ? tr(`Đã thêm GV bản ngữ / Trợ giảng cho ${classCode}`, 'Co-teachers saved')
-            : tr(`Đã gửi Quản lý duyệt buổi ${classCode}`, 'Sent for admin approval'),
+        title: tr(
+          `Đã phân công GV bản ngữ / Trợ giảng cho ${classCode}`,
+          `Assigned Native Teacher / TA for ${classCode}`
+        ),
         variant: 'success',
       });
       onSaved?.();
@@ -684,14 +684,18 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
                           ? 'bg-emerald-100 text-emerald-900'
                           : ct.status === 'rejected'
                             ? 'bg-rose-100 text-rose-800'
-                            : 'bg-amber-100 text-amber-900'
+                            : ct.status === 'pending_approval'
+                              ? 'bg-amber-100 text-amber-900'
+                              : 'bg-indigo-100 text-indigo-900'
                       }`}
                     >
                       {ct.status === 'completed'
-                        ? tr('✓ Đã duyệt', '✓ Approved')
+                        ? tr('✓ Đã dạy', '✓ Taught')
                         : ct.status === 'rejected'
                           ? tr('Từ chối', 'Rejected')
-                          : tr('Đang chờ Quản lý duyệt', 'Pending approval')}
+                          : ct.status === 'pending_approval'
+                            ? tr('Chờ duyệt', 'Pending')
+                            : tr('Đã phân công', 'Assigned')}
                     </span>
                     {ct.status !== 'completed' && (
                       <button
@@ -936,12 +940,12 @@ export const SessionCoTeacherModal: React.FC<SessionCoTeacherModalProps> = ({
               {submitMutation.isPending ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>{tr('Đang gửi...', 'Sending...')}</span>
+                  <span>{tr('Đang lưu...', 'Saving...')}</span>
                 </>
               ) : (
                 <>
                   <Check className="h-3.5 w-3.5" />
-                  <span>{tr('Gửi Quản lý duyệt', 'Send for approval')}</span>
+                  <span>{tr('Lưu phân công', 'Save assignment')}</span>
                 </>
               )}
             </button>

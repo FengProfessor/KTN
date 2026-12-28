@@ -536,7 +536,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push, X-KTN-Client-Screen',
   'Access-Control-Expose-Headers': 'X-KTN-Request-Id',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v3.14.34'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.35'
 };
 
 // ============================================================================
@@ -43999,6 +43999,8 @@ export default {
 
       // action === 'taught' or 'scheduled'
       let matchedOwnSubAssignToComplete = null;
+      let matchedCoTeachAssignsToComplete = [];
+      let matchedNativeCoTeach = null;
       if (action === 'taught' && sessionDate) {
         const assignRes = await fetchAllSupabaseRows(
           env,
@@ -44065,6 +44067,25 @@ export default {
           }
           return true;
         }) || null;
+        matchedCoTeachAssignsToComplete = allAssigns.filter((a) => {
+          if (
+            !a ||
+            (a.type !== 'native_teacher' && a.type !== 'assistant') ||
+            (a.status !== 'assigned' && a.status !== 'pending_approval') ||
+            String(a.classCode || '').trim().toUpperCase() !== classCode ||
+            String(a.sessionDate || '').trim() !== sessionDate
+          ) {
+            return false;
+          }
+          const assignStart = normalizeTimeHHMM(a.startTime || a.start_time || '', '');
+          if (requestedSlotStartTime && assignStart) {
+            return assignStart === requestedSlotStartTime;
+          }
+          return true;
+        });
+        matchedNativeCoTeach = matchedCoTeachAssignsToComplete.find(
+          (a) => a.type === 'native_teacher' && a.replacesPrimaryCredit !== false
+        ) || null;
       }
       let resolvedRecordingUrl = sanitizeSafeExternalUrl(existingSess?.recording_url || '');
       if (body.recordingUrl !== undefined || body.recording_url !== undefined) {
@@ -44116,8 +44137,12 @@ export default {
         taught_at: action === 'taught'
           ? (existingSess?.status === 'taught' && existingSess?.taught_at ? existingSess.taught_at : nowIso)
           : null,
-        taught_by_email: resolvedTeacherEmail,
-        teacher_code: resolvedTeacherCode,
+        taught_by_email: (action === 'taught' && matchedNativeCoTeach && matchedNativeCoTeach.assignedTeacherEmail)
+          ? normalizeEmail(matchedNativeCoTeach.assignedTeacherEmail)
+          : resolvedTeacherEmail,
+        teacher_code: (action === 'taught' && matchedNativeCoTeach && matchedNativeCoTeach.assignedTeacherEmail)
+          ? (matchedNativeCoTeach.assignedTeacherCode || resolvedTeacherCode)
+          : resolvedTeacherCode,
         proof_image_url: resolvedProofImageUrl,
         recording_url: resolvedRecordingUrl,
         summary: resolvedSummary,
@@ -44163,7 +44188,48 @@ export default {
             resolved: true
           }
         }).catch(() => null);
+        __ktnTeachingAssignmentsCache.clear();
         bumpHotReadNamespaces(['teaching_assignments'], ctx);
+      }
+
+      if (action === 'taught' && matchedCoTeachAssignsToComplete.length > 0) {
+        const callerEmailNorm = normalizeEmail(session.email);
+        const batchRows = matchedCoTeachAssignsToComplete
+          .filter((co) => co && co.id)
+          .map((co) => {
+            const syncedCo = {
+              ...co,
+              status: 'completed',
+              sessionNum: effectiveSessionNum,
+              taughtAt: rowToSave.taught_at || nowIso,
+              completedAt: nowIso,
+              completedBy: callerEmailNorm,
+              proofImageUrl: resolvedProofImageUrl || co.proofImageUrl || '',
+              recordingUrl: resolvedRecordingUrl || co.recordingUrl || '',
+              updatedBy: callerEmailNorm,
+              updatedAt: nowIso
+            };
+            return {
+              id: syncedCo.id,
+              room_id: 'CLASS_TEACHING_ASSIGNMENT',
+              sender_email: syncedCo.assignedTeacherEmail || syncedCo.originalTeacherEmail || callerEmailNorm,
+              sender_name: syncedCo.classCode || classCode,
+              sender_role: session.role === 'admin' ? 'admin' : 'teacher',
+              blocked_content: JSON.stringify(syncedCo),
+              reason: 'CO_TEACHER_COMPLETED_VIA_CLASS_SHEET',
+              resolved: true,
+              created_at: syncedCo.createdAt || nowIso
+            };
+          });
+        if (batchRows.length > 0) {
+          await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+            method: 'POST',
+            prefer: 'resolution=merge-duplicates,return=minimal',
+            body: batchRows
+          }).catch(() => null);
+          __ktnTeachingAssignmentsCache.clear();
+          bumpHotReadNamespaces(['teaching_assignments'], ctx);
+        }
       }
 
       if (action === 'taught' || action === 'scheduled') {
@@ -46004,7 +46070,7 @@ export default {
         const record = {
           id: recId,
           type: role,
-          status: isDirectApproved ? 'completed' : 'pending_approval',
+          status: isDirectApproved ? 'completed' : 'assigned',
           sessionDate,
           startTime,
           endTime,
@@ -46064,7 +46130,7 @@ export default {
               actorName: session.name || session.email,
               actorRole: session.role,
               teacherEmail: teaEmail,
-              detail: `${role === 'native_teacher' ? 'Thêm GV bản ngữ' : 'Thêm Trợ giảng'}: ${tName} (${fmtCoDate(sessionDate)}${resolvedCoSessionNum ? ` · B${resolvedCoSessionNum}` : ''})${isDirectApproved ? ' [Đã duyệt]' : ' [Chờ duyệt]'}`,
+              detail: `${role === 'native_teacher' ? 'Phân công GV bản ngữ' : 'Phân công Trợ giảng'}: ${tName} (${fmtCoDate(sessionDate)}${resolvedCoSessionNum ? ` · B${resolvedCoSessionNum}` : ''})${isDirectApproved ? ' [Đã ghi nhận]' : ''}`,
               createdAt: nowIso
             }),
             created_at: nowIso
@@ -46077,27 +46143,6 @@ export default {
       }
 
       if (session.role !== 'admin' && newlySavedAssignments.length > 0) {
-        const summaryParts = newlySavedAssignments.map(
-          (a) => `${a.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng'}: ${a.assignedTeacherName}`
-        );
-        const adminEmails = getAcademicSupportAdminEmails(env);
-        if (adminEmails.length > 0) {
-          await emitBatchTargetedLifecycleNotifications(env, {
-            type: 'co_teacher_approval_request',
-            recipientEmails: adminEmails,
-            recipientRole: 'admin',
-            senderEmail: session.email,
-            classCode,
-            eventIdPrefix: `COTEACH-REQ-${classCode}-${sessionDate}`,
-            title: `Duyệt buổi đặc biệt · ${classCode} (${fmtCoDate(sessionDate)})`,
-            body: `${origName} báo ${summaryParts.join(', ')}. Bấm để kiểm tra ảnh/video và duyệt công.`,
-            actionUrl: '/custom-page/so-lien-lac-test#/admin/teachers?tab=attendance',
-            actionLabel: 'Kiểm tra & Duyệt',
-            meta: { classCode, sessionDate, assignmentIds: newlySavedAssignments.map((a) => a.id) },
-            request,
-            ctx
-          }).catch(() => null);
-        }
         for (const a of newlySavedAssignments) {
           if (a.assignedTeacherEmail && a.assignedTeacherEmail !== normalizeEmail(session.email)) {
             await emitTargetedLifecycleNotification(env, {
@@ -46109,10 +46154,10 @@ export default {
               senderEmail: session.email,
               classCode,
               sessionDate,
-              title: `Ghi nhận ${a.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng'} · ${classCode}`,
-              body: `${origName} đã thêm bạn vào buổi ${fmtCoDate(sessionDate)} (đang chờ Quản lý duyệt công).`,
-              actionUrl: '/custom-page/so-lien-lac-test#/',
-              actionLabel: 'Xem lịch sử công',
+              title: `Phân công ${a.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng'} · ${classCode}`,
+              body: `${origName} đã phân công bạn dạy buổi ${fmtCoDate(sessionDate)}${startTime ? ` (${startTime}–${endTime})` : ''}. Vào Lịch dạy để mở lớp và bấm Đã dạy sau buổi học.`,
+              actionUrl: `/custom-page/so-lien-lac-test#/teacher?class=${encodeURIComponent(classCode)}`,
+              actionLabel: 'Xem lịch dạy',
               request,
               ctx
             }).catch(() => null);
@@ -46172,7 +46217,7 @@ export default {
           return jsonResponse({
             ok: false,
             error: 'ALREADY_COMPLETED',
-            message: 'Buổi này đã được Quản lý duyệt công nên giáo viên không thể tự thu hồi.'
+            message: 'Buổi này đã chấm Đã dạy nên giáo viên không thể tự thu hồi. Liên hệ Quản lý nếu cần điều chỉnh.'
           }, 409);
         }
       }
@@ -46501,8 +46546,8 @@ export default {
       }
 
       let postedToChat = false;
-      if (existing.type === 'substitute' && existing.classCode) {
-        // Mirror link to class schedule slot for student schedule + notify group chat WITHOUT adding sub teacher to class membership
+      if ((existing.type === 'substitute' || existing.type === 'native_teacher') && existing.classCode) {
+        // Mirror link to class schedule slot for student schedule + notify group chat WITHOUT adding sub/native teacher to class membership
         const schedMap = await loadAllClassScheduleConfigs(env, [existing.classCode]);
         const prevCfg = schedMap.get(existing.classCode) || {};
         const nextSessionMap = { ...sanitizeSessionMeetingUrlsMap(prevCfg.sessionMeetingUrls) };
@@ -46519,12 +46564,15 @@ export default {
         }).catch(() => null);
 
         if (mode === 'set' && body.postToClassChat !== false) {
+          const chatContent = existing.type === 'native_teacher'
+            ? `🔗 Link phòng học lớp ${existing.classCode} (${existing.startTime} · ${formatVnDateShort(existing.sessionDate)}) — Buổi hôm nay GV bản ngữ ${existing.assignedTeacherName} đứng lớp: ${meetCheck.url}`
+            : `🔗 Link phòng học lớp ${existing.classCode} (${existing.startTime} · ${formatVnDateShort(existing.sessionDate)}) — Buổi hôm nay ${existing.assignedTeacherName} dạy thay ${existing.originalTeacherName || ''}: ${meetCheck.url}`;
           const chatRes = await postSystemMessageToClassChat(env, {
             classCode: existing.classCode,
             senderEmail: session.email,
             senderName: session.name || existing.assignedTeacherName || session.email,
             senderRole: session.role,
-            content: `🔗 Link phòng học lớp ${existing.classCode} (${existing.startTime} · ${formatVnDateShort(existing.sessionDate)}) — Buổi hôm nay ${existing.assignedTeacherName} dạy thay ${existing.originalTeacherName || ''}: ${meetCheck.url}`
+            content: chatContent
           }).catch(() => ({ ok: false }));
           postedToChat = Boolean(chatRes && chatRes.ok);
         }
@@ -46582,6 +46630,14 @@ export default {
           message: 'Buổi dạy tháng trước đã khóa, vui lòng liên hệ Quản lý để xác nhận.'
         }, 403);
       }
+      const vnTodayComplete = getVnDateTimeParts(reqNowMs).dateStr;
+      if (session.role === 'teacher' && existing.sessionDate && existing.sessionDate > vnTodayComplete) {
+        return jsonResponse({
+          ok: false,
+          error: 'FUTURE_SESSION_DATE_FORBIDDEN',
+          message: 'Không thể chấm Đã dạy cho buổi học trong tương lai.'
+        }, 400);
+      }
       if (existing.status === 'cancelled') {
         return jsonResponse({
           ok: false,
@@ -46605,11 +46661,8 @@ export default {
       }
 
       const nowIso = new Date(reqNowMs).toISOString();
-      const preservePendingCoTeach = session.role === 'teacher' && isCoTeach && existing.status !== 'completed';
-      const nextStatus = preservePendingCoTeach ? 'pending_approval' : 'completed';
-      const taughtAt = nextStatus === 'completed'
-        ? (existing.status === 'completed' && existing.taughtAt ? existing.taughtAt : nowIso)
-        : (existing.taughtAt || null);
+      const nextStatus = 'completed';
+      const taughtAt = existing.status === 'completed' && existing.taughtAt ? existing.taughtAt : nowIso;
       const updated = {
         ...existing,
         status: nextStatus,
@@ -46625,7 +46678,9 @@ export default {
         return jsonResponse({ ok: false, message: 'Không thể lưu xác nhận hoàn thành.' }, 502);
       }
 
+      let completedSiblingNative = null;
       if (isCoTeach && existing.classCode && existing.sessionDate) {
+        const existingSlotStart = normalizeTimeHHMM(existing.startTime || existing.start_time || '', '');
         for (const sibling of items) {
           if (
             sibling &&
@@ -46636,23 +46691,43 @@ export default {
             sibling.status !== 'cancelled' &&
             sibling.status !== 'rejected'
           ) {
-            await saveTeachingAssignmentRecord({
+            const sibSlotStart = normalizeTimeHHMM(sibling.startTime || sibling.start_time || '', '');
+            if (existingSlotStart && sibSlotStart && sibSlotStart !== existingSlotStart) {
+              continue;
+            }
+            const nextSibling = {
               ...sibling,
+              status: 'completed',
+              taughtAt: sibling.status === 'completed' && sibling.taughtAt ? sibling.taughtAt : taughtAt,
               proofImageUrl: incomingProof || sibling.proofImageUrl || '',
               recordingUrl: resolvedRecordingUrl || sibling.recordingUrl || '',
               updatedBy: callerEmail,
               updatedAt: nowIso
-            }).catch(() => null);
+            };
+            await saveTeachingAssignmentRecord(nextSibling).catch(() => null);
+            if (
+              !completedSiblingNative &&
+              nextSibling.type === 'native_teacher' &&
+              nextSibling.replacesPrimaryCredit !== false
+            ) {
+              completedSiblingNative = nextSibling;
+            }
           }
         }
       }
 
       // Mirror taught attribution onto ktn_class_sessions when completing a substitute session
-      if (existing.type === 'substitute' && existing.classCode) {
-        const mergedList = await getMergedClassSessions(existing.classCode);
-        const existingStartNorm = normalizeTimeHHMM(existing.startTime || existing.start_time || '', '');
+      const mirrorTarget =
+        existing.type === 'substitute'
+          ? existing
+          : existing.type === 'native_teacher' && existing.replacesPrimaryCredit !== false
+          ? existing
+          : completedSiblingNative;
+      if (mirrorTarget && mirrorTarget.classCode) {
+        const mergedList = await getMergedClassSessions(mirrorTarget.classCode);
+        const existingStartNorm = normalizeTimeHHMM(mirrorTarget.startTime || mirrorTarget.start_time || '', '');
         const sameDateRows = mergedList.filter(
-          (s) => String(s.session_date || s.sessionDate || '').trim() === existing.sessionDate
+          (s) => String(s.session_date || s.sessionDate || '').trim() === mirrorTarget.sessionDate
         );
         let sameDateRow = null;
         if (sameDateRows.length > 0) {
@@ -46667,9 +46742,9 @@ export default {
               sameDateRow = sameDateRows[0];
             }
           }
-          if (!sameDateRow && existing.sessionNum) {
+          if (!sameDateRow && mirrorTarget.sessionNum) {
             sameDateRow = sameDateRows.find(
-              (s) => Number(s.session_num || s.sessionNum || 0) === Number(existing.sessionNum)
+              (s) => Number(s.session_num || s.sessionNum || 0) === Number(mirrorTarget.sessionNum)
             ) || null;
           }
         }
@@ -46679,13 +46754,13 @@ export default {
         );
         let effNum = sameDateRow
           ? Number(sameDateRow.session_num || sameDateRow.sessionNum)
-          : Number(existing.sessionNum || 0);
+          : Number(mirrorTarget.sessionNum || 0);
         if (!sameDateRow) {
           const conflictOnDiffDate = effNum >= 1
             ? mergedList.find(
                 (s) =>
                   Number(s.session_num || s.sessionNum) === effNum &&
-                  String(s.session_date || s.sessionDate || '').trim() !== existing.sessionDate
+                  String(s.session_date || s.sessionDate || '').trim() !== mirrorTarget.sessionDate
               )
             : null;
           if (!effNum || effNum < 1 || conflictOnDiffDate) {
@@ -46693,24 +46768,24 @@ export default {
           }
         }
         const completeSlotStart = normalizeTimeHHMM(
-          existing.startTime || existing.start_time || sameDateRow?.slot_start_time || sameDateRow?.slotStartTime || '',
+          mirrorTarget.startTime || mirrorTarget.start_time || sameDateRow?.slot_start_time || sameDateRow?.slotStartTime || '',
           ''
         );
         await saveClassSessionWithFallback({
-          id: `${existing.classCode}-B${effNum}`,
-          class_code: existing.classCode,
+          id: `${mirrorTarget.classCode}-B${effNum}`,
+          class_code: mirrorTarget.classCode,
           session_num: effNum,
           session_title: String(sameDateRow?.session_title || `Buổi ${effNum}`),
           exercises: Array.isArray(sameDateRow?.exercises) ? sameDateRow.exercises : [],
-          session_date: existing.sessionDate,
+          session_date: mirrorTarget.sessionDate,
           slot_start_time: completeSlotStart,
           status: 'taught',
           postpone_reason: '',
           makeup_date: '',
           makeup_time: '',
           taught_at: taughtAt,
-          taught_by_email: existing.assignedTeacherEmail,
-          teacher_code: existing.assignedTeacherCode,
+          taught_by_email: mirrorTarget.assignedTeacherEmail,
+          teacher_code: mirrorTarget.assignedTeacherCode,
           proof_image_url: incomingProof,
           recording_url: resolvedRecordingUrl,
           summary: updated.completionNotes || String(sameDateRow?.summary || ''),
@@ -46718,21 +46793,21 @@ export default {
           updated_at: nowIso
         }).catch(() => null);
         await syncSessionAttendanceDate({
-          classCode: existing.classCode,
+          classCode: mirrorTarget.classCode,
           sessionNum: effNum,
-          nextDate: existing.sessionDate,
+          nextDate: mirrorTarget.sessionDate,
           actorEmail: session.email,
           nowIso
         });
         const clsLookupComp = await supabaseRequest(
           env,
-          `ktn_classes?id=eq.${encodeURIComponent(existing.classCode)}&limit=1`
+          `ktn_classes?id=eq.${encodeURIComponent(mirrorTarget.classCode)}&limit=1`
         ).catch(() => ({ ok: false, data: [] }));
         const clsRowComp = clsLookupComp?.ok && Array.isArray(clsLookupComp.data) ? clsLookupComp.data[0] : null;
         if (clsRowComp) {
           const nextCurLessonComp = Math.max(Number(clsRowComp.current_lesson || 0), effNum + 1);
           if (nextCurLessonComp !== Number(clsRowComp.current_lesson || 0)) {
-            await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(existing.classCode)}`, {
+            await supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(mirrorTarget.classCode)}`, {
               method: 'PATCH',
               prefer: 'return=minimal',
               body: { current_lesson: nextCurLessonComp, updated_at: nowIso }
@@ -46742,7 +46817,7 @@ export default {
             try {
               const { onClassSessionMarkedTaught } = await import('./parent-meeting-worker.mjs');
               await onClassSessionMarkedTaught(env, parentMeetingDependencies, {
-                classCode: existing.classCode,
+                classCode: mirrorTarget.classCode,
                 taughtSessionNum: effNum,
                 nextSessionNum: effNum + 1,
                 clsRow: { ...clsRowComp, current_lesson: nextCurLessonComp },
@@ -46755,7 +46830,7 @@ export default {
       }
 
       await appendSessionAuditLog({
-        action: existing.type === 'trial' ? 'TRIAL_COMPLETED' : 'SUBSTITUTE_COMPLETED',
+        action: existing.type === 'trial' ? 'TRIAL_COMPLETED' : isCoTeach ? 'CO_TEACHER_COMPLETED' : 'SUBSTITUTE_COMPLETED',
         classCode: existing.classCode || 'DẠY THỬ',
         sessionNum: existing.sessionNum || null,
         sessionDate: existing.sessionDate,
@@ -46763,7 +46838,7 @@ export default {
         actorName: session.name || session.email,
         actorRole: session.role,
         teacherEmail: existing.assignedTeacherEmail || '',
-        detail: `Hoàn thành buổi ${existing.type === 'trial' ? 'dạy thử' : 'dạy thay'} (${existing.id}) · ${existing.sessionDate}`,
+        detail: `Hoàn thành buổi ${existing.type === 'trial' ? 'dạy thử' : existing.type === 'native_teacher' ? 'GV bản ngữ' : existing.type === 'assistant' ? 'Trợ giảng' : 'dạy thay'} (${existing.id}) · ${existing.sessionDate}`,
         createdAt: nowIso
       });
 

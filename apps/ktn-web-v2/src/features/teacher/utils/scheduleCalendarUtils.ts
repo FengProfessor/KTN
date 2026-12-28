@@ -1668,7 +1668,8 @@ export function mergeTeachingAssignmentsIntoBlocks(
         match.assignmentType === 'substitute'
           ? match.status === 'assigned' || match.status === 'completed'
           : match.status === 'completed' ||
-            (match.status === 'pending_approval' && b.status !== 'taught'),
+            ((match.status === 'assigned' || match.status === 'pending_approval') &&
+              b.status !== 'taught'),
     };
   });
 

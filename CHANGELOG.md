@@ -3,6 +3,17 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.35] - 2026-12-28
+
+### Changed (Direct Co-Teaching Assignment: Remove Manager Approval Gate for Native Teacher & TA)
+- **Bỏ bước Quản lý duyệt khi phân công GV bản ngữ (`native_teacher`) và Trợ giảng (`assistant`) (`cloudflare-worker-sw-proxy.js`)**:
+  - `POST /api/ktn/teacher/session-co-teachers` tạo phân công trực tiếp ở trạng thái `assigned` (không tạo `pending_approval` và ngừng gửi thông báo `co_teacher_approval_request` cho Quản lý); gửi thông báo phân công trực tiếp kèm link `/teacher?class=...` cho giáo viên được giao.
+  - `POST /api/ktn/teacher/teaching-assignments/complete` bổ sung chặn chấm trước ngày học (`400 FUTURE_SESSION_DATE_FORBIDDEN`); khi bấm **Đã dạy + ảnh lớp** sẽ chuyển thẳng sang `completed`, đồng bộ các bản ghi `COTEACH_` cùng lớp/ngày/ca (`startTime`), và tự backfill `ktn_class_sessions` cho `native_teacher` có `replacesPrimaryCredit !== false`.
+  - `POST /api/ktn/teacher/teaching-assignments/meeting-link` đồng bộ link phòng học của buổi `native_teacher` lên lịch lớp & chat lớp như `substitute`.
+  - `POST /api/ktn/teacher/session-action` tự đồng bộ batch sang `completed` và gán công chính cho GV bản ngữ khi GV chính chấm **Đã dạy** từ Sổ lớp; giữ nguyên `/api/ktn/admin/teaching-assignments/review` để xử lý nốt các bản ghi `pending_approval` cũ.
+- **Chấm công, bảng lương & nhắc việc (`teacher-attendance-worker.mjs`)**: Ghi nhận `assigned` vào `pendingReplacedPrimaryMap` để GV chính không bị báo thiếu công giả; phân loại buổi đồng giảng `assigned` thành `upcoming_scheduled`/`uncompleted_excluded` (không cộng nhầm `scheduledPastCount`); mở rộng `runTeacherCompletionReminders` cho giáo viên có phân công `native_teacher`/`assistant`.
+- **Giao diện Web V2 & xuất báo cáo (`SessionCoTeacherModal.tsx`, `TeacherHome.tsx`, `TeacherClassSheet.tsx`, `TeacherWorkspace.tsx`, `TeacherCompletionAlertBanner.tsx`, `scheduleCalendarUtils.ts`, `teacherAttendanceExport.ts`)**: Đổi nhãn nút `Lưu phân công`, badge `Đã phân công` / `✓ Đã dạy` (giữ `Chờ duyệt` cho bản ghi cũ), hiển thị màu/nhãn riêng trên lịch và sidebar, cập nhật cột xuất Excel/CSV sang `GV bản ngữ` / `Trợ giảng`, và cập nhật/bổ sung kiểm thử hành vi trong `test:unit:ci`.
+
 ## [3.14.34] - 2026-12-28
 
 ### Fixed & Hardened (Watchdog `/suc-khoe-web` Remediation: Chat Upload Limits/Retry & Proof Storage Resilience)

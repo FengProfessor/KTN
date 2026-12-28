@@ -18,6 +18,7 @@ import {
   computeClassSheetSessionDates,
   computeWeekCalendarBlocks,
   getVnWeekDays,
+  mergeTeachingAssignmentsIntoBlocks,
 } from '@/features/teacher/utils/scheduleCalendarUtils';
 import { translateNotificationItem } from '@/i18n';
 import { getHoChiMinhCalendarDateString } from '@/lib/utils';
@@ -1453,6 +1454,7 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
     fireEvent.change(screen.getByTestId('co-teacher-person-select-0'), {
       target: { value: 'alex@khongtunhi.com' },
     });
+    expect(screen.getByTestId('co-teacher-submit-btn')).toHaveTextContent('Lưu phân công');
     fireEvent.click(screen.getByTestId('co-teacher-submit-btn'));
 
     await waitFor(() => {
@@ -1466,6 +1468,110 @@ describe('M2 Teacher Completion Warnings & 1-Click Completion UX', () => {
         })
       );
     });
+  });
+
+  it('14b. SessionCoTeacherModal renders direct-assigned & completed states and calendar hands off assigned native_teacher', async () => {
+    vi.spyOn(ktnApi, 'getTeacherColleagues').mockResolvedValue([
+      { code: 'GV-NAT', name: 'Thầy Alex', email: 'alex@khongtunhi.com' },
+      { code: 'GV-TA', name: 'Cô Hà', email: 'ha@khongtunhi.com' },
+    ]);
+
+    const baseAssignment = {
+      classCode: 'YCT2-04',
+      className: 'Lớp YCT 2',
+      sessionNum: 12,
+      sessionDate: '2026-12-11',
+      startTime: '19:30',
+      endTime: '20:45',
+      originalTeacherEmail: 'linh.lam@khongtunhi.com',
+      originalTeacherName: 'Cô Linh',
+      requestReason: '',
+      requestedByEmail: 'linh.lam@khongtunhi.com',
+      requestedAt: null,
+      assignedByEmail: 'linh.lam@khongtunhi.com',
+      assignedAt: null,
+      meetingUrl: '',
+      proofImageUrl: '',
+      recordingUrl: '',
+      completedAt: null,
+      trialStudentName: '',
+      trialLevelNote: '',
+      notes: '',
+      updatedAt: null,
+    };
+
+    const nativeAssignedItem = {
+      ...baseAssignment,
+      id: 'CT-ASSIGNED-1',
+      assignmentType: 'native_teacher' as const,
+      status: 'assigned' as const,
+      assignedTeacherEmail: 'alex@khongtunhi.com',
+      assignedTeacherName: 'Thầy Alex',
+    };
+    const taCompletedItem = {
+      ...baseAssignment,
+      id: 'CT-DONE-1',
+      assignmentType: 'assistant' as const,
+      status: 'completed' as const,
+      assignedTeacherEmail: 'ha@khongtunhi.com',
+      assignedTeacherName: 'Cô Hà',
+    };
+
+    renderWithApp(
+      <SessionCoTeacherModal
+        open={true}
+        classCode="YCT2-04"
+        className="Lớp YCT 2"
+        sessionNum={12}
+        sessionDate="2026-12-11"
+        existingCoTeachers={[nativeAssignedItem, taCompletedItem]}
+        onClose={vi.fn()}
+      />
+    );
+
+    await screen.findByTestId('co-teacher-modal');
+    const assignedRow = screen.getByTestId('existing-co-teacher-CT-ASSIGNED-1');
+    expect(assignedRow).toHaveTextContent('Đã phân công');
+    expect(screen.getByTestId('co-teacher-cancel-btn-CT-ASSIGNED-1')).toBeInTheDocument();
+
+    const doneRow = screen.getByTestId('existing-co-teacher-CT-DONE-1');
+    expect(doneRow).toHaveTextContent('✓ Đã dạy');
+    expect(screen.queryByTestId('co-teacher-cancel-btn-CT-DONE-1')).not.toBeInTheDocument();
+
+    // Homeroom calendar block is handed off immediately when outgoing native_teacher has status 'assigned'
+    const baseBlocks: any[] = [
+      {
+        id: 'YCT2-04-2026-12-11-1930',
+        classCode: 'YCT2-04',
+        className: 'Lớp YCT 2',
+        classItem: { id: 'YCT2-04', name: 'Lớp YCT 2' },
+        dateStr: '2026-12-11',
+        dayOfWeek: 5,
+        startTime: '19:30',
+        endTime: '20:45',
+        startMinutes: 19 * 60 + 30,
+        endMinutes: 20 * 60 + 45,
+        sessionNum: 12,
+        status: 'scheduled',
+      },
+    ];
+    const merged = mergeTeachingAssignmentsIntoBlocks(
+      baseBlocks,
+      [
+        {
+          dateStr: '2026-12-11',
+          dayOfWeek: 5,
+          dayShortVi: 'T6',
+          dayShortEn: 'Fri',
+          dayNumLabel: '11/12',
+          isToday: false,
+        },
+      ],
+      [],
+      [nativeAssignedItem]
+    );
+    expect(merged[0].isHandedOff).toBe(true);
+    expect(merged[0].assignmentStatus).toBe('assigned');
   });
 
   it('15. GameHub displays Classroom Presentation Banner for teacher and hides student rank pill', () => {

@@ -558,6 +558,16 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                       {tr('Dạy thử', 'Trial')}
                     </span>
                   )}
+                  {item.assignmentType === 'native_teacher' && (
+                    <span className="rounded bg-indigo-100 px-1.5 py-0 text-[10px] font-bold text-indigo-800">
+                      {tr('GV bản ngữ', 'Native')}
+                    </span>
+                  )}
+                  {item.assignmentType === 'assistant' && (
+                    <span className="rounded bg-teal-100 px-1.5 py-0 text-[10px] font-bold text-teal-800">
+                      {tr('Trợ giảng', 'TA')}
+                    </span>
+                  )}
                   {item.isMakeup && (
                     <span className="rounded bg-amber-100 px-1 py-0 text-[10px] font-bold text-amber-900">
                       {tr('Bù', 'Makeup')}
@@ -764,6 +774,10 @@ export const TeacherCompletionAlertBanner: React.FC<TeacherCompletionAlertBanner
                     ? tr('Dạy thay', 'Substitute')
                     : proofModalItem.assignmentType === 'trial'
                     ? tr('Dạy thử', 'Trial')
+                    : proofModalItem.assignmentType === 'native_teacher'
+                    ? tr('GV Bản ngữ', 'Native Teacher')
+                    : proofModalItem.assignmentType === 'assistant'
+                    ? tr('Trợ giảng', 'TA')
                     : tr('Chính khóa', 'Regular'),
                 badgeTone:
                   proofModalItem.assignmentType === 'substitute'

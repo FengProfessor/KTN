@@ -1931,7 +1931,7 @@ export function computeMonthlyTeacherAttendanceSummary({
         const clsUpper = normalizeClassCode(a.classCode);
         if (a.status === 'completed') {
           addSlotToDateMap(approvedReplacedPrimaryMap, clsUpper, a.sessionDate, a.startTime);
-        } else if (a.status === 'pending_approval') {
+        } else if (a.status === 'assigned' || a.status === 'pending_approval') {
           addSlotToDateMap(pendingReplacedPrimaryMap, clsUpper, a.sessionDate, a.startTime);
         }
       }
@@ -2553,19 +2553,30 @@ export function computeMonthlyTeacherAttendanceSummary({
           (co.sessionDate && s.effectiveDate === co.sessionDate)
       ) ||
       null;
-    const sessionStatus =
-      co.status === 'completed'
-        ? 'taught'
-        : co.status === 'rejected'
-        ? 'rejected'
-        : 'pending_approval';
+    let sessionStatus;
+    let exclusionReason = '';
+    if (co.status === 'completed') {
+      sessionStatus = 'taught';
+    } else if (co.status === 'rejected') {
+      sessionStatus = 'rejected';
+      exclusionReason = co.rejectionReason || 'Quản lý từ chối';
+    } else if (co.status === 'pending_approval') {
+      sessionStatus = 'pending_approval';
+      exclusionReason = 'Chờ Quản lý duyệt';
+    } else {
+      const startEpochMs = vnDateTimeToEpochMs(co.sessionDate, co.startTime || '19:30');
+      let endEpochMs = vnDateTimeToEpochMs(co.sessionDate, co.endTime || co.startTime || '19:30');
+      if (co.endTime && Number.isFinite(startEpochMs) && Number.isFinite(endEpochMs) && endEpochMs <= startEpochMs) {
+        endEpochMs += 86400_000;
+      }
+      if (Number.isFinite(endEpochMs) && endEpochMs <= safeNowMs) {
+        sessionStatus = 'uncompleted_excluded';
+        exclusionReason = 'Chưa chấm công';
+      } else {
+        sessionStatus = 'upcoming_scheduled';
+      }
+    }
     const isCountedForPayroll = sessionStatus === 'taught';
-    const exclusionReason =
-      sessionStatus === 'pending_approval'
-        ? 'Chờ Quản lý duyệt'
-        : sessionStatus === 'rejected'
-        ? (co.rejectionReason || 'Quản lý từ chối')
-        : '';
     const roleLabel = co.type === 'native_teacher' ? 'GV bản ngữ' : 'Trợ giảng';
     const notesParts = [
       `${roleLabel}${co.replacesPrimaryCredit ? ' (đứng lớp chính)' : ''}`,
@@ -2768,7 +2779,9 @@ export function computeMonthlyTeacherAttendanceSummary({
       row.pendingApprovalCount += 1;
     } else if (det.sessionStatus === 'uncompleted_excluded') {
       row.uncompletedExcludedCount += 1;
-      row.scheduledPastCount += 1;
+      if (det.sessionType !== 'native_teacher' && det.sessionType !== 'assistant') {
+        row.scheduledPastCount += 1;
+      }
       if (clsStat) clsStat.uncompletedCount += 1;
     } else if (det.sessionStatus === 'postponed_cancelled') {
       row.postponedExcludedCount += 1;
@@ -3221,7 +3234,7 @@ export async function runTeacherCompletionReminderCron(env, deps, options = {}) 
     if (
       a &&
       a.status === 'assigned' &&
-      (a.type === 'substitute' || a.type === 'trial') &&
+      (a.type === 'substitute' || a.type === 'trial' || a.type === 'native_teacher' || a.type === 'assistant') &&
       a.assignedTeacherEmail
     ) {
       activeSubOrTrialTeacherEmails.add(normalizeEmailLocal(a.assignedTeacherEmail));

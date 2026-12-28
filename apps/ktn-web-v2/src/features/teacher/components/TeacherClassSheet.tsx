@@ -1461,6 +1461,20 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
           currentLesson: vars.action === 'taught' ? vars.sessionNum + 1 : vars.sessionNum,
         };
       }
+      if (isSubstituteOnly && effectiveSubstituteSession?.assignmentId && vars.action === 'taught') {
+        const res = await ktnApi.completeTeachingAssignment({
+          assignmentId: effectiveSubstituteSession.assignmentId,
+          proofImageUrl: vars.proofImageUrl,
+          recordingUrl: vars.recordingUrl,
+        });
+        return {
+          ok: Boolean(res?.ok),
+          classCode,
+          action: vars.action,
+          sessionNum: vars.sessionNum,
+          currentLesson: vars.sessionNum + 1,
+        };
+      }
       return ktnApi.recordTeacherSessionAction({
         classCode,
         sessionNum: vars.sessionNum,
@@ -1503,6 +1517,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         });
       }
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] });
@@ -1596,6 +1611,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         });
       }
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] });
@@ -1662,6 +1678,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         variant: 'success',
       });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-pending-completions'] });
+      void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-teaching-assignments'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-classes'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-calendar-sessions'] });
       void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-class-sheet', classCode] });
@@ -2133,7 +2150,11 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                         ? `${effectiveSubstituteSession.startTime}–${effectiveSubstituteSession.endTime}`
                         : effectiveSubstituteSession?.startTime || '';
                     const parts = [
-                      tr('Dạy thay', 'Substitute'),
+                      effectiveSubstituteSession?.assignmentType === 'native_teacher'
+                        ? tr('GV bản ngữ', 'Native Teacher')
+                        : effectiveSubstituteSession?.assignmentType === 'assistant'
+                          ? tr('Trợ giảng', 'TA')
+                          : tr('Dạy thay', 'Substitute'),
                       `${tr('Buổi', 'Session')} ${sNum}`,
                       dShort,
                       tRange,
@@ -3944,7 +3965,9 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                           : ct.status === 'rejected'
                           ? 'border-rose-200 bg-rose-50 text-rose-800'
-                          : 'border-blue-200 bg-blue-50 text-blue-900'
+                          : ct.status === 'pending_approval'
+                          ? 'border-amber-200 bg-amber-50 text-amber-900'
+                          : 'border-indigo-200 bg-indigo-50 text-indigo-900'
                       }`}
                     >
                       <span>
@@ -3961,10 +3984,12 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
                       <span className="opacity-80">
                         ·{' '}
                         {ct.status === 'completed'
-                          ? tr('✓ Đã duyệt', '✓ Approved')
+                          ? tr('✓ Đã dạy', '✓ Taught')
                           : ct.status === 'rejected'
                           ? tr('Từ chối', 'Rejected')
-                          : tr('Chờ duyệt', 'Pending')}
+                          : ct.status === 'pending_approval'
+                          ? tr('Chờ duyệt', 'Pending')
+                          : tr('Đã phân công', 'Assigned')}
                       </span>
                     </span>
                   ))}

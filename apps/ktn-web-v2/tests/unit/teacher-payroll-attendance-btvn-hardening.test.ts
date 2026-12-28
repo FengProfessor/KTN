@@ -287,8 +287,8 @@ describe('KTN Teacher Payroll, Attendance, Photo Proof & BTVN Security Hardening
       pendingApprovals: [],
     };
     const csv = buildTeacherAttendanceExportCsv(sampleSummary);
-    expect(csv).toContain('GV bản ngữ (Đã duyệt)');
-    expect(csv).toContain('Trợ giảng (Đã duyệt)');
+    expect(csv).toContain('GV bản ngữ');
+    expect(csv).toContain('Trợ giảng');
     expect(csv).toContain('Chờ duyệt');
 
     const xlsxBytes = buildTeacherAttendanceExportXlsx(sampleSummary);
@@ -561,24 +561,46 @@ describe('KTN Teacher Payroll, Attendance, Photo Proof & BTVN Security Hardening
     const nativeRec = comboRes.data.assignments.find((a: any) => a.type === 'native_teacher');
     const taRec = comboRes.data.assignments.find((a: any) => a.type === 'assistant');
     expect(nativeRec.replacesPrimaryCredit).toBe(true);
-    expect(nativeRec.status).toBe('pending_approval');
-    expect(taRec.status).toBe('pending_approval');
+    expect(nativeRec.status).toBe('assigned');
+    expect(taRec.status).toBe('assigned');
 
-    // Uploading proof by homeroom teacher attaches photo to both sibling COTEACH records and preserves pending_approval
-    const proofRes = await callWorker(harness, 'POST', '/api/ktn/teacher/teaching-assignments/complete', linhToken, {
-      assignmentId: nativeRec.id,
-      proofImageUrl: 'https://d21acfi38wn3iy.cloudfront.net/resource/homeworks/demo/coteach.jpg',
-    });
-    expect(proofRes.status).toBe(200);
-    expect(proofRes.data.assignment.status).toBe('pending_approval');
-    expect(proofRes.data.assignment.proofImageUrl).toContain('coteach.jpg');
-
-    // Teacher can withdraw pending co-teach via cancel endpoint
+    // Teacher can withdraw assigned co-teach BEFORE completion via cancel endpoint
     const cancelRes = await callWorker(harness, 'POST', '/api/ktn/teacher/session-co-teachers/cancel', linhToken, {
       assignmentId: taRec.id,
     });
     expect(cancelRes.status).toBe(200);
     expect(cancelRes.data.assignment.status).toBe('cancelled');
+
+    // Future-date native_teacher completion MUST be blocked with 400 FUTURE_SESSION_DATE_FORBIDDEN
+    const futureCoRes = await callWorker(harness, 'POST', '/api/ktn/teacher/session-co-teachers', linhToken, {
+      classCode: 'YCT2-04',
+      sessionDate: '2099-12-25',
+      participants: [{ role: 'native_teacher', teacherEmail: 'native@khongtunhi.com' }],
+    });
+    expect(futureCoRes.status).toBe(200);
+    const futureNativeRec = futureCoRes.data.assignments[0];
+    const futureCompleteRes = await callWorker(harness, 'POST', '/api/ktn/teacher/teaching-assignments/complete', linhToken, {
+      assignmentId: futureNativeRec.id,
+      proofImageUrl: 'https://d21acfi38wn3iy.cloudfront.net/resource/homeworks/demo/coteach-future.jpg',
+    });
+    expect(futureCompleteRes.status).toBe(400);
+    expect(futureCompleteRes.data.error).toBe('FUTURE_SESSION_DATE_FORBIDDEN');
+
+    // Uploading proof by homeroom teacher directly completes the assigned co-teach session (no manager approval)
+    const proofRes = await callWorker(harness, 'POST', '/api/ktn/teacher/teaching-assignments/complete', linhToken, {
+      assignmentId: nativeRec.id,
+      proofImageUrl: 'https://d21acfi38wn3iy.cloudfront.net/resource/homeworks/demo/coteach.jpg',
+    });
+    expect(proofRes.status).toBe(200);
+    expect(proofRes.data.assignment.status).toBe('completed');
+    expect(proofRes.data.assignment.proofImageUrl).toContain('coteach.jpg');
+
+    // After completion, teacher cannot self-cancel (409 ALREADY_COMPLETED)
+    const cancelAfterRes = await callWorker(harness, 'POST', '/api/ktn/teacher/session-co-teachers/cancel', linhToken, {
+      assignmentId: nativeRec.id,
+    });
+    expect(cancelAfterRes.status).toBe(409);
+    expect(cancelAfterRes.data.error).toBe('ALREADY_COMPLETED');
   });
 
   it('7. Never overwrites Shift 1 on confirmAdditionalShift=true, preserves taught status on BTVN save, surfaces unconfirmed attendance on unscheduled classes, and lists crossMonthAnomalies', async () => {

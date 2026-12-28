@@ -1939,7 +1939,7 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       expect(parsedOpsAudit.some((e: any) => e.action === 'SESSION_ADMIN_PAST_MONTH_CONFIRMED' && e.actorAdminTier === 'ops')).toBe(true);
     });
 
-    it('supports co-teaching native_teacher + assistant approval flow, 3-role payroll separation & unranked teacher Arena games', async () => {
+    it('supports direct co-teaching native_teacher + assistant assignment flow (no manager approval), 3-role payroll separation, legacy pending_approval review & unranked teacher Arena games', async () => {
       const harness = createLocalWorkerHarness();
       harness.state.tables.ktn_teachers.push(
         {
@@ -1983,7 +1983,7 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       expect(colRes.data.colleagues.some((c: any) => c.email === 'native@khongtunhi.com')).toBe(true);
       expect(colRes.data.colleagues.some((c: any) => c.email === 'trogiang@khongtunhi.com')).toBe(true);
 
-      // 2. Primary teacher adds Native Teacher + TA with proof image -> created in pending_approval
+      // 2. Primary teacher adds Native Teacher + TA -> created immediately in 'assigned' (NO pending_approval)
       const addCoRes = await callWorker(
         harness,
         'POST',
@@ -2003,11 +2003,25 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       );
       expect(addCoRes.status).toBe(200);
       expect(addCoRes.data.assignments).toHaveLength(2);
-      expect(addCoRes.data.assignments.every((a: any) => a.status === 'pending_approval')).toBe(true);
+      expect(addCoRes.data.assignments.every((a: any) => a.status === 'assigned')).toBe(true);
       const nativeAssign = addCoRes.data.assignments.find((a: any) => a.type === 'native_teacher');
       const taAssign = addCoRes.data.assignments.find((a: any) => a.type === 'assistant');
+      expect(nativeAssign).toBeTruthy();
+      expect(taAssign).toBeTruthy();
 
-      // Before approval: pendingApprovals has 2 items, payroll counted stays 0 for both native & TA
+      // Ensure no co_teacher_approval_request admin notification was emitted
+      const hasAdminApprovalReq = (harness.state.tables.ktn_notifications || []).some(
+        (n: any) =>
+          n?.type === 'co_teacher_approval_request' ||
+          String(n?.event_id || '').startsWith('COTEACH-REQ-')
+      );
+      const hasAdminApprovalAlert = (harness.state.tables.ktn_dlp_alerts || []).some((a: any) =>
+        String(a?.blocked_content || '').includes('co_teacher_approval_request')
+      );
+      expect(hasAdminApprovalReq).toBe(false);
+      expect(hasAdminApprovalAlert).toBe(false);
+
+      // Before teaching completion: pendingApprovals is 0, payroll counted stays 0 for both native & TA
       const preSummary = await callWorker(
         harness,
         'GET',
@@ -2015,33 +2029,26 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
         adminToken
       );
       expect(preSummary.status).toBe(200);
-      expect(preSummary.data.pendingApprovals).toHaveLength(2);
+      expect(preSummary.data.pendingApprovals).toHaveLength(0);
       const preNative = preSummary.data.items.find((r: any) => r.teacherEmail === 'native@khongtunhi.com');
       const preTa = preSummary.data.items.find((r: any) => r.teacherEmail === 'trogiang@khongtunhi.com');
       expect(preNative.nativeTaughtCount).toBe(0);
-      expect(preNative.pendingApprovalCount).toBe(1);
+      expect(preNative.pendingApprovalCount).toBe(0);
       expect(preTa.assistantTaughtCount).toBe(0);
 
-      // 3. Admin approves Native Teacher and rejects TA -> Native gets +1 nativeTaughtCount, TA gets 0
-      const approveRes = await callWorker(
+      // 3. Teacher completes with proof photo -> BOTH native_teacher and sibling assistant become 'completed' immediately
+      const completeRes = await callWorker(
         harness,
         'POST',
-        '/api/ktn/admin/teaching-assignments/review',
-        adminToken,
-        { assignmentId: nativeAssign.id, decision: 'approve' }
+        '/api/ktn/teacher/teaching-assignments/complete',
+        linhToken,
+        {
+          assignmentId: nativeAssign.id,
+          proofImageUrl: 'https://d21acfi38wn3iy.cloudfront.net/resource/co-teach-proof.png',
+        }
       );
-      expect(approveRes.status).toBe(200);
-      expect(approveRes.data.assignment.status).toBe('completed');
-
-      const rejectRes = await callWorker(
-        harness,
-        'POST',
-        '/api/ktn/admin/teaching-assignments/review',
-        adminToken,
-        { assignmentId: taAssign.id, decision: 'reject', rejectionReason: 'Chưa thấy trợ giảng trong ảnh' }
-      );
-      expect(rejectRes.status).toBe(200);
-      expect(rejectRes.data.assignment.status).toBe('rejected');
+      expect(completeRes.status).toBe(200);
+      expect(completeRes.data.assignment.status).toBe('completed');
 
       const postSummary = await callWorker(
         harness,
@@ -2054,8 +2061,43 @@ describe('KTN Teacher Attendance, Pending Reminders & Monthly Payroll Engine (M1
       const postTa = postSummary.data.items.find((r: any) => r.teacherEmail === 'trogiang@khongtunhi.com');
       expect(postNative.nativeTaughtCount).toBe(1);
       expect(postNative.completedCountedCount).toBe(1);
-      expect(postTa.assistantTaughtCount).toBe(0);
-      expect(postTa.completedCountedCount).toBe(0);
+      expect(postTa.assistantTaughtCount).toBe(1);
+      expect(postTa.completedCountedCount).toBe(1);
+
+      // 3b. Legacy pending_approval rows can still be approved/rejected via admin review endpoint
+      const legacyId = 'COTEACH_LEGACY_APPROVAL_01';
+      harness.state.tables.ktn_dlp_alerts.push({
+        id: legacyId,
+        room_id: 'CLASS_TEACHING_ASSIGNMENT',
+        sender_email: 'trogiang@khongtunhi.com',
+        sender_name: 'YCT2-04',
+        sender_role: 'admin',
+        reason: 'SUBSTITUTE_TEACHING_ASSIGNMENT',
+        resolved: false,
+        blocked_content: JSON.stringify({
+          id: legacyId,
+          type: 'assistant',
+          status: 'pending_approval',
+          sessionDate: curVnDate,
+          startTime: '18:00',
+          endTime: '19:00',
+          classCode: 'YCT2-04',
+          assignedTeacherEmail: 'trogiang@khongtunhi.com',
+          assignedTeacherCode: 'GV-TA-01',
+          assignedTeacherName: 'Cô Hà (Trợ giảng)',
+          originalTeacherEmail: 'linh.lam@khongtunhi.com',
+        }),
+        created_at: new Date().toISOString(),
+      });
+      const legacyRejectRes = await callWorker(
+        harness,
+        'POST',
+        '/api/ktn/admin/teaching-assignments/review',
+        adminToken,
+        { assignmentId: legacyId, decision: 'reject', rejectionReason: 'Bản ghi cũ trùng lịch' }
+      );
+      expect(legacyRejectRes.status).toBe(200);
+      expect(legacyRejectRes.data.assignment.status).toBe('rejected');
 
       // 4. Arena unranked mode for teacher: zero DB writes to sessions/events/profiles
       // @ts-expect-error untyped mjs worker module

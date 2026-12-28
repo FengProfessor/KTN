@@ -971,7 +971,11 @@ export const TeacherWorkspace: React.FC = () => {
                     active ? 'bg-white/20 text-white' : 'bg-amber-500 text-white'
                   }`}
                 >
-                  {tr('Dạy thay', 'Sub')}
+                  {subAssign?.assignmentType === 'native_teacher'
+                    ? tr('Bản ngữ', 'Native')
+                    : subAssign?.assignmentType === 'assistant'
+                      ? tr('Trợ giảng', 'TA')
+                      : tr('Dạy thay', 'Sub')}
                 </span>
               )}
               {pending > 0 && (
@@ -1076,13 +1080,20 @@ export const TeacherWorkspace: React.FC = () => {
                 {filteredSubstituteSidebarClasses.length > 0 && (
                   <div data-testid="teacher-substitute-sidebar-group" className="mt-1.5 border-t border-dashed border-amber-300 pt-1.5">
                     <div className="px-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
-                      {tr('Dạy thay', 'Substitute')}
+                      {tr('Dạy thay / Đồng giảng', 'Sub / Co-teach')}
                     </div>
                     <div className="flex flex-col gap-1">
                       {filteredSubstituteSidebarClasses.map((cls) => {
                         const active =
                           effectiveWorkspaceView === 'class' &&
                           cls.id.toUpperCase() === effectiveClassId;
+                        const subAssignItem = substituteEntryByClass.get(cls.id.toUpperCase());
+                        const rolePill =
+                          subAssignItem?.assignmentType === 'native_teacher'
+                            ? tr('Bản ngữ', 'Native')
+                            : subAssignItem?.assignmentType === 'assistant'
+                              ? tr('Trợ giảng', 'TA')
+                              : tr('Dạy thay', 'Sub');
                         return (
                           <button
                             key={cls.id}
@@ -1102,7 +1113,7 @@ export const TeacherWorkspace: React.FC = () => {
                                   {cls.id}
                                 </span>
                                 <span className="shrink-0 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9.5px] font-extrabold text-white">
-                                  {tr('Dạy thay', 'Sub')}
+                                  {rolePill}
                                 </span>
                               </div>
                               {cls.schedule && (

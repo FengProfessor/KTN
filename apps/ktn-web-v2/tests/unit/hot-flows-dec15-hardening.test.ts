@@ -439,7 +439,7 @@ describe('Dec 15 Hot-Flows P0/P1/P2 Hardening Suite', () => {
     expect(selfAssist.status).toBe(400);
     expect(selfAssist.data.error).toBe('SELF_ASSIGNMENT_FORBIDDEN');
 
-    // 3. Approving native_teacher with replacesPrimaryCredit=true backfills ktn_class_sessions
+    // 3. Completing native_teacher with replacesPrimaryCredit=true directly backfills ktn_class_sessions (no manager approval)
     const nativeAdd = await callApi(harness, 'POST', '/api/ktn/teacher/session-co-teachers', linhToken, {
       classCode: 'YCT2-04',
       sessionDate: '2026-12-15',
@@ -449,16 +449,18 @@ describe('Dec 15 Hot-Flows P0/P1/P2 Hardening Suite', () => {
       proofImageUrl: 'https://cdn.khongtunhi.test/native-proof.png',
     });
     expect(nativeAdd.status).toBe(200);
+    expect(nativeAdd.data.assignments[0].status).toBe('assigned');
     const assignId = nativeAdd.data.assignments[0].id;
 
-    const approveNative = await callApi(
+    const completeNative = await callApi(
       harness,
       'POST',
-      '/api/ktn/admin/teaching-assignments/review',
-      seniorToken,
-      { assignmentId: assignId, decision: 'approve' }
+      '/api/ktn/teacher/teaching-assignments/complete',
+      linhToken,
+      { assignmentId: assignId, proofImageUrl: 'https://cdn.khongtunhi.test/native-proof.png' }
     );
-    expect(approveNative.status).toBe(200);
+    expect(completeNative.status).toBe(200);
+    expect(completeNative.data.assignment.status).toBe('completed');
 
     const backfilledSession = harness.state.tables.ktn_class_sessions.find(
       (s: any) => s.class_code === 'YCT2-04' && s.session_date === '2026-12-15'

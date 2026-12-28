@@ -3,6 +3,16 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.36] - 2026-12-28
+
+### Fixed & Hardened (Co-Teaching Payroll Attribution Revert, Multi-Shift Co-Teacher Guard, Fail-Closed Sync & Chat Hardening)
+- **Hoàn trả công buổi học về giáo viên chính khi thu hồi `native_teacher` đã `completed` (`cloudflare-worker-sw-proxy.js`)**: Khi Quản lý cấp cao gọi `POST /api/ktn/teacher/session-co-teachers/cancel` lên phân công `native_teacher` đã `completed` (`replacesPrimaryCredit !== false`), tự đối chiếu `ktn_class_sessions` theo ngày & ca (`slot_start_time`) để hoàn trả `taught_by_email` và `teacher_code` về bản ghi thay thế hợp lệ còn lại hoặc về giáo viên đứng lớp chính (`ktn_classes.teacher_email` / `teacher_code`); nếu lưu `ktn_class_sessions` thất bại thì rollback `CLASS_TEACHING_ASSIGNMENT` và trả `HTTP 502 CO_TEACHER_REVERT_FAILED` (fail-closed, không treo công cho GV bản ngữ đã hủy).
+- **Chặn mặc định giờ `19:30` mù trên ngày nhiều ca & đồng bộ `COTEACH_*` fail-closed (`cloudflare-worker-sw-proxy.js`)**:
+  - `POST /api/ktn/teacher/session-co-teachers` nạp `loadAllClassScheduleConfigs` + `getSameDayScheduledSlotsForDate`, khớp `ktn_class_sessions` theo `startTime`/`sessionNum` và trả `HTTP 400 AMBIGUOUS_SHIFT_START_TIME` nếu ngày học có `>= 2` ca nhưng thiếu `startTime` (ngăn nhân đôi `+1` công chính & `+1` công bản ngữ trên ngày 2 ca).
+  - `POST /api/ktn/teacher/session-action` (`action === 'taught'`) chuyển bước đồng bộ `COTEACH_*` và `substitute` lên trước `saveClassSessionWithFallback`, bỏ `.catch(() => null)` để trả `HTTP 502 CO_TEACHER_SYNC_FAILED` / `SUBSTITUTE_SYNC_FAILED` kèm rollback 2 chiều khi lỗi ghi DB.
+- **Ổn định `useChatRealtime` & placeholder hội thoại 1-1 (`useChatRealtime.ts`, `ChatLayout.tsx`, `MessageComposer.tsx`)**: Đặt `networkMode: 'always'` cho cả `chat-room-members` và `chat-read-receipts`, siết nhận diện biến mutation chat để không bị kích hoạt nhầm bởi mutation ngoài `/chat` có trường `roomId`, dọn `clearTimeout(onlineTimerRef.current)` khi unmount, và hiển thị đúng tên người nhận ở ô nhập chat riêng 1-1 thay vì mã lớp hoặc chuỗi `student:<email>`.
+- **Khóa hồi quy hành vi thật & bài học tiến hóa (`v3-14-36-coteach-payroll-and-chat-fixes.test.tsx`, `apps/ktn-web-v2/package.json`, `docs/lessons.md`)**: Bổ sung 5 test hành vi chạy Worker/Payroll/React thật trong `test:unit:ci`, ghi nhận `L-012` (`promoted`) và đồng bộ 4 nơi phiên bản `3.14.36`.
+
 ## [3.14.35] - 2026-12-28
 
 ### Changed (Direct Co-Teaching Assignment: Remove Manager Approval Gate for Native Teacher & TA)

@@ -935,7 +935,15 @@ export const ChatLayout: React.FC = () => {
 
               <MessageComposer
                 roomId={activeRoom.roomId}
+                roomType={activeRoom.type}
                 classCode={activeRoom.classCode}
+                recipientLabel={
+                  activeRoom.type === 'student'
+                    ? user?.role === 'student'
+                      ? activeRoom.shortLabel || activeRoom.teacherName || activeRoom.label
+                      : activeRoom.shortLabel || activeRoom.studentName || activeRoom.label
+                    : activeRoom.shortLabel || activeRoom.label
+                }
                 replyingTo={replyingTo}
                 isSending={isSending}
                 externalDroppedFile={droppedFile}

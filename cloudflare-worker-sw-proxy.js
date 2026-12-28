@@ -536,7 +536,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push, X-KTN-Client-Screen',
   'Access-Control-Expose-Headers': 'X-KTN-Request-Id',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v3.14.35'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.36'
 };
 
 // ============================================================================
@@ -3688,6 +3688,55 @@ function computeUpcomingClassSessions(cfg, nowMs = Date.now(), limit = 6, option
   }
 
   return results;
+}
+
+function getSameDayScheduledSlotsForDate(cfgObj, targetDateStr) {
+  const cleanDate = String(targetDateStr || '').trim().slice(0, 10);
+  if (!cfgObj || !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return [];
+  const slotMap = new Map(); // startTime -> { startTime, endTime }
+  const targetDow = new Date(`${cleanDate}T00:00:00Z`).getUTCDay();
+  const isCustomMode = cfgObj.mode === 'custom_sessions' || cfgObj.scheduleMode === 'custom_sessions';
+  if (!isCustomMode) {
+    const slotsByDayLocal = buildWeekdayScheduleSlotsByDay(cfgObj);
+    const dayWeekly = slotsByDayLocal.get(targetDow) || [];
+    if (dayWeekly.length > 0) {
+      for (const sl of dayWeekly) {
+        if (sl?.startTime && !slotMap.has(sl.startTime)) {
+          slotMap.set(sl.startTime, {
+            startTime: sl.startTime,
+            endTime: sl.endTime || addOneHourHHMM(sl.startTime)
+          });
+        }
+      }
+    } else if (
+      Array.isArray(cfgObj.daysOfWeek) &&
+      cfgObj.daysOfWeek.map(Number).includes(targetDow)
+    ) {
+      const st = normalizeTimeHHMM(cfgObj.startTime, '19:30');
+      const et = normalizeTimeHHMM(cfgObj.endTime, addOneHourHHMM(st));
+      slotMap.set(st, { startTime: st, endTime: et });
+    }
+  }
+  if (Array.isArray(cfgObj.customSessions)) {
+    for (const cs of cfgObj.customSessions) {
+      if (String(cs?.date || '').trim().slice(0, 10) !== cleanDate) continue;
+      const st = normalizeTimeHHMM(cs?.startTime || cfgObj.startTime || '19:30', '19:30');
+      const et = normalizeTimeHHMM(cs?.endTime || addOneHourHHMM(st), addOneHourHHMM(st));
+      if (!slotMap.has(st)) slotMap.set(st, { startTime: st, endTime: et });
+    }
+  }
+  if (Array.isArray(cfgObj.exceptions)) {
+    for (const ex of cfgObj.exceptions) {
+      const mkDate = String(ex?.newDate || ex?.makeupDate || ex?.makeup_date || '').trim().slice(0, 10);
+      const origDate = String(ex?.date || '').trim().slice(0, 10);
+      if (mkDate === cleanDate && origDate && origDate !== cleanDate) {
+        const st = normalizeTimeHHMM(ex?.makeupTime || ex?.makeup_time || ex?.startTime || cfgObj.startTime || '19:30', '19:30');
+        const et = normalizeTimeHHMM(ex?.endTime || addOneHourHHMM(st), addOneHourHHMM(st));
+        if (!slotMap.has(st)) slotMap.set(st, { startTime: st, endTime: et });
+      }
+    }
+  }
+  return Array.from(slotMap.values()).sort((a, b) => a.startTime.localeCompare(b.startTime));
 }
 
 function mapClassScheduleConfigToRow(cfg, includeExtended = true) {
@@ -42867,55 +42916,6 @@ export default {
         });
       }
 
-      const getSameDayScheduledSlotsForDate = (cfgObj, targetDateStr) => {
-        const cleanDate = String(targetDateStr || '').trim().slice(0, 10);
-        if (!cfgObj || !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return [];
-        const slotMap = new Map(); // startTime -> { startTime, endTime }
-        const targetDow = new Date(`${cleanDate}T00:00:00Z`).getUTCDay();
-        const isCustomMode = cfgObj.mode === 'custom_sessions' || cfgObj.scheduleMode === 'custom_sessions';
-        if (!isCustomMode) {
-          const slotsByDayLocal = buildWeekdayScheduleSlotsByDay(cfgObj);
-          const dayWeekly = slotsByDayLocal.get(targetDow) || [];
-          if (dayWeekly.length > 0) {
-            for (const sl of dayWeekly) {
-              if (sl?.startTime && !slotMap.has(sl.startTime)) {
-                slotMap.set(sl.startTime, {
-                  startTime: sl.startTime,
-                  endTime: sl.endTime || addOneHourHHMM(sl.startTime)
-                });
-              }
-            }
-          } else if (
-            Array.isArray(cfgObj.daysOfWeek) &&
-            cfgObj.daysOfWeek.map(Number).includes(targetDow)
-          ) {
-            const st = normalizeTimeHHMM(cfgObj.startTime, '19:30');
-            const et = normalizeTimeHHMM(cfgObj.endTime, addOneHourHHMM(st));
-            slotMap.set(st, { startTime: st, endTime: et });
-          }
-        }
-        if (Array.isArray(cfgObj.customSessions)) {
-          for (const cs of cfgObj.customSessions) {
-            if (String(cs?.date || '').trim().slice(0, 10) !== cleanDate) continue;
-            const st = normalizeTimeHHMM(cs?.startTime || cfgObj.startTime || '19:30', '19:30');
-            const et = normalizeTimeHHMM(cs?.endTime || addOneHourHHMM(st), addOneHourHHMM(st));
-            if (!slotMap.has(st)) slotMap.set(st, { startTime: st, endTime: et });
-          }
-        }
-        if (Array.isArray(cfgObj.exceptions)) {
-          for (const ex of cfgObj.exceptions) {
-            const mkDate = String(ex?.newDate || ex?.makeupDate || ex?.makeup_date || '').trim().slice(0, 10);
-            const origDate = String(ex?.date || '').trim().slice(0, 10);
-            if (mkDate === cleanDate && origDate && origDate !== cleanDate) {
-              const st = normalizeTimeHHMM(ex?.makeupTime || ex?.makeup_time || ex?.startTime || cfgObj.startTime || '19:30', '19:30');
-              const et = normalizeTimeHHMM(ex?.endTime || addOneHourHHMM(st), addOneHourHHMM(st));
-              if (!slotMap.has(st)) slotMap.set(st, { startTime: st, endTime: et });
-            }
-          }
-        }
-        return Array.from(slotMap.values()).sort((a, b) => a.startTime.localeCompare(b.startTime));
-      };
-
       const checkSessionHasAttendanceOrHomework = async (targetNum) => {
         if (!Number.isInteger(targetNum) || targetNum < 1) return false;
         let attCheck = await supabaseRequest(
@@ -44122,6 +44122,9 @@ export default {
       const resolvedSlotStartTime = action === 'taught'
         ? (requestedSlotStartTime || normalizeTimeHHMM(existingSess?.slot_start_time || existingSess?.slotStartTime || '', ''))
         : '';
+      const effectiveTaughtAt = action === 'taught'
+        ? (existingSess?.status === 'taught' && existingSess?.taught_at ? existingSess.taught_at : nowIso)
+        : null;
       const rowToSave = {
         id: `${classCode}-B${effectiveSessionNum}`,
         class_code: classCode,
@@ -44134,9 +44137,7 @@ export default {
         postpone_reason: '',
         makeup_date: '',
         makeup_time: '',
-        taught_at: action === 'taught'
-          ? (existingSess?.status === 'taught' && existingSess?.taught_at ? existingSess.taught_at : nowIso)
-          : null,
+        taught_at: effectiveTaughtAt,
         taught_by_email: (action === 'taught' && matchedNativeCoTeach && matchedNativeCoTeach.assignedTeacherEmail)
           ? normalizeEmail(matchedNativeCoTeach.assignedTeacherEmail)
           : resolvedTeacherEmail,
@@ -44149,24 +44150,13 @@ export default {
         updated_by: session.email,
         updated_at: nowIso
       };
-      const sbRes = await saveClassSessionWithFallback(rowToSave);
-      if (!sbRes.ok) {
-        return jsonResponse({ ok: false, message: 'Không thể cập nhật buổi học.' }, 502);
-      }
-      await syncSessionAttendanceDate({
-        classCode,
-        sessionNum: effectiveSessionNum,
-        nextDate: rowToSave.session_date,
-        actorEmail: session.email,
-        nowIso
-      });
 
       if (action === 'taught' && matchedOwnSubAssignToComplete && matchedOwnSubAssignToComplete.id) {
         const syncedSubRecord = {
           ...matchedOwnSubAssignToComplete,
           status: 'completed',
           sessionNum: effectiveSessionNum,
-          taughtAt: rowToSave.taught_at || nowIso,
+          taughtAt: effectiveTaughtAt || nowIso,
           completedAt: nowIso,
           completedBy: normalizeEmail(session.email),
           proofImageUrl: resolvedProofImageUrl || matchedOwnSubAssignToComplete.proofImageUrl || '',
@@ -44174,7 +44164,7 @@ export default {
           completionNotes: resolvedSummary || matchedOwnSubAssignToComplete.completionNotes || '',
           updatedAt: nowIso
         };
-        await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+        const subSyncRes = await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
           method: 'POST',
           prefer: 'resolution=merge-duplicates,return=minimal',
           body: {
@@ -44187,7 +44177,14 @@ export default {
             reason: 'SUBSTITUTE_COMPLETED_VIA_CLASS_SHEET',
             resolved: true
           }
-        }).catch(() => null);
+        });
+        if (!subSyncRes?.ok) {
+          return jsonResponse({
+            ok: false,
+            error: 'SUBSTITUTE_SYNC_FAILED',
+            message: 'Không thể đồng bộ trạng thái hoàn thành dạy thay. Vui lòng thử lại.'
+          }, 502);
+        }
         __ktnTeachingAssignmentsCache.clear();
         bumpHotReadNamespaces(['teaching_assignments'], ctx);
       }
@@ -44201,7 +44198,7 @@ export default {
               ...co,
               status: 'completed',
               sessionNum: effectiveSessionNum,
-              taughtAt: rowToSave.taught_at || nowIso,
+              taughtAt: effectiveTaughtAt || nowIso,
               completedAt: nowIso,
               completedBy: callerEmailNorm,
               proofImageUrl: resolvedProofImageUrl || co.proofImageUrl || '',
@@ -44222,15 +44219,72 @@ export default {
             };
           });
         if (batchRows.length > 0) {
-          await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+          const coSyncRes = await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
             method: 'POST',
             prefer: 'resolution=merge-duplicates,return=minimal',
             body: batchRows
-          }).catch(() => null);
+          });
+          if (!coSyncRes?.ok) {
+            return jsonResponse({
+              ok: false,
+              error: 'CO_TEACHER_SYNC_FAILED',
+              message: 'Không thể đồng bộ trạng thái hoàn thành đồng giảng / trợ giảng. Vui lòng thử lại.'
+            }, 502);
+          }
           __ktnTeachingAssignmentsCache.clear();
           bumpHotReadNamespaces(['teaching_assignments'], ctx);
         }
       }
+
+      const sbRes = await saveClassSessionWithFallback(rowToSave);
+      if (!sbRes.ok) {
+        if (action === 'taught' && (matchedOwnSubAssignToComplete?.id || matchedCoTeachAssignsToComplete.length > 0)) {
+          const rollbackRows = [
+            ...(matchedOwnSubAssignToComplete?.id
+              ? [{
+                  id: matchedOwnSubAssignToComplete.id,
+                  room_id: 'CLASS_TEACHING_ASSIGNMENT',
+                  sender_email: matchedOwnSubAssignToComplete.assignedTeacherEmail || normalizeEmail(session.email),
+                  sender_name: matchedOwnSubAssignToComplete.assignedTeacherName || session.name || session.email,
+                  sender_role: 'teacher',
+                  blocked_content: JSON.stringify(matchedOwnSubAssignToComplete),
+                  reason: 'TEACHING_ASSIGNMENT_RECORD',
+                  resolved: matchedOwnSubAssignToComplete.status === 'completed'
+                }]
+              : []),
+            ...matchedCoTeachAssignsToComplete
+              .filter((co) => co && co.id)
+              .map((co) => ({
+                id: co.id,
+                room_id: 'CLASS_TEACHING_ASSIGNMENT',
+                sender_email: co.assignedTeacherEmail || co.originalTeacherEmail || normalizeEmail(session.email),
+                sender_name: co.classCode || classCode,
+                sender_role: session.role === 'admin' ? 'admin' : 'teacher',
+                blocked_content: JSON.stringify(co),
+                reason: 'TEACHING_ASSIGNMENT_RECORD',
+                resolved: co.status === 'completed',
+                created_at: co.createdAt || nowIso
+              }))
+          ];
+          if (rollbackRows.length > 0) {
+            await supabaseRequest(env, 'ktn_dlp_alerts?on_conflict=id', {
+              method: 'POST',
+              prefer: 'resolution=merge-duplicates,return=minimal',
+              body: rollbackRows
+            }).catch(() => null);
+            __ktnTeachingAssignmentsCache.clear();
+            bumpHotReadNamespaces(['teaching_assignments'], ctx);
+          }
+        }
+        return jsonResponse({ ok: false, message: 'Không thể cập nhật buổi học.' }, 502);
+      }
+      await syncSessionAttendanceDate({
+        classCode,
+        sessionNum: effectiveSessionNum,
+        nextDate: rowToSave.session_date,
+        actorEmail: session.email,
+        nowIso
+      });
 
       if (action === 'taught' || action === 'scheduled') {
         // Chỉ xóa exception postponed đúng ca (nếu ngày nhiều ca và có startTime); giữ nguyên ca anh em đang hoãn!
@@ -45950,12 +46004,13 @@ export default {
       }
       let resolvedProofUrl = sanitizeProofImageUrl(body.proofImageUrl || '');
 
-      const [clsRes, teaListRes, actorRes, mergedSessList, existingAssignments] = await Promise.all([
+      const [clsRes, teaListRes, actorRes, mergedSessList, existingAssignments, schedCfgMap] = await Promise.all([
         supabaseRequest(env, `ktn_classes?id=eq.${encodeURIComponent(classCode)}&select=id,name,teacher_code,teacher_email,active&limit=1`),
         supabaseRequest(env, 'ktn_teachers?select=code,name,email,active,status&limit=500').catch(() => ({ ok: false, data: [] })),
         supabaseRequest(env, `ktn_teachers?email=eq.${encodeURIComponent(normalizeEmail(session.email))}&select=code,email,name&limit=1`).catch(() => ({ ok: false, data: [] })),
         getMergedClassSessions(classCode),
-        loadTeachingAssignmentsList().catch(() => [])
+        loadTeachingAssignmentsList().catch(() => []),
+        loadAllClassScheduleConfigs(env, [classCode]).catch(() => new Map())
       ]);
       const clsRow = clsRes?.ok && Array.isArray(clsRes.data) ? clsRes.data[0] : null;
       if (!clsRow || clsRow.active === false) {
@@ -45970,10 +46025,22 @@ export default {
         if (em) teaByEmail.set(em, t);
       }
 
+      const requestedStart = normalizeTimeHHMM(body.startTime || '', '');
+      const requestedEnd = normalizeTimeHHMM(body.endTime || '', '');
       const sNum = body.sessionNum && Number(body.sessionNum) >= 1 ? Math.floor(Number(body.sessionNum)) : null;
-      const sameDateSess = mergedSessList.find(
+      const sameDateRows = mergedSessList.filter(
         (s) => String(s.session_date || s.sessionDate || '').trim() === sessionDate
       );
+      const sameDateSess = requestedStart
+        ? (sameDateRows.find((s) => normalizeTimeHHMM(s.slot_start_time || s.slotStartTime || '', '') === requestedStart) ||
+            (sNum ? sameDateRows.find((s) => Number(s.session_num || s.sessionNum) === sNum) : null) ||
+            (sameDateRows.length === 1 && !normalizeTimeHHMM(sameDateRows[0].slot_start_time || sameDateRows[0].slotStartTime || '', '')
+              ? sameDateRows[0]
+              : null))
+        : sNum
+          ? (sameDateRows.find((s) => Number(s.session_num || s.sessionNum) === sNum) ||
+              (sameDateRows.length === 1 ? sameDateRows[0] : null))
+          : (sameDateRows.length === 1 ? sameDateRows[0] : null);
       const numSess = sNum
         ? mergedSessList.find((s) => Number(s.session_num || s.sessionNum) === sNum)
         : null;
@@ -45989,14 +46056,32 @@ export default {
         resolvedRecordingUrl = sanitizeSafeExternalUrl(matchedSess.recording_url);
       }
 
+      const schedCfg = schedCfgMap instanceof Map ? schedCfgMap.get(classCode) : null;
+      const daySlots = schedCfg ? getSameDayScheduledSlotsForDate(schedCfg, sessionDate) : [];
+      let resolvedStart = requestedStart || normalizeTimeHHMM(matchedSess?.slot_start_time || matchedSess?.slotStartTime || '', '');
+      if (!resolvedStart) {
+        if (daySlots.length > 1) {
+          return jsonResponse({
+            ok: false,
+            error: 'AMBIGUOUS_SHIFT_START_TIME',
+            message: 'Ngày học này có nhiều ca trong ngày. Vui lòng chọn rõ giờ bắt đầu ca học (startTime).'
+          }, 400);
+        }
+        resolvedStart = normalizeTimeHHMM(daySlots[0]?.startTime || schedCfg?.startTime || '', '19:30');
+      }
+
       const actorRow = Array.isArray(actorRes?.data) ? actorRes.data[0] : null;
       const origEmail = normalizeEmail(clsRow.teacher_email || session.email);
       const origTeaRow = teaByEmail.get(origEmail) || actorRow;
       const origName = String(origTeaRow?.name || session.name || origEmail).trim();
       const origCode = String(clsRow.teacher_code || origTeacherRowCodeOrEmpty(origTeaRow) || '').trim().toUpperCase();
       function origTeacherRowCodeOrEmpty(r) { return r?.code || ''; }
-      const startTime = normalizeTimeHHMM(body.startTime || '', '19:30');
-      const endTime = normalizeTimeHHMM(body.endTime || '', '20:45');
+      const startTime = resolvedStart;
+      const matchedDaySlot = daySlots.find((sl) => normalizeTimeHHMM(sl?.startTime || '', '') === startTime) || null;
+      const endTime =
+        requestedEnd ||
+        normalizeTimeHHMM(matchedDaySlot?.endTime || (daySlots.length <= 1 ? schedCfg?.endTime : '') || '', '') ||
+        (startTime === '19:30' && !requestedStart && daySlots.length === 0 ? '20:45' : addOneHourHHMM(startTime));
       const cleanNotes = String(body.notes || '').trim();
       const nowIso = new Date(reqNowMs).toISOString();
 
@@ -46243,6 +46328,105 @@ export default {
       const saveRes = await saveTeachingAssignmentRecord(cancelled);
       if (!saveRes.ok) {
         return jsonResponse({ ok: false, message: 'Không thể thu hồi phân công.' }, 502);
+      }
+      if (
+        existing.status === 'completed' &&
+        existing.type === 'native_teacher' &&
+        existing.replacesPrimaryCredit !== false &&
+        existing.classCode &&
+        existing.sessionDate
+      ) {
+        const [allAssignsAfter, mergedSessListCancel, clsCancelRes] = await Promise.all([
+          loadTeachingAssignmentsList().catch(() => null),
+          getMergedClassSessions(existing.classCode).catch(() => null),
+          supabaseRequest(
+            env,
+            `ktn_classes?id=eq.${encodeURIComponent(existing.classCode)}&select=id,teacher_email,teacher_code&limit=1`
+          ).catch(() => null)
+        ]);
+        if (!Array.isArray(allAssignsAfter) || !Array.isArray(mergedSessListCancel) || !clsCancelRes?.ok) {
+          await saveTeachingAssignmentRecord(existing).catch(() => null);
+          return jsonResponse({
+            ok: false,
+            error: 'CO_TEACHER_REVERT_FAILED',
+            message: 'Không thể đối chiếu dữ liệu buổi học để hoàn trả công về giáo viên chính.'
+          }, 502);
+        }
+        const clsCancelRow = Array.isArray(clsCancelRes.data) ? clsCancelRes.data[0] : null;
+        const existingStartNorm = normalizeTimeHHMM(existing.startTime || existing.start_time || '', '');
+        const cancelledAssigneeEmail = normalizeEmail(existing.assignedTeacherEmail || '');
+        const existingSessNum = Number(existing.sessionNum || 0);
+        const existingClassUpper = String(existing.classCode || '').trim().toUpperCase();
+        const sameDateCancelRows = mergedSessListCancel.filter(
+          (s) => String(s.session_date || s.sessionDate || '').trim() === existing.sessionDate
+        );
+        const targetSessRows = sameDateCancelRows.filter((s) => {
+          if (normalizeEmail(s.taught_by_email || s.taughtByEmail || '') !== cancelledAssigneeEmail) {
+            return false;
+          }
+          const rowStart = normalizeTimeHHMM(s.slot_start_time || s.slotStartTime || '', '');
+          if (existingStartNorm && rowStart) {
+            return rowStart === existingStartNorm;
+          }
+          if (existingSessNum >= 1 && Number(s.session_num || s.sessionNum) === existingSessNum) {
+            return true;
+          }
+          return sameDateCancelRows.length === 1;
+        });
+        if (targetSessRows.length > 0) {
+          const activeReplacement = allAssignsAfter.find((a) => {
+            if (!a || a.id === existing.id || a.status !== 'completed') return false;
+            if (String(a.classCode || '').trim().toUpperCase() !== existingClassUpper) return false;
+            if (String(a.sessionDate || '').trim() !== existing.sessionDate) return false;
+            const isRepType =
+              a.type === 'substitute' || (a.type === 'native_teacher' && a.replacesPrimaryCredit !== false);
+            if (!isRepType) return false;
+            const otherStart = normalizeTimeHHMM(a.startTime || a.start_time || '', '');
+            if (existingStartNorm && otherStart) return otherStart === existingStartNorm;
+            return true;
+          });
+          const revertEmail = activeReplacement
+            ? normalizeEmail(activeReplacement.assignedTeacherEmail || '')
+            : normalizeEmail(clsCancelRow?.teacher_email || existing.originalTeacherEmail || '');
+          const revertCode = activeReplacement
+            ? String(activeReplacement.assignedTeacherCode || '').trim().toUpperCase()
+            : String(clsCancelRow?.teacher_code || existing.originalTeacherCode || '').trim().toUpperCase();
+          for (const sessRow of targetSessRows) {
+            const effNumCancel = Number(sessRow.session_num || sessRow.sessionNum);
+            const revertRes = await saveClassSessionWithFallback({
+              id: String(sessRow.id || `${existing.classCode}-B${effNumCancel}`),
+              class_code: existing.classCode,
+              session_num: effNumCancel,
+              session_title: String(sessRow.session_title || `Buổi ${effNumCancel}`),
+              exercises: Array.isArray(sessRow.exercises) ? sessRow.exercises : [],
+              session_date: existing.sessionDate,
+              slot_start_time: normalizeTimeHHMM(
+                sessRow.slot_start_time || sessRow.slotStartTime || existingStartNorm || '',
+                ''
+              ),
+              status: String(sessRow.status || 'taught'),
+              postpone_reason: String(sessRow.postpone_reason || ''),
+              makeup_date: String(sessRow.makeup_date || ''),
+              makeup_time: String(sessRow.makeup_time || ''),
+              taught_at: sessRow.taught_at || existing.taughtAt || nowIso,
+              taught_by_email: revertEmail,
+              teacher_code: revertCode,
+              proof_image_url: sanitizeProofImageUrl(sessRow.proof_image_url || ''),
+              recording_url: sanitizeSafeExternalUrl(sessRow.recording_url || ''),
+              summary: String(sessRow.summary || ''),
+              updated_by: callerEmail,
+              updated_at: nowIso
+            });
+            if (!revertRes?.ok) {
+              await saveTeachingAssignmentRecord(existing).catch(() => null);
+              return jsonResponse({
+                ok: false,
+                error: 'CO_TEACHER_REVERT_FAILED',
+                message: 'Không thể hoàn trả công buổi học về giáo viên chính. Đã giữ nguyên trạng thái phân công.'
+              }, 502);
+            }
+          }
+        }
       }
       await supabaseRequest(env, 'ktn_dlp_alerts', {
         method: 'POST',

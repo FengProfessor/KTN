@@ -11,7 +11,7 @@ import {
   Loader2,
   Upload,
 } from 'lucide-react';
-import { AttachmentKind, ChatAttachment, ChatMessage, SendMessageInput } from '../types/chat.types';
+import { AttachmentKind, ChatAttachment, ChatMessage, ChatRoom, SendMessageInput } from '../types/chat.types';
 import {
   VoiceRecorder,
   getAudioExtensionFromMime,
@@ -38,13 +38,15 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { getStoredSession } from '@/services/api/ktnApiClient';
 import { trStatic, useI18n } from '@/i18n';
-import { formatQuotedReplyText, truncateFileName } from '../services/chatApi';
+import { formatQuotedReplyText, translateChatRoomLabel, truncateFileName } from '../services/chatApi';
 
 const COMPOSER_EMOJIS = ['👋', '👍', '❤️', '🎉', '🙏', '🌟', '🐼', '📚'];
 
 interface MessageComposerProps {
   roomId: string;
+  roomType?: ChatRoom['type'];
   classCode?: string;
+  recipientLabel?: string;
   replyingTo: ChatMessage | null;
   isSending: boolean;
   externalDroppedFile?: { file: File; seq: number } | null;
@@ -54,7 +56,9 @@ interface MessageComposerProps {
 
 export const MessageComposer: React.FC<MessageComposerProps> = ({
   roomId,
+  roomType,
   classCode,
+  recipientLabel,
   replyingTo,
   isSending,
   externalDroppedFile = null,
@@ -62,6 +66,19 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   onSend,
 }) => {
   const { lang, tr } = useI18n();
+  const isDirectStudentRoom =
+    roomType === 'student' || /^(?:direct:)?student:/i.test(String(roomId || '').trim());
+  const cleanedRecipientLabel = String(recipientLabel || '')
+    .replace(/^(?:👩‍🏫|👨‍🏫|🏫|🎬|💬|🏢)\s*/u, '')
+    .replace(/^1-1:\s*/i, '')
+    .trim();
+  const safeDirectTarget =
+    cleanedRecipientLabel && !/^(?:direct:)?student:/i.test(cleanedRecipientLabel)
+      ? translateChatRoomLabel(cleanedRecipientLabel, 'student', lang)
+      : tr('trao đổi riêng 1-1', '1-1 direct chat');
+  const composerTarget = isDirectStudentRoom
+    ? safeDirectTarget
+    : classCode || cleanedRecipientLabel || roomId;
   const draft = useUiStore((s) => s.draftByRoom[roomId] ?? s.getRoomDraft(roomId));
   const setRoomDraft = useUiStore((s) => s.setRoomDraft);
   const addToast = useUiStore((s) => s.addToast);
@@ -827,8 +844,8 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
                 placeholder={tr(
-                  `Nhắn tới ${classCode || roomId}... (Ctrl+V dán ảnh)`,
-                  `Message ${classCode || roomId}... (Ctrl+V paste image)`
+                  `Nhắn tới ${composerTarget}... (Ctrl+V dán ảnh)`,
+                  `Message ${composerTarget}... (Ctrl+V paste image)`
                 )}
                 className="max-h-[120px] min-h-[38px] w-full resize-none overflow-y-auto rounded-2xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs sm:text-sm text-stone-900 placeholder:text-stone-400 focus:border-red-800 focus:bg-white focus:outline-none"
               />

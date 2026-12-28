@@ -31,8 +31,17 @@ function isLiveChatMessagesQueryKey(queryKey: readonly unknown[]): boolean {
 
 function isChatMessagesMutationVariables(variables: unknown): boolean {
   if (!variables || typeof variables !== 'object') return false;
-  const roomId = (variables as { roomId?: unknown }).roomId;
-  return typeof roomId === 'string' && roomId.trim().length > 0;
+  const candidate = variables as Record<string, unknown>;
+  const roomId = candidate.roomId;
+  if (typeof roomId !== 'string' || roomId.trim().length === 0) return false;
+  return (
+    'content' in candidate ||
+    'attachment' in candidate ||
+    'messageId' in candidate ||
+    'emoji' in candidate ||
+    'clientMessageId' in candidate ||
+    'pinned' in candidate
+  );
 }
 
 function isNetworkTransportError(err: unknown): boolean {
@@ -112,10 +121,10 @@ export function useChatRealtime(activeRoomId: string | null, isDemoMode: boolean
       markConnectedFromLiveMessages200();
       try {
         if (onlineTimerRef.current) {
-        clearTimeout(onlineTimerRef.current);
-        onlineTimerRef.current = null;
-      }
-      if (channelRef.current) {
+          clearTimeout(onlineTimerRef.current);
+          onlineTimerRef.current = null;
+        }
+        if (channelRef.current) {
           channelRef.current.postMessage(payload);
         }
       } catch {
@@ -131,6 +140,8 @@ export function useChatRealtime(activeRoomId: string | null, isDemoMode: boolean
     // Allow chat polling to execute even when navigator.onLine or a virtual adapter reports false offline
     queryClient.setQueryDefaults(['chat-messages'], { networkMode: 'always' });
     queryClient.setQueryDefaults(['chat-rooms'], { networkMode: 'always' });
+    queryClient.setQueryDefaults(['chat-room-members'], { networkMode: 'always' });
+    queryClient.setQueryDefaults(['chat-read-receipts'], { networkMode: 'always' });
 
     const unsubQueries = queryClient.getQueryCache().subscribe((event) => {
       if (event.type !== 'updated' || !isLiveChatMessagesQueryKey(event.query.queryKey)) {
@@ -246,6 +257,10 @@ export function useChatRealtime(activeRoomId: string | null, isDemoMode: boolean
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (onlineTimerRef.current) {
+        clearTimeout(onlineTimerRef.current);
+        onlineTimerRef.current = null;
+      }
       if (channelRef.current) {
         channelRef.current.close();
         channelRef.current = null;

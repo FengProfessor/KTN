@@ -1359,6 +1359,14 @@ async function uploadBinaryWithRelayFallback(params: {
   const fallbackPostUrl = relayUrl || presign.signedUrl;
 
   if (shouldFallbackToRelay && fallbackPostUrl) {
+    if (
+      isSameSignedEndpoint &&
+      (directRes.status === 0 || directRes.status === 408 || directRes.status >= 500)
+    ) {
+      const backoffMs =
+        typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test' ? 10 : 350;
+      await new Promise((resolve) => setTimeout(resolve, backoffMs));
+    }
     const relayRes = await trySinglePut(fallbackPostUrl, 'POST');
     if (relayRes.ok) {
       const relayFileUrl =
@@ -1373,7 +1381,7 @@ async function uploadBinaryWithRelayFallback(params: {
         : undefined;
     return {
       ok: false,
-      status: relayRes.status || directRes.status || 502,
+      status: relayRes.status > 0 ? relayRes.status : directRes.status > 0 ? directRes.status : 0,
       fileUrl: presign.fileUrl,
       errorMessage: relayMsg,
       requestId: relayRes.requestId || directRes.requestId
@@ -1384,7 +1392,7 @@ async function uploadBinaryWithRelayFallback(params: {
     typeof directRes.jsonData?.message === 'string' && directRes.jsonData.message.trim()
       ? directRes.jsonData.message.trim()
       : undefined;
-  return { ok: false, status: directRes.status || 502, fileUrl: presign.fileUrl, errorMessage: directMsg, requestId: directRes.requestId };
+  return { ok: false, status: directRes.status, fileUrl: presign.fileUrl, errorMessage: directMsg, requestId: directRes.requestId };
 }
 
 let explicitLogoutInTab = false;
@@ -2458,6 +2466,27 @@ export const ktnApi = {
           code: 'FILE_TOO_LARGE'
         });
       }
+      const isNetworkDrop = uploadRes.status === 0 || uploadRes.status === 408;
+      if (isNetworkDrop) {
+        reportClientError({
+          kind: 'network_timeout',
+          endpoint: '/api/ktn/upload-media',
+          method: 'PUT',
+          statusCode: uploadRes.status,
+          errorCode: 'NETWORK_ERROR',
+          requestId: uploadRes.requestId,
+          rawMessage: uploadRes.errorMessage || `Storage upload network drop (status ${uploadRes.status})`
+        });
+        throw new KtnApiError({
+          message: trStatic(
+            `Mất kết nối mạng khi tải tệp "${fileName}" lên. Vui lòng kiểm tra kết nối và thử lại.`,
+            `Network connection lost while uploading "${fileName}". Please check your connection and try again.`
+          ),
+          status: uploadRes.status,
+          code: 'NETWORK_ERROR',
+          isNetworkError: true
+        });
+      }
       reportClientError({
         kind: 'upload_failed',
         endpoint: '/api/ktn/upload-media',
@@ -2465,7 +2494,7 @@ export const ktnApi = {
         statusCode: uploadRes.status || 502,
         errorCode: 'STORAGE_UPLOAD_FAILED',
         requestId: uploadRes.requestId,
-        rawMessage: `Storage upload HTTP ${uploadRes.status}`
+        rawMessage: uploadRes.errorMessage || `Storage upload HTTP ${uploadRes.status}`
       });
       throw new KtnApiError({
         message: trStatic(
@@ -3001,11 +3030,25 @@ export const ktnApi = {
       scopeHint: proofScope
     });
 
-    const uploadRes = await uploadBinaryWithRelayFallback({
+    let uploadRes = await uploadBinaryWithRelayFallback({
       presign,
       body: finalFile,
       contentType: mimeType
     });
+
+    if (
+      !uploadRes.ok &&
+      (uploadRes.status === 0 || uploadRes.status === 408 || uploadRes.status >= 500)
+    ) {
+      const outerRetryDelayMs =
+        typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test' ? 10 : 600;
+      await new Promise((resolve) => setTimeout(resolve, outerRetryDelayMs));
+      uploadRes = await uploadBinaryWithRelayFallback({
+        presign,
+        body: finalFile,
+        contentType: mimeType
+      });
+    }
 
     if (!uploadRes.ok) {
       if (uploadRes.status === 413) {
@@ -3020,13 +3063,35 @@ export const ktnApi = {
           code: 'FILE_TOO_LARGE'
         });
       }
+      const isNetworkDrop = uploadRes.status === 0 || uploadRes.status === 408;
+      if (isNetworkDrop) {
+        reportClientError({
+          kind: 'network_timeout',
+          endpoint: '/api/ktn/upload-media',
+          method: 'PUT',
+          statusCode: uploadRes.status,
+          errorCode: 'PROOF_UPLOAD_NETWORK_ERROR',
+          requestId: uploadRes.requestId,
+          rawMessage: uploadRes.errorMessage || `Proof storage network drop (status ${uploadRes.status})`
+        });
+        throw new KtnApiError({
+          message: trStatic(
+            'Mất kết nối mạng khi tải ảnh minh chứng lên. Vui lòng kiểm tra kết nối và thử lại.',
+            'Network connection lost while uploading session proof photo. Please check your connection and try again.'
+          ),
+          status: uploadRes.status,
+          code: 'PROOF_UPLOAD_NETWORK_ERROR',
+          isNetworkError: true
+        });
+      }
       reportClientError({
         kind: 'upload_failed',
         endpoint: '/api/ktn/upload-media',
         method: 'PUT',
         statusCode: uploadRes.status || 502,
         errorCode: 'PROOF_UPLOAD_FAILED',
-        rawMessage: `Proof storage upload HTTP ${uploadRes.status}`
+        requestId: uploadRes.requestId,
+        rawMessage: uploadRes.errorMessage || `Proof storage upload HTTP ${uploadRes.status}`
       });
       throw new KtnApiError({
         message: trStatic(

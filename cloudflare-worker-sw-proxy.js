@@ -536,7 +536,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push, X-KTN-Client-Screen',
   'Access-Control-Expose-Headers': 'X-KTN-Request-Id',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v3.14.33'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.34'
 };
 
 // ============================================================================
@@ -39281,7 +39281,7 @@ export default {
       const rawNameHint = String(body.fileName || '').trim().toLowerCase();
       const isImageUpload = rawFileType.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(rawNameHint);
       const isAudioUpload = !rawFileType.startsWith('video/') && (rawFileType.startsWith('audio/') || /\.(mp3|wav|m4a|ogg|aac)$/i.test(rawNameHint));
-      const isVideoUpload = rawFileType.startsWith('video/') || /\.(mp4|mov|m4v)$/i.test(rawNameHint);
+      const isVideoUpload = rawFileType.startsWith('video/') || /\.(mp4|mov|m4v|webm|avi|mkv)$/i.test(rawNameHint);
 
       let maxBytes = MAX_HOMEWORK_FILE_BYTES;
       let sizeErrorMessage = 'Dung lượng video vượt quá giới hạn tối đa 500MB/tệp.';

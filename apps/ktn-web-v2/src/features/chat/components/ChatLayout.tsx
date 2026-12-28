@@ -910,11 +910,15 @@ export const ChatLayout: React.FC = () => {
                   })
                 }
                 onRecallMessage={(msg) => {
-                  void recallMessage({ roomId: activeRoom.roomId, messageId: msg.id });
+                  void Promise.resolve(
+                    recallMessage({ roomId: activeRoom.roomId, messageId: msg.id })
+                  ).catch(() => undefined);
                 }}
                 onJumpToMessage={handleJumpToMessage}
                 onNavigatePath={(path) => navigate(path)}
-                onRetryMessage={retryFailedMessage}
+                onRetryMessage={(msg) => {
+                  void Promise.resolve(retryFailedMessage(msg)).catch(() => undefined);
+                }}
                 onInspectSeenBy={handleInspectSeenBy}
                 onInspectMember={
                   isClassRoomActive ? (email) => handleOpenMembers(email) : undefined

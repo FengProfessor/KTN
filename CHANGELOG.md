@@ -3,6 +3,19 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.34] - 2026-12-28
+
+### Fixed & Hardened (Watchdog `/suc-khoe-web` Remediation: Chat Upload Limits/Retry & Proof Storage Resilience)
+- **Khắc phục `WD_ERR_d90dae362258e547` (`UNHANDLED_REJECTION` ở `/chat` — `MessageComposer.tsx`, `cloudflare-worker-sw-proxy.js`, `ChatLayout.tsx`, `MessageBubble.tsx`)**:
+  - Đồng bộ giới hạn tài liệu phía client với Worker (`MAX_UPLOAD_DOC_BYTES = 100MB`, `MAX_UPLOAD_AUDIO_BYTES = 50MB`), sửa thông báo mô tả từ `500MB` về `100MB` kèm gợi ý đăng Google Drive khi tệp lớn hơn.
+  - Mở rộng regex `isVideoUpload` ở Worker `POST /api/ktn/upload-url` sang `/\.(mp4|mov|m4v|webm|avi|mkv)$/i` để video Windows thiếu MIME không bị phân loại nhầm thành tài liệu `100MB`.
+  - Bọc `Promise.resolve(...).catch(() => undefined)` cho nút `"Thử lại"` (`MessageBubble`, `ChatLayout`) và `recallMessage` để không đẩy lỗi mutation ra `window.onunhandledrejection`.
+- **Khắc phục `WD_ERR_8e835caa72a7af7d` (`PROOF_UPLOAD_FAILED` HTTP `502` ở `/teacher` — `r2-media-worker.mjs`, `ktnApiClient.ts`)**:
+  - Bổ sung retry tự động tối đa 3 lần cho upload buffer (chỉ với `429/500/502/503/504`/lỗi mạng; giữ `maxAttempts = 1` cho `ReadableStream` và không retry `400/401/403/413`/`DANGEROUS_MAGIC_BYTES`) trong `putObjectToSupabaseStorage`.
+  - Thêm backoff trước retry `POST` cùng endpoint (`350ms` prod / `10ms` test) trong `uploadBinaryWithRelayFallback` và giữ nguyên `status: 0` thay vì ép thành HTTP `502` giả.
+  - Thêm 1 lần retry ngoài tự động cho `uploadSessionProofImage`; báo đúng `kind: 'network_timeout'`, `status: 0`, `isNetworkError: true` (`PROOF_UPLOAD_NETWORK_ERROR` / `NETWORK_ERROR` ở cả `uploadSessionExerciseAttachment`) khi rớt mạng phía client, kèm `requestId` & `errorMessage`.
+- **Khóa hồi quy & nhật ký bài học (`v3-14-34-suckhoeweb-upload-retry.test.tsx`, `v3-14-34-suckhoeweb-worker-upload.test.ts`, `apps/ktn-web-v2/package.json`, `docs/lessons.md`)**: Bổ sung 5 test hành vi chạy code thật (3 jsdom + 2 node) đã đăng ký vào `test:unit:ci`, và ghi nhận `L-009`, `L-010` (`promoted`).
+
 ## [3.14.33] - 2026-12-27
 
 ### Fixed & Hardened (Live QA 3-Issue Remediation: Live-Only Learning 403 Guard, Blog Google Ads CSP & Virtual Offline Chat Self-Healing)

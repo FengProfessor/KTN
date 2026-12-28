@@ -357,6 +357,10 @@ export async function putObjectToSupabaseStorage(
       : {}),
   };
 
+  const TRANSIENT_UPLOAD_STATUSES = new Set([429, 500, 502, 503, 504]);
+  const maxAttempts = isReadableStream ? 1 : 3;
+  const retryDelays = Array.isArray(options?.retryDelaysMs) ? options.retryDelaysMs : [250, 600];
+
   const attemptUpload = () =>
     fetch(uploadUrl, {
       method: 'POST',
@@ -365,55 +369,103 @@ export async function putObjectToSupabaseStorage(
       ...(isReadableStream ? { duplex: 'half' } : {}),
     });
 
-  let uploadErr = null;
-  let res = await attemptUpload().catch((err) => {
-    uploadErr = err;
-    return null;
-  });
-  if (uploadErr) {
-    const errMsg = `${uploadErr?.message || ''} ${uploadErr?.cause?.message || ''}`;
-    if (errMsg.includes('FILE_TOO_LARGE')) {
-      return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: 'FILE_TOO_LARGE' };
+  let bucketCreateAttempted = false;
+  let lastStatus = 502;
+  let lastError = 'NETWORK_ERROR';
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    let uploadErr = null;
+    let res = await attemptUpload().catch((err) => {
+      uploadErr = err;
+      return null;
+    });
+    if (uploadErr) {
+      const errMsg = `${uploadErr?.message || ''} ${uploadErr?.cause?.message || ''}`;
+      if (errMsg.includes('FILE_TOO_LARGE')) {
+        return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: 'FILE_TOO_LARGE' };
+      }
+      if (errMsg.includes('DANGEROUS_MAGIC_BYTES')) {
+        return { ok: false, status: 400, error: 'DANGEROUS_FILE_TYPE', detail: 'DANGEROUS_MAGIC_BYTES' };
+      }
+      lastStatus = 502;
+      lastError = 'NETWORK_ERROR';
+      if (attempt < maxAttempts - 1) {
+        const delayMs = Math.max(0, Number(retryDelays[attempt] ?? 500));
+        if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+        continue;
+      }
+      return { ok: false, status: lastStatus, error: lastError };
     }
-    if (errMsg.includes('DANGEROUS_MAGIC_BYTES')) {
-      return { ok: false, status: 400, error: 'DANGEROUS_FILE_TYPE', detail: 'DANGEROUS_MAGIC_BYTES' };
+
+    if (res && res.ok) {
+      return { ok: true, status: res.status, key: cleanKey, bucket: bucketName };
     }
-  }
-  if (res && !res.ok) {
-    const firstErr = await res.text().catch(() => '');
-    if (
-      res.status === 413 ||
-      /payload too large|exceeded the maximum allowed size|entity too large/i.test(firstErr)
-    ) {
-      return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: firstErr.slice(0, 240) };
-    }
-    if ((res.status === 400 || res.status === 404) && /bucket not found|not found/i.test(firstErr)) {
-      const created = await ensureSupabaseMediaBucket(env, bucketName);
-      if (created && !isReadableStream) {
-        res = await attemptUpload().catch(() => null);
-      } else {
+
+    if (res && !res.ok) {
+      const firstErr = await res.text().catch(() => '');
+      if (
+        res.status === 413 ||
+        /payload too large|exceeded the maximum allowed size|entity too large/i.test(firstErr)
+      ) {
+        return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: firstErr.slice(0, 240) };
+      }
+      if (
+        !bucketCreateAttempted &&
+        (res.status === 400 || res.status === 404) &&
+        /bucket not found|not found/i.test(firstErr)
+      ) {
+        bucketCreateAttempted = true;
+        const created = await ensureSupabaseMediaBucket(env, bucketName);
+        if (created && !isReadableStream) {
+          res = await attemptUpload().catch(() => null);
+          if (res && res.ok) {
+            return { ok: true, status: res.status, key: cleanKey, bucket: bucketName };
+          }
+          const retryErr = res ? await res.text().catch(() => '') : 'NETWORK_ERROR';
+          if (
+            res?.status === 413 ||
+            /payload too large|exceeded the maximum allowed size|entity too large/i.test(retryErr)
+          ) {
+            return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: retryErr.slice(0, 240) };
+          }
+          lastStatus = res?.status || 502;
+          lastError = retryErr.slice(0, 240);
+          if (
+            attempt < maxAttempts - 1 &&
+            (!res || TRANSIENT_UPLOAD_STATUSES.has(res.status))
+          ) {
+            const delayMs = Math.max(0, Number(retryDelays[attempt] ?? 500));
+            if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+            continue;
+          }
+          return { ok: false, status: lastStatus, error: lastError };
+        }
         return {
           ok: false,
           status: created && isReadableStream ? 503 : res.status,
           error: firstErr.slice(0, 240),
         };
       }
-    } else {
-      return { ok: false, status: res.status, error: firstErr.slice(0, 240) };
+
+      lastStatus = res.status;
+      lastError = firstErr.slice(0, 240);
+      if (attempt < maxAttempts - 1 && TRANSIENT_UPLOAD_STATUSES.has(res.status)) {
+        const delayMs = Math.max(0, Number(retryDelays[attempt] ?? 500));
+        if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+        continue;
+      }
+      return { ok: false, status: lastStatus, error: lastError };
+    }
+
+    lastStatus = 502;
+    lastError = 'NETWORK_ERROR';
+    if (attempt < maxAttempts - 1) {
+      const delayMs = Math.max(0, Number(retryDelays[attempt] ?? 500));
+      if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
 
-  if (!res || !res.ok) {
-    const detail = res ? await res.text().catch(() => '') : 'NETWORK_ERROR';
-    if (
-      res?.status === 413 ||
-      /payload too large|exceeded the maximum allowed size|entity too large/i.test(detail)
-    ) {
-      return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: detail.slice(0, 240) };
-    }
-    return { ok: false, status: res?.status || 502, error: detail.slice(0, 240) };
-  }
-  return { ok: true, status: res.status, key: cleanKey, bucket: bucketName };
+  return { ok: false, status: lastStatus, error: lastError };
 }
 
 /**

@@ -34,7 +34,7 @@ if "%HAS_UNPUSHED%"=="0" (
   exit /b 0
 )
 
-echo === [1/3] Kiem tra cu phap Worker ===
+echo === [1/4] Kiem tra cu phap Worker ===
 call npm run check:worker
 if errorlevel 1 (
   echo [LOI] check:worker that bai. Dung push de bao ve KTN.
@@ -42,7 +42,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo === [2/3] Kiem tra cong bao mat ===
+echo === [2/4] Kiem tra cong bao mat ===
 call npm run check:security
 if errorlevel 1 (
   echo [LOI] check:security that bai. Dung push de bao ve KTN.
@@ -50,7 +50,15 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo === [3/3] Dang push len origin/%BRANCH% ===
+echo === [3/4] Kiem tra cong tien hoa (Rule Budget + lessons.md) ===
+call npm run check:evolution
+if errorlevel 1 (
+  echo [LOI] check:evolution that bai. Dung push de bao ve KTN.
+  pause
+  exit /b 1
+)
+
+echo === [4/4] Dang push len origin/%BRANCH% ===
 git push -u origin "%BRANCH%"
 if errorlevel 1 (
   echo [LOI] git push that bai.

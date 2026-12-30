@@ -536,7 +536,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push, X-KTN-Client-Screen',
   'Access-Control-Expose-Headers': 'X-KTN-Request-Id',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v3.14.39'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.40'
 };
 
 // ============================================================================
@@ -41540,10 +41540,66 @@ export default {
           }
         }
 
+        let gradePointsAwarded = 0;
+        const gradeAwardedEvents = [];
         const linkedForumQId = String(savedHw?.workbook_answers?._forumQuestionId || '').trim();
         if (!unitResolution.isLiveClass && linkedForumQId) {
           const prevForumQ = await loadForumQuestionById(env, linkedForumQId).catch(() => null);
           if (prevForumQ) {
+            const forumMod = await import('./forum-competition-worker.mjs');
+            const myEmail = normalizeEmail(session.email);
+            const nowMs = Date.now();
+            const vnMonthKey = forumMod.getVnMonthKey(nowMs);
+            const vnDateKey = forumMod.getVnDateKey(nowMs);
+            const vnTodayStartIso = new Date(
+              forumMod.vnDateTimeToEpochMs(vnDateKey, 0, 0, 0, 0)
+            ).toISOString();
+            const [
+              existingLinkedAnswers,
+              qEvents,
+              teacherTodayEvents,
+              teachers,
+              gradePeriodRecord
+            ] = await Promise.all([
+              loadAllForumAnswers(env, [linkedForumQId]).catch(() => []),
+              loadAllTeacherContributionEvents(env, { questionId: linkedForumQId }).catch(() => []),
+              session.role === 'teacher' || session.role === 'admin'
+                ? loadAllTeacherContributionEvents(env, {
+                    teacherEmail: myEmail,
+                    createdAfterIso: vnTodayStartIso
+                  }).catch(() => [])
+                : Promise.resolve([]),
+              loadTeacherDirectory(env, { slim: true }).catch(() => []),
+              forumMod
+                .loadCompetitionPeriodRecord(env, forumCompetitionDependencies, vnMonthKey)
+                .catch(() => null)
+            ]);
+            const myTeacher = teachers.find((t) => normalizeEmail(t?.email) === myEmail);
+            const isTeacherOrStaff =
+              session.role === 'teacher' || session.role === 'admin' || Boolean(myTeacher);
+            const teacherId = isTeacherOrStaff
+              ? myTeacher?.id ||
+                myTeacher?.code ||
+                session.code ||
+                session.id ||
+                ('GV-' + fnv1aHex(myEmail).slice(0, 6).toUpperCase())
+              : null;
+            const authorName = myTeacher?.name || session.name || myEmail.split('@')[0];
+            const responseBusinessMinutes = isTeacherOrStaff
+              ? forumMod.computeBusinessElapsedMinutesVn(prevForumQ.created_at || nowIso, nowMs)
+              : null;
+            const gradeAnsId = `FA-GRADE-${savedHw.id}`;
+            const priorTeacherAnswers = existingLinkedAnswers.filter(
+              (a) =>
+                a &&
+                a.question_id === linkedForumQId &&
+                a.id !== gradeAnsId &&
+                (a.author_role === 'teacher' || a.author_role === 'admin') &&
+                a.status !== 'hidden'
+            );
+            const audioVerified = Boolean(
+              cleanAudioUrl && forumMod.isVerifiedForumMediaUrl(cleanAudioUrl, 'audio')
+            );
             const gradeAnsContent =
               cleanFeedback ||
               (savedHw.score !== null && savedHw.score !== undefined
@@ -41554,16 +41610,17 @@ export default {
             await saveForumAnswer(
               env,
               {
-                id: `FA-GRADE-${savedHw.id}`,
+                id: gradeAnsId,
                 question_id: linkedForumQId,
-                author_id: session.code || session.id || session.email,
-                author_email: session.email,
-                author_name: session.name || session.email,
+                author_id: teacherId || session.code || session.id || myEmail,
+                author_email: myEmail,
+                author_name: authorName,
                 author_role: session.role || 'teacher',
-                teacher_id: session.code || session.id || session.email,
+                teacher_id: teacherId,
                 content: gradeAnsContent,
                 audio_url: cleanAudioUrl || null,
-                audio_verified: Boolean(cleanAudioUrl),
+                audio_verified: audioVerified,
+                response_business_minutes: responseBusinessMinutes,
                 homework_score: savedHw.score ?? null,
                 homework_status: savedHw.status || nextStatus,
                 status: 'visible',
@@ -41572,38 +41629,175 @@ export default {
               },
               session
             ).catch(() => null);
-            const linkedAnswers = await loadAllForumAnswers(env, [linkedForumQId]).catch(() => []);
+            const nextLinkedAnswerCount = Math.max(
+              Number(prevForumQ.answer_count || 0),
+              existingLinkedAnswers.some((a) => a?.id === gradeAnsId)
+                ? existingLinkedAnswers.length
+                : existingLinkedAnswers.length + 1
+            );
             await saveForumQuestion(
               env,
               {
                 ...prevForumQ,
                 status: prevForumQ.status === 'resolved' ? 'resolved' : 'answered',
+                first_answered_at:
+                  prevForumQ.first_answered_at || (isTeacherOrStaff ? nowIso : null),
+                first_response_business_minutes:
+                  prevForumQ.first_response_business_minutes ??
+                  (priorTeacherAnswers.length === 0 ? responseBusinessMinutes : null),
                 homework_score: savedHw.score ?? null,
                 homework_status: savedHw.status || nextStatus,
-                homework_graded_by_name: session.name || session.email,
+                homework_graded_by_name: authorName,
                 homework_graded_at: savedHw.graded_at || nowIso,
-                answer_count: Math.max(Number(prevForumQ.answer_count || 0), linkedAnswers.length),
+                answer_count: nextLinkedAnswerCount,
                 claim_expires_at: null,
                 updated_at: nowIso
               },
               session
             ).catch(() => null);
-            if (session.role === 'teacher' || session.role === 'admin') {
-              await recordTeacherContributionEvent(env, {
-                teacher_email: session.email,
-                teacher_name: session.name || session.email,
-                teacher_code: session.code || '',
-                event_type: 'forum_answer',
-                event_id: `CONTRIB-HW-GRADE-${savedHw.id}`,
-                points: cleanAudioUrl ? 8 : 5,
-                course_id: targetCourseForGrade,
-                question_id: linkedForumQId,
-                metadata: {
-                  homeworkId: savedHw.id,
-                  score: savedHw.score ?? null,
-                  status: savedHw.status || nextStatus
+
+            if (isTeacherOrStaff && teacherId && normalizeEmail(prevForumQ.student_email) !== myEmail) {
+              const eventsMap = new Map();
+              for (const ev of [...qEvents, ...teacherTodayEvents]) {
+                const eid = String(ev?.event_id || ev?.id || '').trim();
+                if (eid && !eventsMap.has(eid)) eventsMap.set(eid, ev);
+              }
+              const workingEvents = Array.from(eventsMap.values());
+              const isGradeMonthLocked = Boolean(
+                gradePeriodRecord && gradePeriodRecord.status === 'locked'
+              );
+              const lessonLabel = prevForumQ.lesson_title_snapshot || 'Bài ' + prevForumQ.lesson_num;
+              const tryRecordGradeEvent = async (evPayload) => {
+                if (isGradeMonthLocked) {
+                  return { ok: true, periodLocked: true, idempotent: false };
                 }
-              }).catch(() => null);
+                const capCheck = forumMod.applyDailyDirectPointsCap(
+                  workingEvents,
+                  myEmail,
+                  vnDateKey,
+                  evPayload.points_delta,
+                  FORUM_POINTS_CONFIG.daily_substantive_cap
+                );
+                if (capCheck.awardedDelta <= 0) {
+                  return { ok: true, capped: true, idempotent: false };
+                }
+                const evRes = await recordTeacherContributionEvent(env, {
+                  ...evPayload,
+                  points_delta: capCheck.awardedDelta,
+                  month_key: vnMonthKey
+                }).catch(() => ({ ok: false }));
+                if (evRes?.ok && !evRes.idempotent && evRes.event) {
+                  workingEvents.push(evRes.event);
+                  gradeAwardedEvents.push(evRes.event);
+                }
+                return evRes;
+              };
+
+              const alreadyAwardedAnswerForQ = workingEvents.some(
+                (ev) =>
+                  ev.question_id === linkedForumQId &&
+                  normalizeEmail(ev.teacher_email) === myEmail &&
+                  (ev.event_type === 'answer_created' || ev.event_type === 'substantive_answer')
+              );
+              const isFirstTeacherReply = priorTeacherAnswers.length === 0;
+              if (!alreadyAwardedAnswerForQ) {
+                const basePoints = isFirstTeacherReply
+                  ? FORUM_POINTS_CONFIG.ANSWER_CREATED
+                  : FORUM_POINTS_CONFIG.FOLLOWUP_ANSWER;
+                await tryRecordGradeEvent({
+                  event_id: `PTEVT-ANS-${linkedForumQId}-${teacherId}`,
+                  teacher_id: teacherId,
+                  teacher_email: myEmail,
+                  teacher_name: authorName,
+                  question_id: linkedForumQId,
+                  answer_id: gradeAnsId,
+                  event_type: 'answer_created',
+                  points_delta: basePoints,
+                  reason: isFirstTeacherReply
+                    ? `Chấm bài tập đầu tiên (${lessonLabel})`
+                    : `Chấm bổ sung bài tập (${lessonLabel})`,
+                  created_at: nowIso
+                });
+              }
+
+              const qCreatedMs = Date.parse(prevForumQ.created_at || '') || 0;
+              const isLongPending =
+                qCreatedMs > 0 &&
+                nowMs - qCreatedMs >= FORUM_POINTS_CONFIG.LONG_PENDING_HOURS * 3600 * 1000;
+              const isFastResponse =
+                isFirstTeacherReply &&
+                !isLongPending &&
+                responseBusinessMinutes !== null &&
+                responseBusinessMinutes <= FORUM_POINTS_CONFIG.FAST_RESPONSE_MAX_BUSINESS_MINUTES;
+              if (isFastResponse) {
+                const alreadyFast = workingEvents.some(
+                  (ev) => ev.question_id === linkedForumQId && ev.event_type === 'fast_response'
+                );
+                if (!alreadyFast) {
+                  await tryRecordGradeEvent({
+                    event_id: `PTEVT-FAST-${linkedForumQId}-${teacherId}`,
+                    teacher_id: teacherId,
+                    teacher_email: myEmail,
+                    teacher_name: authorName,
+                    question_id: linkedForumQId,
+                    answer_id: gradeAnsId,
+                    event_type: 'fast_response',
+                    points_delta: FORUM_POINTS_CONFIG.FAST_RESPONSE,
+                    reason: `Phản hồi nhanh dưới 2 giờ làm việc (${responseBusinessMinutes} phút)`,
+                    created_at: nowIso
+                  });
+                }
+              } else if (isFirstTeacherReply && isLongPending) {
+                const alreadyLp = workingEvents.some(
+                  (ev) =>
+                    ev.question_id === linkedForumQId && ev.event_type === 'long_pending_resolved'
+                );
+                if (!alreadyLp) {
+                  await tryRecordGradeEvent({
+                    event_id: `PTEVT-LP-${linkedForumQId}-${teacherId}`,
+                    teacher_id: teacherId,
+                    teacher_email: myEmail,
+                    teacher_name: authorName,
+                    question_id: linkedForumQId,
+                    answer_id: gradeAnsId,
+                    event_type: 'long_pending_resolved',
+                    points_delta: FORUM_POINTS_CONFIG.LONG_PENDING_RESOLVED,
+                    reason: `Giải quyết câu hỏi tồn đọng > ${FORUM_POINTS_CONFIG.LONG_PENDING_HOURS} giờ`,
+                    created_at: nowIso
+                  });
+                }
+              }
+
+              if (audioVerified) {
+                const alreadyAwardedAudioForQ = workingEvents.some(
+                  (ev) =>
+                    ev.question_id === linkedForumQId &&
+                    normalizeEmail(ev.teacher_email) === myEmail &&
+                    ev.event_type === 'audio_attached'
+                );
+                if (!alreadyAwardedAudioForQ) {
+                  await tryRecordGradeEvent({
+                    event_id: `PTEVT-AUD-${linkedForumQId}-${teacherId}`,
+                    teacher_id: teacherId,
+                    teacher_email: myEmail,
+                    teacher_name: authorName,
+                    question_id: linkedForumQId,
+                    answer_id: gradeAnsId,
+                    event_type: 'audio_attached',
+                    points_delta: FORUM_POINTS_CONFIG.AUDIO_ATTACHED,
+                    reason: `Ghi âm nhận xét chấm bài (${lessonLabel})`,
+                    created_at: nowIso
+                  });
+                }
+              }
+
+              gradePointsAwarded = gradeAwardedEvents.reduce(
+                (acc, ev) => acc + (Number(ev.points_delta) || 0),
+                0
+              );
+              if (gradeAwardedEvents.length > 0) {
+                await invalidateForumLeaderboardCache(ctx, [vnMonthKey]);
+              }
             }
           }
         }
@@ -41687,6 +41881,8 @@ export default {
           unitId: unitResolution.unitId || null,
           mirroredToIzTeach: Boolean(izteachMirror?.ok && !izteachMirror?.skipped),
           homework: savedHw,
+          pointsAwarded: gradePointsAwarded,
+          awardedEvents: gradeAwardedEvents,
           izteachMirror: izteachMirror || undefined,
           ...(pushDispatch ? { pushDispatch, pushDelivery: pushDispatch } : {})
         });

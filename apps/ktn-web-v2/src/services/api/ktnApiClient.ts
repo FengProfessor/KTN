@@ -3024,11 +3024,18 @@ export const ktnApi = {
     submissionMode?: 'offline_graded' | string;
     allowOfflineUpsert?: boolean;
     expectedFileUrl?: string | null;
-  }): Promise<{ homework: KtnHomework; syncStatus: string }> {
+  }): Promise<{
+    homework: KtnHomework;
+    syncStatus: string;
+    pointsAwarded?: number;
+    awardedEvents?: Array<Record<string, unknown>>;
+  }> {
     const res = await ktnRequest<{
       ok: boolean;
       homework: KtnHomework;
       syncStatus: string;
+      pointsAwarded?: number;
+      awardedEvents?: Array<Record<string, unknown>>;
     }>('/api/ktn/homeworks/grade', {
       method: 'PATCH',
       body: JSON.stringify(payload)

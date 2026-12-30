@@ -450,6 +450,7 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
     setIsSaving(true);
     try {
       let savedHw: KtnHomework;
+      let awardedPoints = 0;
       if (isDemoMode) {
         savedHw = {
           ...(homework || {
@@ -482,6 +483,7 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
           expectedFileUrl: homework.file_url || undefined,
         });
         savedHw = res.homework;
+        awardedPoints = Number(res.pointsAwarded || 0);
       } else if (unsubmittedContext) {
         const lessonNumForOffline = sessionNum * 100 + 1;
         const res = await ktnApi.gradeHomework({
@@ -501,12 +503,19 @@ export const TeacherGradingPopup: React.FC<TeacherGradingPopupProps> = ({
           allowOfflineUpsert: true,
         });
         savedHw = res.homework;
+        awardedPoints = Number(res.pointsAwarded || 0);
       } else {
         return;
       }
 
       addToast({
-        title: tr('Đã lưu kết quả chấm bài', 'Saved grading result'),
+        title:
+          awardedPoints > 0
+            ? tr(
+                `Đã lưu kết quả chấm bài (+${awardedPoints} điểm đóng góp!)`,
+                `Saved grading result (+${awardedPoints} pts!)`
+              )
+            : tr('Đã lưu kết quả chấm bài', 'Saved grading result'),
         description: `${studentName}${parsedScore !== null ? ` · ${parsedScore}/10` : ''}`,
         variant: 'success',
       });

@@ -1441,6 +1441,9 @@ export const TeacherWorkspace: React.FC = () => {
           void queryClient.invalidateQueries({ queryKey: ['ktn-homeworks'] });
           void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-forum-inbox'] });
           void queryClient.invalidateQueries({ queryKey: ['ktn-lesson-forum'] });
+          void queryClient.invalidateQueries({ queryKey: ['ktn-forum-leaderboard'] });
+          void queryClient.invalidateQueries({ queryKey: ['ktn-teacher-home-forum-summary'] });
+          void queryClient.invalidateQueries({ queryKey: ['ktn-admin-forum-competition'] });
         }}
         onNextStudent={() => {
           const curHwId = gradingPopupState.homework?.id || '';

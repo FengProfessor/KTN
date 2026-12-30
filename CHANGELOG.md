@@ -3,6 +3,18 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.40] - 2026-12-30
+
+### Fixed & Hardened
+- **Đồng bộ cộng điểm thi đua khi chấm bài qua Khóa học tự học (`PATCH/POST /api/ktn/homeworks/grade`) (`cloudflare-worker-sw-proxy.js`, `ktnApiClient.ts`, `TeacherGradingPopup.tsx`, `TeacherWorkspace.tsx`)**:
+  - Sửa lỗi truyền nhầm `points` và `event_type: 'forum_answer'` (gây lưu `+0đ` / `"Ghi nhận thi đua"` không lý do); chuyển sang bộ sự kiện chuẩn thống nhất với Diễn đàn (`answer_created` +5đ/+2đ, `fast_response` +3đ, `long_pending_resolved` +3đ, `audio_attached` +2đ), kèm `month_key`, `reason`, kiểm tra khóa sổ tháng, trần 50đ/ngày, chống cộng trùng theo câu hỏi/giáo viên và `invalidateForumLeaderboardCache`.
+  - Trả về `pointsAwarded` và `awardedEvents` từ `/api/ktn/homeworks/grade`, hiển thị điểm cộng trong toast của `TeacherGradingPopup` và làm mới thêm cache `['ktn-forum-leaderboard']`, `['ktn-teacher-home-forum-summary']`, `['ktn-admin-forum-competition']` tại `TeacherWorkspace`.
+- **Sửa điều hướng tab Bài tập trên `LearningPage.tsx`**:
+  - Xóa `questionId` khỏi URL khi chuyển sang tab khác `forum` trong `syncUrlParams` và ưu tiên tham số `tab` tường minh hơn `questionId` trong `useEffect([searchParams])`.
+- **Sửa bộ đếm tab `Đã trả lời` trên `TeacherForumInbox.tsx`**:
+  - Áp dụng cộng/trừ delta từ `localQuestionPatches` lên `rawSummary` của server thay vì đếm lại trên danh sách trang hiện tại đang bị lọc, ngăn số `Đã trả lời` tạm tụt về `0` ngay sau khi bấm `Nhận xử lý`.
+- **Kiểm thử hồi quy hành vi (`v3-14-40-homework-grading-leaderboard-fixes.test.tsx`)**: Bổ sung test hành vi thật cho cả Worker và React UI, đăng ký vào `test:unit:ci` và ghi nhận `L-015`.
+
 ## [3.14.39] - 2026-12-30
 
 ### Fixed & Hardened

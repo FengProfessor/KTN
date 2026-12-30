@@ -291,6 +291,9 @@ export const LearningPage: React.FC = () => {
     if (nextTab) {
       if (nextTab === 'overview') next.delete('tab');
       else next.set('tab', nextTab);
+      if (nextTab !== 'forum') {
+        next.delete('questionId');
+      }
     }
     setSearchParams(next, { replace: true });
   };
@@ -317,14 +320,14 @@ export const LearningPage: React.FC = () => {
     } else if (bk === 'sbt') {
       setPreferredBookTab('sbt');
     }
-    if (tab === 'forum' || tab === 'qa' || qId) {
-      setActiveTab('forum');
-    } else if (tab === 'homework' || bk === 'sgk' || bk === 'mock') {
+    if (tab === 'homework' || bk === 'sgk' || bk === 'mock') {
       setActiveTab('homework');
     } else if (tab === 'materials' || tab === 'audio') {
       setActiveTab('materials');
     } else if (tab === 'overview') {
       setActiveTab('overview');
+    } else if (tab === 'forum' || tab === 'qa' || qId) {
+      setActiveTab('forum');
     }
   }, [searchParams]);
 

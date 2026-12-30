@@ -1297,6 +1297,25 @@ export const TeacherForumInbox: React.FC = () => {
       string,
       number | undefined
     >;
+    const hasServerSummary = Object.keys(rawSummary).length > 0;
+    const isUnansweredItem = (q: KtnForumQuestion) =>
+      isPendingHw(q) ||
+      ((q.answer_count || q.answers?.length || 0) === 0 &&
+        q.status !== 'answered' &&
+        q.status !== 'resolved');
+    const isAnsweredItem = (q: KtnForumQuestion) =>
+      !isPendingHw(q) &&
+      ((q.answer_count || q.answers?.length || 0) > 0 ||
+        q.status === 'answered' ||
+        q.status === 'resolved');
+    const isResolvedItem = (q: KtnForumQuestion) =>
+      q.status === 'resolved' || Boolean(q.accepted_answer_id);
+    const isHwPendingItem = (q: KtnForumQuestion) =>
+      (q.entry_type === 'homework_submission' || Boolean(q.homework_id)) &&
+      q.status !== 'answered' &&
+      q.status !== 'resolved' &&
+      q.homework_status !== 'graded';
+
     const openCount = Number(rawSummary.openCount ?? 0) || 0;
     const claimedCount = Number(rawSummary.claimedCount ?? 0) || 0;
     const rawUnanswered =
@@ -1304,50 +1323,65 @@ export const TeacherForumInbox: React.FC = () => {
         ? Number(rawSummary.unansweredCount) || 0
         : openCount + claimedCount;
 
-    const computedUnanswered = allNormalizedQuestions.filter(
-      (q) =>
-        isPendingHw(q) ||
-        ((q.answer_count || q.answers?.length || 0) === 0 &&
-          q.status !== 'answered' &&
-          q.status !== 'resolved')
-    ).length;
-    const computedAnswered = allNormalizedQuestions.filter(
-      (q) =>
-        !isPendingHw(q) &&
-        ((q.answer_count || q.answers?.length || 0) > 0 ||
-          q.status === 'answered' ||
-          q.status === 'resolved')
-    ).length;
-    const computedResolved = allNormalizedQuestions.filter(
-      (q) => q.status === 'resolved' || Boolean(q.accepted_answer_id)
-    ).length;
+    const computedUnanswered = allNormalizedQuestions.filter(isUnansweredItem).length;
+    const computedAnswered = allNormalizedQuestions.filter(isAnsweredItem).length;
+    const computedResolved = allNormalizedQuestions.filter(isResolvedItem).length;
+    const computedHwPending = allNormalizedQuestions.filter(isHwPendingItem).length;
 
-    const hasPatches = Object.keys(localQuestionPatches).length > 0;
+    if (!hasServerSummary) {
+      return {
+        total: allNormalizedQuestions.length,
+        unansweredCount: computedUnanswered,
+        answeredCount: computedAnswered,
+        resolvedCount: computedResolved,
+        homeworkPendingCount: computedHwPending,
+      };
+    }
+
+    const baseList = forumQuery.data?.questions || [];
+    let dUnanswered = 0;
+    let dAnswered = 0;
+    let dResolved = 0;
+    let dHwPending = 0;
+    if (Object.keys(localQuestionPatches).length > 0 && baseList.length > 0) {
+      for (const raw of baseList) {
+        const qId = String((raw as unknown as Record<string, unknown>)?.id || '');
+        const patch = localQuestionPatches[qId];
+        if (!patch) continue;
+        const before = normalizeForumQuestionRecord(
+          raw as unknown as Record<string, unknown>,
+          lang
+        );
+        const after = normalizeForumQuestionRecord(
+          { ...before, ...patch } as unknown as Record<string, unknown>,
+          lang
+        );
+        dUnanswered += (isUnansweredItem(after) ? 1 : 0) - (isUnansweredItem(before) ? 1 : 0);
+        dAnswered += (isAnsweredItem(after) ? 1 : 0) - (isAnsweredItem(before) ? 1 : 0);
+        dResolved += (isResolvedItem(after) ? 1 : 0) - (isResolvedItem(before) ? 1 : 0);
+        dHwPending += (isHwPendingItem(after) ? 1 : 0) - (isHwPendingItem(before) ? 1 : 0);
+      }
+    }
+
     return {
-      total: hasPatches
-        ? allNormalizedQuestions.length
-        : Number(rawSummary.total ?? allNormalizedQuestions.length) || 0,
-      unansweredCount: hasPatches
-        ? computedUnanswered
-        : rawUnanswered || computedUnanswered,
-      answeredCount: hasPatches
-        ? computedAnswered
-        : Number(rawSummary.answeredCount ?? computedAnswered) || 0,
-      resolvedCount: hasPatches
-        ? computedResolved
-        : Number(rawSummary.resolvedCount ?? computedResolved) || 0,
-      homeworkPendingCount:
-        rawSummary.homeworkPendingCount !== undefined && !hasPatches
+      total: Number(rawSummary.total ?? allNormalizedQuestions.length) || 0,
+      unansweredCount: Math.max(0, rawUnanswered + dUnanswered),
+      answeredCount: Math.max(
+        0,
+        (Number(rawSummary.answeredCount ?? computedAnswered) || 0) + dAnswered
+      ),
+      resolvedCount: Math.max(
+        0,
+        (Number(rawSummary.resolvedCount ?? computedResolved) || 0) + dResolved
+      ),
+      homeworkPendingCount: Math.max(
+        0,
+        (rawSummary.homeworkPendingCount !== undefined
           ? Number(rawSummary.homeworkPendingCount) || 0
-          : allNormalizedQuestions.filter(
-              (q) =>
-                (q.entry_type === 'homework_submission' || Boolean(q.homework_id)) &&
-                q.status !== 'answered' &&
-                q.status !== 'resolved' &&
-                q.homework_status !== 'graded'
-            ).length,
+          : computedHwPending) + dHwPending
+      ),
     };
-  }, [forumQuery.data?.summary, allNormalizedQuestions, localQuestionPatches]);
+  }, [forumQuery.data?.summary, forumQuery.data?.questions, allNormalizedQuestions, localQuestionPatches, lang]);
 
   const myLeaderboardEntry = useMemo(() => {
     const rawData = leaderboardQuery.data as any;

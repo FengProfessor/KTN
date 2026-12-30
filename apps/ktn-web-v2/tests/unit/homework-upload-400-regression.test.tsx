@@ -172,10 +172,11 @@ describe('Homework storage upload HTTP 400 (/classrooms student upload) regressi
         ? urlStr
         : `${KTN_ORIGIN}${urlStr.startsWith('/') ? '' : '/'}${urlStr}`;
       if (fullUrl.startsWith(KTN_ORIGIN)) {
+        const { signal: _jsdomSignal, ...nodeInit } = init || {};
         const req =
           input instanceof Request && urlStr.startsWith('http')
             ? input
-            : new Request(fullUrl, init);
+            : new Request(fullUrl, nodeInit);
         return worker.fetch(req, env);
       }
       return mockFetch(input, init);

@@ -677,6 +677,41 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
         continue;
       }
 
+      const safePickedName =
+        String(processedFile.name || rawFile.name || 'bai-tap')
+          .replace(/\.{2,}/g, '.')
+          .trim() || 'bai-tap';
+      if (
+        processedFile === rawFile &&
+        processedFile.size <= 25 * 1024 * 1024 &&
+        typeof processedFile.arrayBuffer === 'function'
+      ) {
+        try {
+          const snapshotBuf = await processedFile.arrayBuffer();
+          if (!snapshotBuf || snapshotBuf.byteLength <= 0) {
+            skippedReasons.push(
+              tr(
+                `Tệp "${rawFile.name}" chưa tải xong về thiết bị (0 byte). Em vui lòng lưu tệp về máy rồi chọn lại.`,
+                `File "${rawFile.name}" could not be read (0 bytes). Please download it locally and re-select.`
+              )
+            );
+            continue;
+          }
+          processedFile = new File([snapshotBuf], safePickedName, {
+            type: processedFile.type || '',
+            lastModified: processedFile.lastModified || Date.now(),
+          });
+        } catch {
+          skippedReasons.push(
+            tr(
+              `Không đọc được tệp "${rawFile.name}" trên thiết bị (có thể tệp đang nằm trên đám mây chưa tải về máy). Em vui lòng lưu tệp về máy rồi chọn lại.`,
+              `Unable to read "${rawFile.name}" from device storage. Please save it locally and try again.`
+            )
+          );
+          continue;
+        }
+      }
+
       const cleanMime = (processedFile.type || 'application/octet-stream').split(';')[0].trim();
       const isPreviewable = cleanMime.startsWith('audio/') || cleanMime.startsWith('image/');
       const previewUrl =
@@ -686,7 +721,7 @@ export const HomeworkPanel: React.FC<HomeworkPanelProps> = ({
       if (previewUrl) previewUrlsRef.current.add(previewUrl);
       nextItems.push({
         blob: processedFile,
-        name: processedFile.name,
+        name: safePickedName,
         size: processedFile.size,
         mimeType: cleanMime,
         previewUrl,

@@ -3,6 +3,15 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.39] - 2026-12-30
+
+### Fixed & Hardened
+- **Khắc phục triệt để lỗi `HTTP 400` (`HOMEWORK_UPLOAD_FAILED`) khi học viên tải ảnh/tệp ở Màn hình Lớp học (`cloudflare-worker-sw-proxy.js`, `r2-media-worker.mjs`, `ktnApiClient.ts`, `mediaCompression.ts`, `HomeworkPanel.tsx`)**:
+  - Chuẩn hóa `cleanName` trong `validateAndAuthorizeUploadRequest` và `mediaCompression.ts` để khử dấu chấm lặp (`Bai 1..jpg` -> `Bai_1.jpg`, `Bai_1..webp` -> `Bai_1.webp`), giới hạn stem 80 ký tự, đồng thời chuyển kiểm tra path traversal trên `/api/ktn/upload-media`, `/api/ktn/r2/put`, `/api/ktn/media/r2/*` sang kiểm tra theo segment (`seg === '.' || seg === '..'`) để chặn `../` nhưng không từ chối nhầm `400 INVALID_S3_RELAY_KEY` với tên tệp hợp lệ chứa `..`.
+  - Bóc tách mã lỗi JSON `StorageBackendError` ẩn trong wire-`HTTP 400` của Supabase Storage tại `putObjectToSupabaseStorage` (`statusCode: "415" invalid_mime_type`, `"413"`, `"409" Duplicate`, `"500"|"503"|"504"|"429"`), chuẩn hóa MIME về chuẩn IANA (`image/jpg` -> `image/jpeg`, `audio/mp3` -> `audio/mpeg`, `audio/x-m4a` -> `audio/mp4`, `audio/x-wav` -> `audio/wav`), tự động nới `allowed_mime_types` cho bucket `ktn-media` + thử lại `application/octet-stream` khi bị `415`, và ánh xạ lỗi tạm thời/luồng cắt giữa chừng về `502`/`408` thay vì lọt `400` làm khóa cơ chế retry.
+  - Ở phía trình duyệt, đọc snapshot `arrayBuffer()` ngay khi chọn tệp (`<= 25 MB`) trong `HomeworkPanel.tsx` để chặn lỗi stale `File` handle `0 byte` trên iOS/Android/Zalo WebView khi học viên gõ ghi chú trước khi bấm `"Submit"`, bổ sung fallback `fetch POST` trong `uploadBinaryWithRelayFallback` khi `XMLHttpRequest PUT` bị proxy làm rỗng body trả `400`, mở rộng `extMimeMap` (`avif/doc/docx/ppt/pptx`), và chỉ gửi telemetry `HOMEWORK_UPLOAD_FAILED` kèm `requestId` sau khi đã hết lượt retry.
+- **Kiểm thử hồi quy hành vi (`homework-upload-400-regression.test.tsx`)**: Bổ sung 5 bài kiểm thử đơn vị tái hiện đầu-cuối luồng học viên nộp bài trên Worker thật & `ktnApiClient.uploadHomeworkFile`, đảm bảo giữ nguyên nghiệp vụ và phân quyền 6 vai trò.
+
 ## [3.14.38] - 2026-12-30
 
 ### Fixed & Hardened

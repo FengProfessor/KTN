@@ -536,7 +536,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push, X-KTN-Client-Screen',
   'Access-Control-Expose-Headers': 'X-KTN-Request-Id',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v3.14.38'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.39'
 };
 
 // ============================================================================
@@ -7308,7 +7308,13 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
   }
 
   const primaryKey = String(payload.s || '').replace(/^\/+/, '');
-  if (!primaryKey || primaryKey.includes('..') || primaryKey.includes('\\') || !primaryKey.startsWith('resource/')) {
+  if (
+    !primaryKey ||
+    primaryKey.includes('\0') ||
+    primaryKey.includes('\\') ||
+    primaryKey.split('/').some((seg) => seg === '.' || seg === '..') ||
+    !primaryKey.startsWith('resource/')
+  ) {
     return jsonResponse({ ok: false, error: 'INVALID_S3_RELAY_KEY', message: 'Đường dẫn tệp không hợp lệ.' }, 400);
   }
 
@@ -7584,9 +7590,12 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
             contentLength: opened.contentLength
           });
         } catch (e) {
-          const em = String(e?.message || '');
+          const em = `${e?.message || ''} ${e?.cause?.message || ''}`;
           if (em.includes('DANGEROUS_MAGIC_BYTES')) return jsonResponse({ ok: false, error: 'DANGEROUS_FILE_TYPE', message: 'Nội dung tệp chứa mã HTML/SVG không an toàn.' }, 400);
           if (em.includes('FILE_TOO_LARGE')) return jsonResponse({ ok: false, error: 'FILE_TOO_LARGE', maxBytes, message: 'Dung lượng tệp vượt quá giới hạn cho phép.' }, 413);
+          if (/fixedlength|premature|aborted|expected.*bytes|stream.*closed/i.test(em)) {
+            return jsonResponse({ ok: false, error: 'CLIENT_UPLOAD_INCOMPLETE', message: 'Đường truyền mạng bị gián đoạn khi đang tải tệp lên. Em vui lòng thử lại.' }, 408);
+          }
           throw e;
         }
         if (sbPut.ok) {
@@ -7613,13 +7622,25 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
             413
           );
         }
+        if (sbPut.error === 'DANGEROUS_FILE_TYPE') {
+          return jsonResponse(
+            {
+              ok: false,
+              error: 'DANGEROUS_FILE_TYPE',
+              message: 'Nội dung tệp chứa mã HTML/SVG không được phép tải lên.'
+            },
+            400
+          );
+        }
+        const streamGatewayStatus =
+          sbPut.status >= 500 || sbPut.status === 429 || sbPut.status === 408 ? sbPut.status : 502;
         return jsonResponse(
           {
             ok: false,
             error: 'STORAGE_UPLOAD_FAILED',
             message: 'Không thể tải tệp lên kho lưu trữ. Vui lòng thử lại sau ít phút.'
           },
-          sbPut.status || 502
+          streamGatewayStatus
         );
       }
     }
@@ -7755,7 +7776,18 @@ async function handleS3UploadMediaRelay(request, requestUrlObj, env) {
         413
       );
     }
-    lastStatus = sbPut.status || lastStatus;
+    if (sbPut.error === 'DANGEROUS_FILE_TYPE') {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'DANGEROUS_FILE_TYPE',
+          message: 'Nội dung tệp chứa mã HTML/SVG không được phép tải lên.'
+        },
+        400
+      );
+    }
+    lastStatus =
+      sbPut.status >= 500 || sbPut.status === 429 || sbPut.status === 408 ? sbPut.status : 502;
   }
 
   return jsonResponse(
@@ -25683,8 +25715,9 @@ export default {
         const safeKey = String(rawKey || '').replace(/^\/+/, '');
         if (
           !safeKey ||
-          safeKey.includes('..') ||
+          safeKey.includes('\0') ||
           safeKey.includes('\\') ||
+          safeKey.split('/').some((seg) => seg === '.' || seg === '..') ||
           !/^(homeworks|forum|chat|blog|session-proofs|releases)\//i.test(safeKey)
         ) {
           return jsonResponse({ ok: false, error: 'INVALID_R2_OBJECT_KEY' }, 400);
@@ -25946,11 +25979,38 @@ export default {
                                     ? 'image/heic'
                                     : safeKey.endsWith('.heif')
                                       ? 'image/heif'
-                                      : safeKey.endsWith('.pdf')
-                                        ? 'application/pdf'
-                                        : safeKey.endsWith('.html')
-                                          ? 'text/html; charset=utf-8'
-                                          : sbRes.headers.get('Content-Type') || 'application/octet-stream';
+                                      : safeKeyLower.endsWith('.bmp')
+                                        ? 'image/bmp'
+                                        : safeKeyLower.endsWith('.pdf')
+                                          ? 'application/pdf'
+                                          : safeKeyLower.endsWith('.html')
+                                            ? 'text/html; charset=utf-8'
+                                            : (() => {
+                                                const sbCt = String(sbRes.headers.get('Content-Type') || '').trim();
+                                                if (sbCt && sbCt.toLowerCase() !== 'application/octet-stream') return sbCt;
+                                                if (safeKeyLower.endsWith('.mp3')) return 'audio/mpeg';
+                                                if (safeKeyLower.endsWith('.wav')) return 'audio/wav';
+                                                if (safeKeyLower.endsWith('.m4a')) return 'audio/mp4';
+                                                if (safeKeyLower.endsWith('.aac')) return 'audio/aac';
+                                                if (safeKeyLower.endsWith('.ogg')) return 'audio/ogg';
+                                                if (safeKeyLower.endsWith('.mp4') || safeKeyLower.endsWith('.m4v')) return 'video/mp4';
+                                                if (safeKeyLower.endsWith('.mov')) return 'video/quicktime';
+                                                if (safeKeyLower.endsWith('.webm')) {
+                                                  const tailName = safeKeyLower.split('/').pop() || '';
+                                                  return /(?:^|[-_])(thuam|voice|audio|rec)/i.test(tailName)
+                                                    ? 'audio/webm'
+                                                    : 'video/webm';
+                                                }
+                                                if (safeKeyLower.endsWith('.doc')) return 'application/msword';
+                                                if (safeKeyLower.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+                                                if (safeKeyLower.endsWith('.ppt')) return 'application/vnd.ms-powerpoint';
+                                                if (safeKeyLower.endsWith('.pptx')) return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+                                                if (safeKeyLower.endsWith('.xls')) return 'application/vnd.ms-excel';
+                                                if (safeKeyLower.endsWith('.xlsx')) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+                                                if (safeKeyLower.endsWith('.zip')) return 'application/zip';
+                                                if (safeKeyLower.endsWith('.txt')) return 'text/plain; charset=utf-8';
+                                                return sbCt || 'application/octet-stream';
+                                              })();
             applySafeR2SecurityHeaders(resHeaders, inferredMime);
             resHeaders.set('Accept-Ranges', 'bytes');
             resHeaders.set('Access-Control-Expose-Headers', 'Accept-Ranges, Content-Range, Content-Length, ETag, X-KTN-Request-Id');
@@ -39204,7 +39264,7 @@ export default {
 
     const MAX_HOMEWORK_FILE_BYTES = 500 * 1024 * 1024;
     const MAX_DOCUMENT_FILE_BYTES = 100 * 1024 * 1024;
-    const ALLOWED_HW_EXT_REGEX = /\.(wav|mp3|m4a|webm|ogg|aac|mp4|m4v|mov|jpg|jpeg|png|webp|gif|heic|heif|pdf|doc|docx|ppt|pptx)(\?|$)/i;
+    const ALLOWED_HW_EXT_REGEX = /\.(wav|mp3|m4a|webm|ogg|aac|mp4|m4v|mov|jpg|jpeg|png|webp|gif|bmp|avif|heic|heif|pdf|doc|docx|ppt|pptx)(\?|$)/i;
     const DANGEROUS_HW_EXT_REGEX = /\.(exe|bat|cmd|sh|php|pl|py|js|mjs|cjs|html|htm|xhtml|xht|shtml|mhtml|svg|svgz|xml|xsl|xslt|jar|msi|apk|dll|scr|hta|vbs|ps1)(\?|$)/i;
     const DANGEROUS_UPLOAD_MIME_REGEX = /^(application\/(x-msdownload|x-executable|x-msdos-program|x-sh|x-csh|x-httpd-php|javascript|x-javascript|ecmascript|xhtml\+xml|xml|vnd\.microsoft\.portable-executable|java-archive|x-msi)|text\/(html|javascript|xml|xsl|xslt|x-php|x-python|x-shellscript)|image\/svg\+xml)$/i;
     const ALLOWED_HW_MIME_SET = new Set([
@@ -39218,6 +39278,8 @@ export default {
       'image/png',
       'image/webp',
       'image/gif',
+      'image/bmp',
+      'image/avif',
       'image/heic',
       'image/heif',
       'audio/mpeg',
@@ -39328,7 +39390,19 @@ export default {
       }
 
       const defaultMime = isStrictHomeworkRoute ? 'audio/wav' : 'application/octet-stream';
-      const rawFileType = String(body.fileType || body.contentType || defaultMime).split(';')[0].trim().toLowerCase() || defaultMime;
+      const parsedRawMime = String(body.fileType || body.contentType || defaultMime).split(';')[0].trim().toLowerCase() || defaultMime;
+      const rawFileType =
+        parsedRawMime === 'image/jpg'
+          ? 'image/jpeg'
+          : parsedRawMime === 'audio/mp3' || parsedRawMime === 'audio/x-mp3'
+            ? 'audio/mpeg'
+            : parsedRawMime === 'audio/m4a' || parsedRawMime === 'audio/x-m4a'
+              ? 'audio/mp4'
+              : parsedRawMime === 'audio/x-wav' || parsedRawMime === 'audio/wave'
+                ? 'audio/wav'
+                : parsedRawMime === 'video/x-m4v'
+                  ? 'video/mp4'
+                  : parsedRawMime;
       if (DANGEROUS_UPLOAD_MIME_REGEX.test(rawFileType)) {
         return {
           ok: false,
@@ -39390,6 +39464,7 @@ export default {
         'image/webp': '.webp',
         'image/gif': '.gif',
         'image/bmp': '.bmp',
+        'image/avif': '.avif',
         'image/heic': '.heic',
         'image/heif': '.heif',
         'audio/wav': '.wav',
@@ -39426,9 +39501,23 @@ export default {
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[đĐ]/g, 'd')
-        .replace(/[^a-zA-Z0-9._-]/g, '_');
-      if (!/\.[a-zA-Z0-9]{2,5}$/.test(cleanName)) {
-        cleanName += fallbackExt;
+        .replace(/[^a-zA-Z0-9._-]/g, '_')
+        .replace(/\.{2,}/g, '.')
+        .replace(/_{2,}/g, '_')
+        .replace(/^[._-]+/, '');
+      const extMatch = cleanName.match(/(\.[a-zA-Z0-9]{2,5})$/);
+      if (extMatch) {
+        const extPart = extMatch[1];
+        const stemPart =
+          cleanName
+            .slice(0, -extPart.length)
+            .replace(/[._-]+$/g, '')
+            .slice(0, 80) || `${fallbackPrefix}_${Date.now()}`;
+        cleanName = `${stemPart}${extPart}`;
+      } else {
+        const stemPart =
+          cleanName.replace(/[._-]+$/g, '').slice(0, 80) || `${fallbackPrefix}_${Date.now()}`;
+        cleanName = `${stemPart}${fallbackExt}`;
       }
 
       if (DANGEROUS_HW_EXT_REGEX.test(cleanName)) {

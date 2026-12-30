@@ -6,6 +6,27 @@ const SAFE_R2_KEY_REGEX = /^(homeworks|forum|chat|blog|session-proofs)\//i;
 const DEFAULT_MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
 const STREAM_THRESHOLD_BYTES = 4 * 1024 * 1024;
 
+export function canonicalizeUploadMimeType(rawType, fallback = 'application/octet-stream') {
+  const base = String(rawType || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  if (!base) return fallback;
+  if (base === 'image/jpg') return 'image/jpeg';
+  if (base === 'audio/mp3' || base === 'audio/x-mp3') return 'audio/mpeg';
+  if (base === 'audio/m4a' || base === 'audio/x-m4a') return 'audio/mp4';
+  if (base === 'audio/x-wav' || base === 'audio/wave') return 'audio/wav';
+  if (base === 'video/x-m4v') return 'video/mp4';
+  if (base === 'application/x-zip-compressed') return 'application/zip';
+  return base;
+}
+
+export function hasPathTraversalSegment(rawKey) {
+  const s = String(rawKey || '');
+  if (!s || s.includes('\0') || s.includes('\\')) return true;
+  return s.split('/').some((seg) => seg === '.' || seg === '..');
+}
+
 function isR2BucketBinding(candidate) {
   return Boolean(
     candidate &&
@@ -91,8 +112,7 @@ export async function handleR2DirectPut(request, url, env, deps) {
   const safeKey = String(payload.r || '').replace(/^\/+/, '');
   if (
     !safeKey ||
-    safeKey.includes('..') ||
-    safeKey.includes('\\') ||
+    hasPathTraversalSegment(safeKey) ||
     !SAFE_R2_KEY_REGEX.test(safeKey)
   ) {
     return jsonResponse({ ok: false, error: 'INVALID_R2_KEY' }, 400);
@@ -124,13 +144,9 @@ export async function handleR2DirectPut(request, url, env, deps) {
     );
   }
 
-  const contentType =
-    String(
-      payload.ct || request.headers.get('content-type') || 'application/octet-stream'
-    )
-      .split(';')[0]
-      .trim()
-      .toLowerCase() || 'application/octet-stream';
+  const contentType = canonicalizeUploadMimeType(
+    payload.ct || request.headers.get('content-type') || 'application/octet-stream'
+  );
 
   const BLOCKED_ACTIVE_KEY_RE = /\.(html?|xhtml|xht|shtml|mhtml|svgz?|xml|xslt?|js|mjs|cjs|php|exe|bat|cmd|sh)(\?|$)/i;
   const BLOCKED_ACTIVE_MIME_RE = /^(text\/(html|javascript|xml|xsl|xslt|x-php|x-shellscript)|application\/(xhtml\+xml|xml|javascript|x-javascript|ecmascript|x-httpd-php|x-msdownload)|image\/svg\+xml)$/i;
@@ -496,6 +512,7 @@ export async function handleR2DirectPut(request, url, env, deps) {
 
 export const SUPABASE_MEDIA_BUCKET = 'ktn-media';
 const SUPABASE_BUCKET_READY_CACHE = new Set();
+const SUPABASE_BUCKET_MIME_RELAXED_CACHE = new Set();
 
 export function hasSupabaseStorageConfig(env) {
   const url = String(env?.SUPABASE_URL || '').trim();
@@ -542,6 +559,7 @@ export async function ensureSupabaseMediaBucket(env, bucketName = SUPABASE_MEDIA
       name: bucketName,
       public: false,
       file_size_limit: 52428800, // 50 MiB (Supabase Free tier ceiling; Pro accepts up to 5 GiB)
+      allowed_mime_types: null,
     }),
   }).catch(() => null);
 
@@ -557,8 +575,100 @@ export async function ensureSupabaseMediaBucket(env, bucketName = SUPABASE_MEDIA
   return false;
 }
 
+async function relaxSupabaseMediaBucketMimeFilter(env, bucketName = SUPABASE_MEDIA_BUCKET) {
+  if (!hasSupabaseStorageConfig(env)) return false;
+  const cacheKey = `${String(env.SUPABASE_URL).trim()}|${bucketName}`;
+  if (SUPABASE_BUCKET_MIME_RELAXED_CACHE.has(cacheKey)) return true;
+
+  const base = getSupabaseStorageBase(env);
+  const res = await fetch(`${base}/bucket/${encodeURIComponent(bucketName)}`, {
+    method: 'PUT',
+    headers: getSupabaseStorageHeaders(env, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({
+      public: false,
+      allowed_mime_types: null,
+    }),
+  }).catch(() => null);
+
+  if (res && res.ok) {
+    SUPABASE_BUCKET_MIME_RELAXED_CACHE.add(cacheKey);
+    return true;
+  }
+  return false;
+}
+
+function inspectSupabaseStorageFailure(wireStatus, rawErrText) {
+  const text = String(rawErrText || '').trim();
+  let embeddedStatus = 0;
+  let errorTag = '';
+  let messageText = '';
+  if (text.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed === 'object') {
+        const sc = Number(parsed.statusCode ?? parsed.status);
+        if (Number.isFinite(sc) && sc >= 100 && sc <= 599) embeddedStatus = sc;
+        if (typeof parsed.error === 'string') errorTag = parsed.error;
+        if (typeof parsed.message === 'string') messageText = parsed.message;
+      }
+    } catch {
+      // non-JSON upstream body
+    }
+  }
+  const combined = `${errorTag} ${messageText} ${text}`.trim();
+  const isTooLarge =
+    wireStatus === 413 ||
+    embeddedStatus === 413 ||
+    /payload too large|exceeded the maximum allowed size|maximum size exceeded|entity too large|file_size_limit|file size limit/i.test(
+      combined
+    );
+  const isMimeRejected =
+    wireStatus === 415 ||
+    embeddedStatus === 415 ||
+    /invalid_mime_type|invalidmimetype|mime.?type.*not supported|unsupported media type/i.test(
+      combined
+    );
+  const isBucketNotFound =
+    (wireStatus === 400 || wireStatus === 404 || embeddedStatus === 404) &&
+    /bucket not found|\bnot found\b/i.test(combined) &&
+    !/mime/i.test(combined);
+  const isDuplicate =
+    (wireStatus === 409 || embeddedStatus === 409 || /\bduplicate\b|resource already exists/i.test(combined)) &&
+    !/bucket/i.test(combined);
+  const TRANSIENT_SET = new Set([408, 429, 500, 502, 503, 504]);
+  const isTransient =
+    TRANSIENT_SET.has(wireStatus) ||
+    TRANSIENT_SET.has(embeddedStatus) ||
+    /databasetimeout|serviceunavailable|slowdown|s3error|internal|timeout|bad gateway|temporarily unavailable|connection reset|premature close|unexpected eof/i.test(
+      combined
+    );
+  const effectiveStatus = isTooLarge
+    ? 413
+    : TRANSIENT_SET.has(wireStatus)
+      ? wireStatus
+      : TRANSIENT_SET.has(embeddedStatus)
+        ? embeddedStatus
+        : isTransient
+          ? 502
+          : embeddedStatus >= 400
+            ? embeddedStatus
+            : wireStatus || 502;
+  return {
+    text,
+    combined,
+    embeddedStatus,
+    effectiveStatus,
+    isTooLarge,
+    isMimeRejected,
+    isBucketNotFound,
+    isDuplicate,
+    isTransient,
+  };
+}
+
 /**
- * Uploads a binary payload to Supabase Storage `ktn-media/<objectKey>` with auto-bucket creation.
+ * Uploads a binary payload to Supabase Storage `ktn-media/<objectKey>` with auto-bucket creation,
+ * canonical MIME normalization, bucket MIME-whitelist self-healing, and unwrapped StorageBackendError status handling.
  */
 export async function putObjectToSupabaseStorage(
   env,
@@ -579,35 +689,34 @@ export async function putObjectToSupabaseStorage(
 
   const base = getSupabaseStorageBase(env);
   const uploadUrl = `${base}/object/${encodeURIComponent(bucketName)}/${encodedPath}`;
-  const normalizedType =
-    String(contentType || 'application/octet-stream').split(';')[0].trim() ||
-    'application/octet-stream';
+  const normalizedType = canonicalizeUploadMimeType(contentType);
   const isReadableStream = Boolean(
     body && typeof body === 'object' && typeof body.getReader === 'function'
   );
   const declaredContentLength = Number(options?.contentLength);
-  const extraHeaders = {
-    'Content-Type': normalizedType,
+  const buildExtraHeaders = (ctOverride = normalizedType) => ({
+    'Content-Type': ctOverride,
     'x-upsert': 'true',
     'cache-control': '31536000',
     ...(Number.isFinite(declaredContentLength) && declaredContentLength > 0
       ? { 'Content-Length': String(Math.floor(declaredContentLength)) }
       : {}),
-  };
+  });
 
-  const TRANSIENT_UPLOAD_STATUSES = new Set([429, 500, 502, 503, 504]);
   const maxAttempts = isReadableStream ? 1 : 3;
   const retryDelays = Array.isArray(options?.retryDelaysMs) ? options.retryDelaysMs : [250, 600];
 
-  const attemptUpload = () =>
+  const attemptUpload = (method = 'POST', ctOverride = normalizedType) =>
     fetch(uploadUrl, {
-      method: 'POST',
-      headers: getSupabaseStorageHeaders(env, extraHeaders),
+      method,
+      headers: getSupabaseStorageHeaders(env, buildExtraHeaders(ctOverride)),
       body,
       ...(isReadableStream ? { duplex: 'half' } : {}),
     });
 
   let bucketCreateAttempted = false;
+  let mimeFallbackAttempted = false;
+  let duplicatePutAttempted = false;
   let lastStatus = 502;
   let lastError = 'NETWORK_ERROR';
 
@@ -641,37 +750,27 @@ export async function putObjectToSupabaseStorage(
 
     if (res && !res.ok) {
       const firstErr = await res.text().catch(() => '');
-      if (
-        res.status === 413 ||
-        /payload too large|exceeded the maximum allowed size|entity too large/i.test(firstErr)
-      ) {
+      const diag = inspectSupabaseStorageFailure(res.status, firstErr);
+      if (diag.isTooLarge) {
         return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: firstErr.slice(0, 240) };
       }
-      if (
-        !bucketCreateAttempted &&
-        (res.status === 400 || res.status === 404) &&
-        /bucket not found|not found/i.test(firstErr)
-      ) {
-        bucketCreateAttempted = true;
-        const created = await ensureSupabaseMediaBucket(env, bucketName);
-        if (created && !isReadableStream) {
-          res = await attemptUpload().catch(() => null);
-          if (res && res.ok) {
-            return { ok: true, status: res.status, key: cleanKey, bucket: bucketName };
+
+      if (!mimeFallbackAttempted && diag.isMimeRejected) {
+        mimeFallbackAttempted = true;
+        await relaxSupabaseMediaBucketMimeFilter(env, bucketName);
+        if (!isReadableStream) {
+          const fallbackRes = await attemptUpload('POST', 'application/octet-stream').catch(() => null);
+          if (fallbackRes && fallbackRes.ok) {
+            return { ok: true, status: fallbackRes.status, key: cleanKey, bucket: bucketName };
           }
-          const retryErr = res ? await res.text().catch(() => '') : 'NETWORK_ERROR';
-          if (
-            res?.status === 413 ||
-            /payload too large|exceeded the maximum allowed size|entity too large/i.test(retryErr)
-          ) {
-            return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: retryErr.slice(0, 240) };
+          const fbErr = fallbackRes ? await fallbackRes.text().catch(() => '') : 'NETWORK_ERROR';
+          const fbDiag = inspectSupabaseStorageFailure(fallbackRes?.status || 502, fbErr);
+          if (fbDiag.isTooLarge) {
+            return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: fbErr.slice(0, 240) };
           }
-          lastStatus = res?.status || 502;
-          lastError = retryErr.slice(0, 240);
-          if (
-            attempt < maxAttempts - 1 &&
-            (!res || TRANSIENT_UPLOAD_STATUSES.has(res.status))
-          ) {
+          lastStatus = fbDiag.effectiveStatus;
+          lastError = fbErr.slice(0, 240);
+          if (attempt < maxAttempts - 1 && (!fallbackRes || fbDiag.isTransient)) {
             const delayMs = Math.max(0, Number(retryDelays[attempt] ?? 500));
             if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
             continue;
@@ -680,14 +779,56 @@ export async function putObjectToSupabaseStorage(
         }
         return {
           ok: false,
-          status: created && isReadableStream ? 503 : res.status,
+          status: 503,
+          error: 'MIME_BUCKET_HEALED_RETRY',
+          detail: firstErr.slice(0, 240),
+        };
+      }
+
+      if (!duplicatePutAttempted && diag.isDuplicate) {
+        duplicatePutAttempted = true;
+        if (!isReadableStream) {
+          const putRes = await attemptUpload('PUT', normalizedType).catch(() => null);
+          if (putRes && putRes.ok) {
+            return { ok: true, status: putRes.status, key: cleanKey, bucket: bucketName };
+          }
+        } else {
+          return { ok: false, status: 503, error: 'DUPLICATE_RETRY', detail: firstErr.slice(0, 240) };
+        }
+      }
+
+      if (!bucketCreateAttempted && diag.isBucketNotFound) {
+        bucketCreateAttempted = true;
+        const created = await ensureSupabaseMediaBucket(env, bucketName);
+        if (created && !isReadableStream) {
+          res = await attemptUpload().catch(() => null);
+          if (res && res.ok) {
+            return { ok: true, status: res.status, key: cleanKey, bucket: bucketName };
+          }
+          const retryErr = res ? await res.text().catch(() => '') : 'NETWORK_ERROR';
+          const retryDiag = inspectSupabaseStorageFailure(res?.status || 502, retryErr);
+          if (retryDiag.isTooLarge) {
+            return { ok: false, status: 413, error: 'FILE_TOO_LARGE', detail: retryErr.slice(0, 240) };
+          }
+          lastStatus = retryDiag.effectiveStatus;
+          lastError = retryErr.slice(0, 240);
+          if (attempt < maxAttempts - 1 && (!res || retryDiag.isTransient)) {
+            const delayMs = Math.max(0, Number(retryDelays[attempt] ?? 500));
+            if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+            continue;
+          }
+          return { ok: false, status: lastStatus, error: lastError };
+        }
+        return {
+          ok: false,
+          status: created && isReadableStream ? 503 : diag.effectiveStatus,
           error: firstErr.slice(0, 240),
         };
       }
 
-      lastStatus = res.status;
+      lastStatus = diag.effectiveStatus;
       lastError = firstErr.slice(0, 240);
-      if (attempt < maxAttempts - 1 && TRANSIENT_UPLOAD_STATUSES.has(res.status)) {
+      if (attempt < maxAttempts - 1 && diag.isTransient) {
         const delayMs = Math.max(0, Number(retryDelays[attempt] ?? 500));
         if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
         continue;

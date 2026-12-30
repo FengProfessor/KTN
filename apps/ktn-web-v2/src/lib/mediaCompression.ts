@@ -345,7 +345,7 @@ export async function compressImageIfNeeded(
     canvas.height = 0;
 
     if (outBlob && outBlob.size > 0 && (isHeicLike || outBlob.size < originalBytes || scale < 1)) {
-      const baseName = file.name.replace(/\.[^/.]+$/, '') || 'image';
+      const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/\.+$/, '') || 'image';
       const compressedFile = new File([outBlob], `${baseName}.${outExt}`, {
         type: outMime,
       });
@@ -677,7 +677,7 @@ export async function compressShortVideoIfNeeded(
 
     if (outBlob.size > 0 && outBlob.size < originalBytes * 0.9) {
       opts?.onProgress?.(100);
-      const baseName = file.name.replace(/\.[^/.]+$/, '') || 'video';
+      const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/\.+$/, '') || 'video';
       const cleanMime = recorderMime.mimeType.split(';')[0];
       const compressedFile = new File([outBlob], `${baseName}-compressed.${recorderMime.ext}`, {
         type: cleanMime,

@@ -71,6 +71,10 @@ Mọi chỉnh sửa ở Trang chủ, Chatbot `/tu-van`, Worker SePay (`/api/ktn/
 6. **Popup hướng dẫn & Cài thông báo:**
    - Popup video giới thiệu trải nghiệm hiện 1 lần cho người mới kèm nút **`Đã hiểu, không hiện lại`** (không tự bật lặp lại nếu chỉ là thông báo mặc định).
    - Hướng dẫn bật thông báo chia 3 nhánh rõ: **Máy tính** (mặc định tải file cài `.exe`), **Android**, **iPhone** (đưa ra màn hình chính rồi bật thông báo).
+7. **Diễn đàn Hỏi đáp, Chấm bài Khóa Web & Kiểm thử `[LIVE]` cô lập (`v3.14.40`):**
+   - Chấm bài Khóa Web (`PATCH/POST /api/ktn/homeworks/grade`) dùng chung bộ tính điểm `forum-competition-worker.mjs` (`points_delta`/`month_key`/`reason`, trần 50đ/ngày VN, cấm nhãn cũ `forum_answer`/`+0đ` `"Ghi nhận thi đua"`) và gọi `invalidateForumLeaderboardCache`; phía UI làm mới đồng thời `ktn-forum-leaderboard`, `ktn-teacher-home-forum-summary`, `ktn-admin-forum-competition`.
+   - `TeacherForumInbox` cộng/trừ delta theo `localQuestionPatches` trên `rawSummary` (không làm tụt `Đã trả lời (N)` về `0` khi `claim`/`unclaim`); `LearningPage` xóa `questionId` khi chuyển khỏi `forum`.
+   - Khi kiểm thử `[LIVE]`, dùng tài khoản tạm `qa.live.*` (tránh `e2e.*` bị lọc khỏi BXH), tạo GV với `provisionOnIzTeach: false` chỉ gán khóa test khi đã xác nhận không có GV thật phụ trách (chặn push nhầm), tạo HS trực tiếp trên Supabase + `reset-password` (dùng `khongtunhi@gmail.com` nếu `quanly@khongtunhi.com` đã xoay mật khẩu riêng), kiểm tra pre-flight login trước khi gọi subagent trình duyệt, sau đó xóa cứng cả tệp `ktn-media` lẫn dữ liệu theo thứ tự FK (`event_id` là PK của `ktn_teacher_contribution_events`) và rà soát `0` tồn dư.
 
 ---
 

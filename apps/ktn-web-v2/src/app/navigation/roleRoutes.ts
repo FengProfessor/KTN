@@ -68,6 +68,16 @@ export function resolveHeaderTitle(
   if (pathname.startsWith('/learning')) {
     return { title: trStatic('Học tiếp', 'Lessons', lang) };
   }
+  if (pathname.startsWith('/lectures') || pathname.startsWith('/admin/lectures')) {
+    return {
+      title: trStatic('Kho bài giảng', 'Lecture Library', lang),
+      subtitle: trStatic(
+        'Trình chiếu trực tiếp theo từng lộ',
+        'View-only presentations by track',
+        lang
+      ),
+    };
+  }
   if (pathname.startsWith('/flashcards')) {
     return {
       title: trStatic('Flashcard Từ Vựng', 'Vocabulary Flashcards', lang),

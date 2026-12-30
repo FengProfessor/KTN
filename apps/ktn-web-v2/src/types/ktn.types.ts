@@ -2402,6 +2402,73 @@ export interface KtnAdminCourseCatalogItem {
   updatedAt?: string | null;
 }
 
+export type KtnLectureTrackId =
+  | 'LO_MINI'
+  | 'LO_1'
+  | 'LO_2'
+  | 'LO_3'
+  | 'LO_4'
+  | 'LO_5'
+  | 'LO_6'
+  | 'LO_7'
+  | 'HSK_MINI'
+  | 'HSK'
+  | 'PHON_THE'
+  | 'ONE_PER_WEEK'
+  | 'ONE_ON_ONE'
+  | 'VAN_HOA_TH_THCS'
+  | 'VAN_HOA_THPT'
+  | 'OTHER';
+
+export interface KtnLectureTrackMeta {
+  id: KtnLectureTrackId;
+  labelVi: string;
+  labelEn: string;
+}
+
+export interface KtnLectureDeckItem {
+  id: string;
+  trackId: KtnLectureTrackId;
+  title: string;
+  lessonNumber: number | null;
+  description: string;
+  fileName: string;
+  fileSize: number;
+  sortOrder: number;
+  active: boolean;
+  uploadedByEmail?: string;
+  uploadedByName?: string;
+  uploadedByTier?: string;
+  updatedByEmail?: string;
+  updatedByName?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KtnLectureTeacherClassRef {
+  id: string;
+  name: string;
+  trackId: KtnLectureTrackId;
+  tracks: KtnLectureTrackId[];
+}
+
+export interface KtnLectureListResponse {
+  ok: boolean;
+  canManage: boolean;
+  tracks: KtnLectureTrackMeta[];
+  allowedTracks: KtnLectureTrackId[];
+  teacherClasses: KtnLectureTeacherClassRef[];
+  countsByTrack: Partial<Record<KtnLectureTrackId, number>>;
+  items: KtnLectureDeckItem[];
+}
+
+export interface KtnLectureLaunchResponse {
+  ok: boolean;
+  launchUrl: string;
+  expiresInSec: number;
+  lecture: KtnLectureDeckItem;
+}
+
 
 
 

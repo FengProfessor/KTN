@@ -43,6 +43,9 @@ import type {
   KtnForumQuestion,
   KtnHomework,
   KtnHomeworkAssignment,
+  KtnLectureDeckItem,
+  KtnLectureLaunchResponse,
+  KtnLectureListResponse,
   KtnLessonUnit,
   KtnMonthlyAttendanceSummaryResponse,
   KtnNotification,
@@ -6914,8 +6917,129 @@ export const ktnApi = {
       method: 'POST',
       body: JSON.stringify(payload)
     });
+  },
+
+  async getLectures(params?: { trackId?: string }): Promise<KtnLectureListResponse> {
+    const qs = new URLSearchParams();
+    if (params?.trackId && params.trackId !== 'ALL') {
+      qs.set('trackId', params.trackId);
+    }
+    const queryStr = qs.toString();
+    return ktnRequest<KtnLectureListResponse>(
+      `/api/ktn/lectures${queryStr ? `?${queryStr}` : ''}`
+    );
+  },
+
+  async uploadLecture(payload: {
+    trackId: string;
+    title: string;
+    lessonNumber?: number | null;
+    description?: string;
+    file: File;
+  }): Promise<{ ok: boolean; lecture: KtnLectureDeckItem }> {
+    const compressedBlob = await compressHtmlFileForUpload(payload.file);
+    const form = new FormData();
+    form.append('trackId', payload.trackId);
+    form.append('title', payload.title.trim());
+    if (payload.lessonNumber !== null && payload.lessonNumber !== undefined) {
+      form.append('lessonNumber', String(payload.lessonNumber));
+    }
+    form.append('description', String(payload.description || '').trim());
+    form.append('fileName', payload.file.name || 'lecture.html');
+    form.append('file', compressedBlob, `${payload.file.name || 'lecture.html'}.bin`);
+    return ktnRequest<{ ok: boolean; lecture: KtnLectureDeckItem }>('/api/ktn/lectures', {
+      method: 'POST',
+      body: form,
+      timeoutMs: 60000
+    });
+  },
+
+  async updateLecture(
+    id: string,
+    payload: {
+      trackId?: string;
+      title?: string;
+      lessonNumber?: number | null;
+      description?: string;
+      file?: File | null;
+    }
+  ): Promise<{ ok: boolean; lecture: KtnLectureDeckItem }> {
+    if (payload.file) {
+      const compressedBlob = await compressHtmlFileForUpload(payload.file);
+      const form = new FormData();
+      if (payload.trackId !== undefined) form.append('trackId', payload.trackId);
+      if (payload.title !== undefined) form.append('title', payload.title.trim());
+      if (payload.lessonNumber !== undefined) {
+        form.append('lessonNumber', payload.lessonNumber === null ? '' : String(payload.lessonNumber));
+      }
+      if (payload.description !== undefined) {
+        form.append('description', payload.description.trim());
+      }
+      form.append('fileName', payload.file.name || 'lecture.html');
+      form.append('file', compressedBlob, `${payload.file.name || 'lecture.html'}.bin`);
+      return ktnRequest<{ ok: boolean; lecture: KtnLectureDeckItem }>(
+        `/api/ktn/lectures/${encodeURIComponent(id)}`,
+        {
+          method: 'PATCH',
+          body: form,
+          timeoutMs: 60000
+        }
+      );
+    }
+    return ktnRequest<{ ok: boolean; lecture: KtnLectureDeckItem }>(
+      `/api/ktn/lectures/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          ...(payload.trackId !== undefined ? { trackId: payload.trackId } : {}),
+          ...(payload.title !== undefined ? { title: payload.title.trim() } : {}),
+          ...(payload.lessonNumber !== undefined ? { lessonNumber: payload.lessonNumber } : {}),
+          ...(payload.description !== undefined ? { description: payload.description.trim() } : {})
+        })
+      }
+    );
+  },
+
+  async deleteLecture(id: string): Promise<{ ok: boolean; deleted: boolean; id: string }> {
+    return ktnRequest<{ ok: boolean; deleted: boolean; id: string }>(
+      `/api/ktn/lectures/${encodeURIComponent(id)}`,
+      {
+        method: 'DELETE'
+      }
+    );
+  },
+
+  async launchLecture(id: string): Promise<KtnLectureLaunchResponse> {
+    return ktnRequest<KtnLectureLaunchResponse>(
+      `/api/ktn/lectures/${encodeURIComponent(id)}/launch`,
+      {
+        method: 'POST'
+      }
+    );
   }
 };
+
+/**
+ * Compresses an HTML lecture file with gzip (`application/octet-stream`) before
+ * uploading so edge WAF rules never false-positive on embedded `<script>` tags.
+ * Falls back cleanly to raw bytes if CompressionStream is unavailable (e.g. jsdom).
+ */
+export async function compressHtmlFileForUpload(file: File): Promise<Blob> {
+  const rawBuf = await file.arrayBuffer();
+  try {
+    if (typeof CompressionStream === 'function') {
+      const cs = new CompressionStream('gzip');
+      const writer = cs.writable.getWriter();
+      const writePromise = writer.write(new Uint8Array(rawBuf)).then(() => writer.close());
+      const compressedBuf = await new Response(cs.readable).arrayBuffer();
+      await writePromise;
+      return new Blob([compressedBuf], { type: 'application/octet-stream' });
+    }
+  } catch {
+    // Fallback to raw octet-stream bytes
+  }
+  return new Blob([rawBuf], { type: 'application/octet-stream' });
+}
 
 export class KtnApiClient {
   async fetchWithAuth<T>(

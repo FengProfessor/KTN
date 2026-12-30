@@ -18,6 +18,7 @@ import {
   Gamepad2,
   Layers,
   PenSquare,
+  Presentation,
   Sparkles,
   LucideIcon,
 } from 'lucide-react';
@@ -174,6 +175,14 @@ export const roleNavigation: Record<UserRole, RoleNavigationDef> = {
         matchPrefix: ['/teacher/classes', '/teacher/assign', '/teacher/grading'],
       },
       {
+        to: '/lectures',
+        label: 'Bài giảng',
+        icon: Presentation,
+        testId: 'nav-lectures',
+        mobileTestId: 'mobile-nav-lectures',
+        matchPrefix: ['/lectures'],
+      },
+      {
         to: '/games',
         label: 'Trò chơi',
         icon: Gamepad2,
@@ -214,6 +223,13 @@ export const roleNavigation: Record<UserRole, RoleNavigationDef> = {
         icon: Users,
         testId: 'nav-teacher-classes',
         matchPrefix: ['/teacher/classes', '/teacher/assign', '/teacher/grading'],
+      },
+      {
+        to: '/lectures',
+        label: 'Bài giảng',
+        icon: Presentation,
+        testId: 'nav-lectures',
+        matchPrefix: ['/lectures'],
       },
       {
         to: '/games',
@@ -338,6 +354,13 @@ export const roleNavigation: Record<UserRole, RoleNavigationDef> = {
         icon: GraduationCap,
         testId: 'nav-admin-classes',
         matchPrefix: ['/admin/classes'],
+      },
+      {
+        to: '/admin/lectures',
+        label: 'Bài giảng',
+        icon: Presentation,
+        testId: 'nav-admin-lectures',
+        matchPrefix: ['/admin/lectures', '/lectures'],
       },
       {
         to: '/admin/teachers',
@@ -554,6 +577,13 @@ export function getRoleNavigation(
           matchPrefix: ['/admin/classes'],
         },
         {
+          to: '/admin/lectures',
+          label: isEn ? 'Lectures' : 'Bài giảng',
+          icon: Presentation,
+          testId: 'nav-admin-lectures',
+          matchPrefix: ['/admin/lectures', '/lectures'],
+        },
+        {
           to: '/admin/teachers',
           label: isEn ? 'Teachers' : 'Giáo viên',
           icon: Users,
@@ -735,6 +765,14 @@ export function getRoleNavigation(
           matchPrefix: ['/teacher/classes', '/teacher/assign', '/teacher/grading'],
         },
         {
+          to: '/lectures',
+          label: 'Lectures',
+          icon: Presentation,
+          testId: 'nav-lectures',
+          mobileTestId: 'mobile-nav-lectures',
+          matchPrefix: ['/lectures'],
+        },
+        {
           to: '/games',
           label: 'Games',
           icon: Gamepad2,
@@ -775,6 +813,13 @@ export function getRoleNavigation(
           icon: Users,
           testId: 'nav-teacher-classes',
           matchPrefix: ['/teacher/classes', '/teacher/assign', '/teacher/grading'],
+        },
+        {
+          to: '/lectures',
+          label: 'Lectures',
+          icon: Presentation,
+          testId: 'nav-lectures',
+          matchPrefix: ['/lectures'],
         },
         {
           to: '/games',
@@ -899,6 +944,13 @@ export function getRoleNavigation(
           icon: GraduationCap,
           testId: 'nav-admin-classes',
           matchPrefix: ['/admin/classes'],
+        },
+        {
+          to: '/admin/lectures',
+          label: 'Lectures',
+          icon: Presentation,
+          testId: 'nav-admin-lectures',
+          matchPrefix: ['/admin/lectures', '/lectures'],
         },
         {
           to: '/admin/teachers',

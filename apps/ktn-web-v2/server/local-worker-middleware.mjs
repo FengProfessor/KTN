@@ -3020,7 +3020,8 @@ export function createLocalWorkerHarness() {
           ktn_chat_read_states: 'id',
           ktn_parent_meeting_settings: 'id',
           ktn_parent_meeting_class_configs: 'class_code',
-          ktn_parent_meeting_events: 'id'
+          ktn_parent_meeting_events: 'id',
+          ktn_lecture_decks: 'id'
         };
         const defaultPk = pkByTable[table] || 'id';
         const out = [];

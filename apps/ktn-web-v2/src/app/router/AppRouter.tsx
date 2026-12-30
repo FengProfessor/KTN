@@ -38,6 +38,11 @@ const AdminWorkspace = lazyWithRetry(() =>
 const AdminForumPage = lazyWithRetry(() =>
   import('@/features/admin/components/AdminForumPage').then((m) => ({ default: m.AdminForumPage }))
 );
+const LectureLibraryPage = lazyWithRetry(() =>
+  import('@/features/lectures/LectureLibraryPage').then((m) => ({
+    default: m.LectureLibraryPage,
+  }))
+);
 const FlashcardsPage = lazyWithRetry(() =>
   import('@/features/flashcards/components/FlashcardsPage').then((m) => ({ default: m.FlashcardsPage }))
 );
@@ -458,6 +463,22 @@ export const AppRouter: React.FC = () => {
             element={
               <RequireRole allowed={['teacher', 'admin']}>
                 <TeacherWorkspace />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="lectures"
+            element={
+              <RequireRole allowed={['teacher', 'admin']}>
+                <LectureLibraryPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="admin/lectures"
+            element={
+              <RequireRole allowed={['admin']}>
+                <LectureLibraryPage />
               </RequireRole>
             }
           />

@@ -396,6 +396,15 @@ export const AdminHome: React.FC = () => {
         />
 
         <QuickActionTile
+          icon={BookOpen}
+          label={tr('Kho bài giảng', 'Lecture Library')}
+          status={tr('Đăng tải & quản lý theo lộ', 'Upload & manage by track')}
+          accent="red"
+          testId="admin-quick-lectures"
+          onClick={() => navigate('/admin/lectures')}
+        />
+
+        <QuickActionTile
           icon={UserCheck}
           label={tr('Giáo viên', 'Teachers')}
           status={tr('Danh sách & phân lớp', 'Roster & classes')}

@@ -3,6 +3,15 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.42] - 2026-12-30
+
+### Added
+- **Kho bài giảng HTML theo Lộ (chỉ trình chiếu, không cho tải xuống)**:
+  - Quản lý (`senior` & `ops`) có thể đăng tải (tự nén gzip tránh chặn nhầm WAF), chỉnh sửa, thay tệp `.html` (tối đa 25 MB) và xóa bài giảng theo 16 lộ chuẩn (`Lộ Mini`, `Lộ 1`–`Lộ 7`, `HSK Mini`, `HSK`, `Phồn Thể`, `1 Buổi/Tuần`, `Kèm 1-1`, `Văn hóa TH/THCS`, `Văn hóa THPT`, `Khác`).
+  - Giáo viên chỉ xem và trình chiếu bài giảng thuộc đúng lộ lớp đang phụ trách (bao gồm lớp nâng cấp, lớp `1BT-`/`1V1-` có kèm tên lộ và lớp dạy thay còn hiệu lực); vai trò khác bị chặn ở cả giao diện lẫn máy chủ.
+  - Bảo vệ chống tải: lưu tệp riêng tại phân khu `lecture-decks/`, mở bằng phiên ngắn hạn 180 giây (`POST /api/ktn/lectures/:id/launch` → `GET /api/ktn/lectures/:id/view?mt=...`), kiểm tra `Sec-Fetch-Dest: iframe`/`Referer`, khung `sandbox="allow-scripts allow-forms allow-presentation"` (tắt `allow-downloads`, `allow-same-origin`, `allow-popups`, `allow-top-navigation`), watermark người xem và chặn chuột phải/copy/in/lưu.
+  - Bổ sung migration `supabase/migrations/20261230_ktn_lecture_decks.sql` (kèm fallback `ktn_dlp_alerts`), route `/lectures` & `/admin/lectures`, lối tắt **"Kho bài giảng"** trên `AdminHome`, và 2 bộ kiểm thử hành vi (`lecture-library-worker.test.ts`, `lecture-library-ui.test.tsx`).
+
 ## [3.14.40] - 2026-12-30
 
 ### Fixed & Hardened

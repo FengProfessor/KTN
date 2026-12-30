@@ -536,7 +536,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push, X-KTN-Client-Screen',
   'Access-Control-Expose-Headers': 'X-KTN-Request-Id',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v3.14.40'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.42'
 };
 
 // ============================================================================
@@ -1120,6 +1120,7 @@ function invalidateHotReadCachesForMutation(path, ctx = null) {
     p.startsWith('/api/ktn/ai') ||
     p.startsWith('/api/ktn/flashcards') ||
     p.startsWith('/api/ktn/parent-meetings') ||
+    p.startsWith('/api/ktn/lectures') ||
     p.startsWith('/api/ktn/auth/')
   ) {
     return;
@@ -19683,6 +19684,23 @@ const parentMeetingDependencies = {
   chunkArray
 };
 
+const lectureLibraryDependencies = {
+  supabaseRequest,
+  fetchAllSupabaseRows,
+  extractSessionFromRequest,
+  jsonResponse,
+  normalizeEmail,
+  getTeacherAssignedClassCodes,
+  loadActiveTeacherSubstituteClassCodes,
+  signMediaToken,
+  verifyMediaToken,
+  getMediaSecret,
+  recordAdminAuditLog,
+  isSupabaseTableUnavailable,
+  markSupabaseTableUnavailable,
+  getVnDateTimeParts
+};
+
 const blogDependencies = {
   supabaseRequest,
   jsonResponse,
@@ -24351,6 +24369,11 @@ export default {
     if (path === '/api/ktn/parent-meetings' || path.startsWith('/api/ktn/parent-meetings/')) {
       const { handleParentMeetingRequest } = await import('./parent-meeting-worker.mjs');
       return handleParentMeetingRequest(request, env, ctx, parentMeetingDependencies);
+    }
+
+    if (path === '/api/ktn/lectures' || path.startsWith('/api/ktn/lectures/')) {
+      const { handleLectureLibraryRequest } = await import('./lecture-library-worker.mjs');
+      return handleLectureLibraryRequest(request, env, ctx, lectureLibraryDependencies);
     }
 
     if (path === '/api/ktn/arena' || path.startsWith('/api/ktn/arena/')) {

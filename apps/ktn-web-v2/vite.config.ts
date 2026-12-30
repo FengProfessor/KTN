@@ -25,6 +25,44 @@ function serveShakaVendorBundle(
 
 function ktnLocalWorkerPlugin() {
   const harness = createLocalWorkerHarness();
+  const devR2Store = new Map<string, { data: Uint8Array; httpMetadata?: Record<string, string> }>();
+  if (!harness.env.KTN_MEDIA_R2) {
+    harness.env.KTN_MEDIA_R2 = {
+      async put(key: string, value: ArrayBuffer | Uint8Array | string, opts?: { httpMetadata?: Record<string, string> }) {
+        const bytes =
+          typeof value === 'string'
+            ? new TextEncoder().encode(value)
+            : value instanceof Uint8Array
+              ? new Uint8Array(value)
+              : new Uint8Array(value);
+        devR2Store.set(String(key), { data: bytes, httpMetadata: opts?.httpMetadata });
+        return { key, size: bytes.byteLength };
+      },
+      async get(key: string) {
+        const entry = devR2Store.get(String(key));
+        if (!entry) return null;
+        return {
+          key,
+          size: entry.data.byteLength,
+          httpMetadata: entry.httpMetadata,
+          async arrayBuffer() {
+            return entry.data.slice().buffer;
+          },
+          async text() {
+            return new TextDecoder().decode(entry.data);
+          },
+        };
+      },
+      async head(key: string) {
+        const entry = devR2Store.get(String(key));
+        if (!entry) return null;
+        return { key, size: entry.data.byteLength, httpMetadata: entry.httpMetadata };
+      },
+      async delete(key: string) {
+        devR2Store.delete(String(key));
+      },
+    };
+  }
   return {
     name: 'ktn-local-worker-bff',
     configureServer(server: { middlewares: { use: (fn: unknown) => void } }) {

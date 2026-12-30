@@ -211,6 +211,17 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
   }, [thread?.id, thread?.owner_email, thread?.follow_up_at]);
 
   useEffect(() => {
+    if (!showTemplates) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowTemplates(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showTemplates]);
+
+  useEffect(() => {
     if (typeof messagesEndRef.current?.scrollIntoView === 'function') {
       messagesEndRef.current.scrollIntoView({ behavior: 'auto', block: 'end' });
     }
@@ -970,6 +981,52 @@ export const ConsultationThreadPane: React.FC<ConsultationThreadPaneProps> = ({
                 )}
               </div>
             )}
+
+            {(() => {
+              const tm =
+                thread.ticket_meta && typeof thread.ticket_meta === 'object'
+                  ? (thread.ticket_meta as Record<string, unknown>)
+                  : null;
+              const tSummary = typeof tm?.summary === 'string' ? tm.summary.trim() : '';
+              const tDetails = typeof tm?.details === 'string' ? tm.details.trim() : '';
+              const tClassCode = typeof tm?.classCode === 'string' ? tm.classCode.trim() : '';
+              const tPreferredDate =
+                typeof tm?.preferredDate === 'string' ? tm.preferredDate.trim() : '';
+              if (!tSummary && !tDetails && !tClassCode && !tPreferredDate) return null;
+              return (
+                <div
+                  data-testid="crm-ticket-summary-card"
+                  className="space-y-1 rounded-lg border border-amber-200 bg-amber-50/70 p-2 text-[11px] text-amber-950"
+                >
+                  <p className="font-bold text-amber-900">
+                    {tr('Phiếu hỗ trợ', 'Support ticket')}
+                    {thread.ticket_code ? ` · ${thread.ticket_code}` : ''}
+                  </p>
+                  {tSummary && (
+                    <p className="whitespace-pre-wrap break-words text-amber-950">{tSummary}</p>
+                  )}
+                  {tDetails && (
+                    <p className="whitespace-pre-wrap break-words text-[10px] text-amber-900">
+                      {tDetails}
+                    </p>
+                  )}
+                  {(tClassCode || tPreferredDate) && (
+                    <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-amber-900">
+                      {tClassCode && (
+                        <span>
+                          {tr('Mã lớp:', 'Class:')} <strong>{tClassCode}</strong>
+                        </span>
+                      )}
+                      {tPreferredDate && (
+                        <span>
+                          {tr('Ngày mong muốn:', 'Preferred date:')} <strong>{tPreferredDate}</strong>
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {thread.lead_meta && Object.keys(thread.lead_meta).length > 0 && (
               <div className="flex flex-wrap gap-1 text-[10px]">

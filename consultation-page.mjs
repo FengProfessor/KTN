@@ -33,6 +33,7 @@ function browser(staffMode, full, initialLang) {
   let filter = '';
   let requestId = '';
   let checkoutOrder = '';
+  let lastThreadData = null;
   let rendering = false;
   const topSafeSessGet = k => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } };
   const topSafeSessSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch {} };
@@ -297,7 +298,7 @@ function browser(staffMode, full, initialLang) {
     let sendQuickHandler = null;
     let activeBotFlow = null;
     let lastRecommendedCourseId = '';
-    let lastThreadData = null;
+    lastThreadData = null;
     let currentStatus = 'bot';
     const buildFlowRootButtons = flow => {
       const rb = flow?.root_buttons;
@@ -1229,7 +1230,7 @@ export function consultationPublicWidgetScript() {
     var style = document.createElement('style');
     style.textContent =
       ':host{all:initial;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}' +
-      '.ktn-chat-wrap{position:fixed;right:84px;bottom:max(24px,env(safe-area-inset-bottom,24px));z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:10px}' +
+      '.ktn-chat-wrap{position:fixed;right:96px;bottom:max(24px,env(safe-area-inset-bottom,24px));z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:10px}' +
       '.ktn-chat-fab{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#991B1B,#7F1D1D);color:#fff;font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 10px 28px rgba(127,29,29,.32);transition:transform .16s ease,box-shadow .16s ease}' +
       '.ktn-chat-fab:hover{transform:translateY(-1px);box-shadow:0 14px 32px rgba(127,29,29,.4)}' +
       '.ktn-chat-panel{display:none;flex-direction:column;width:390px;max-width:calc(100vw - 24px);height:min(600px,calc(100vh - 96px));height:min(600px,calc(100dvh - 96px));background:#fff;border:1px solid #e7dad1;border-radius:18px;overflow:hidden;box-shadow:0 20px 48px rgba(28,25,23,.22)}' +

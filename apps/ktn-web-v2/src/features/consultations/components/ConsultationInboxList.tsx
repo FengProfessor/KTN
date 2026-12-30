@@ -244,14 +244,15 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
         </div>
 
         {/* 4 Smart Folders (Meta Business Suite style) */}
-        <div className="grid grid-cols-4 gap-1 rounded-xl bg-stone-100 p-0.5" data-testid="crm-quick-status-pills">
+        <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.95fr)_minmax(0,0.95fr)] gap-0.5 rounded-xl bg-stone-100 p-0.5" data-testid="crm-quick-status-pills">
           {quickStatusPills.map((s) => (
             <button
               key={s.value || 'all-status'}
               type="button"
               data-testid={`crm-quick-status-${s.value || 'all'}`}
+              title={s.label}
               onClick={() => onStatusChange(s.value)}
-              className={`truncate rounded-lg px-1.5 py-1 text-[11px] font-bold transition-colors ${
+              className={`truncate rounded-lg px-1 py-1 text-[10.5px] font-bold transition-colors ${
                 statusFilter === s.value
                   ? 'bg-white text-red-900 shadow-2xs'
                   : 'text-stone-600 hover:text-stone-900'
@@ -518,7 +519,7 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
                   </p>
 
                   {/* Row 3: Category pill + phone + source/owner + ghost claim */}
-                  <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
                     <div className="flex min-w-0 flex-wrap items-center gap-1">
                       <span className={`rounded border px-1.5 py-0 text-[10px] font-bold leading-4 ${catMeta.badgeClass}`}>
                         {catMeta.label}
@@ -570,7 +571,7 @@ export const ConsultationInboxList: React.FC<ConsultationInboxListProps> = ({
                           e.stopPropagation();
                           void onClaim(item.id);
                         }}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-300 bg-white px-2 py-0.5 text-[10px] font-bold text-red-800 hover:bg-red-50 disabled:opacity-50"
+                        className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-300 bg-white px-2 py-0.5 text-[10px] font-bold text-red-800 hover:bg-red-50 disabled:opacity-50"
                       >
                         <UserCheck className="h-2.5 w-2.5" />
                         <span>{tr('Nhận ca', 'Claim')}</span>

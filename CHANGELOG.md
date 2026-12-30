@@ -3,6 +3,15 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.43] - 2026-12-30
+
+### Fixed & Hardened
+- **Sửa lỗi P0 `lastThreadData is not defined` trên `/tu-van` (`consultation-page.mjs`)**: Đưa khai báo `let lastThreadData = null;` lên phạm vi `browser()` để `checkout()` luôn đọc an toàn `lastThreadData?.orders`, khôi phục hoàn toàn form đăng ký & tạo mã VietQR tự động; dịch widget nổi `Tư vấn & Hỗ trợ` từ `right:84px` sang `right:96px` trên desktop để tách rõ khỏi cụm nút `0đ`.
+- **Hiển thị đầy đủ nội dung phiếu hỗ trợ ở Backend & CRM (`consultation-worker.mjs`, `ConsultationThreadPane.tsx`)**: Ghi thêm tin nhắn tóm tắt `[Phiếu hỗ trợ KTN-... · Danh mục] ...` khi khách gửi `POST /api/ktn/consultations/web/ticket` (bọc `.catch(() => null)` an toàn) và hiển thị thẻ `crm-ticket-summary-card` (`summary`, `details`, `classCode`, `preferredDate`) ở cột phải CRM.
+- **Sửa grounding 2 ý Trẻ em + Người đi làm 1:1 (`consultation-chatbot.mjs`)**: Giữ `adult11` và mức giá `963.000đ`/`1.500.000đ` khi câu hỏi có ý người đi làm tường minh, vẫn giữ chặn nghiêm cho câu hỏi thuần trẻ em 1:1.
+- **Chống gửi lặp CRM & tinh gọn UI (`ConsultationCrmWorkspace.tsx`, `ConsultationInboxList.tsx`, `ConsultationThreadPane.tsx`, `public-i18n-runtime.js`)**: Thêm khóa `sendingMessageRef` + tái sử dụng `requestId` khi thử lại cùng nội dung; thêm phím `Escape` đóng popover `Mẫu câu`; thêm `title` & tỷ lệ cột hợp lý cho 4 tab lọc nhanh + `flex-wrap`/`ml-auto` cho hàng SĐT & nút `Nhận ca`; dời nút fallback `VI EN` trên trang izTeach xuống góc dưới-trái để không đè nút `Đăng ký`.
+- **Kiểm thử hồi quy hành vi (`consultation-qa-e2e-fixes-worker.test.ts`, `consultation-qa-e2e-fixes-ui.test.tsx`)**: Đăng ký đủ 7 ca test hành vi thật vào `test:unit:ci` và ghi nhận `L-016` vào `docs/lessons.md`.
+
 ## [3.14.42] - 2026-12-30
 
 ### Added

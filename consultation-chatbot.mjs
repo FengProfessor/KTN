@@ -1545,10 +1545,14 @@ export function simulateAiReply({
   }
 
   const topics = slice.topics || [];
+  const hasExplicitAdultRequest = Boolean(
+    isAdultTutoringRequest(safeQuestion) || topics.includes('adult_1_1')
+  );
   const isChild11 = Boolean(
-    leadMeta?.child11 ||
-    (leadMeta?.flow === 'parent_child' && /\b(?:1\s*kem\s*1|1\s*:\s*1|1\s+1|gia\s*su)\b/.test(norm)) ||
-    (!isAdultTutoringRequest(safeQuestion) && /\b(?:be|con|chau|tre em|thieu nhi|child|kid)\b/.test(norm) && /\b(?:1\s*kem\s*1|1\s*:\s*1|1\s+1|gia\s*su|tutor)\b/.test(norm))
+    !hasExplicitAdultRequest &&
+    (leadMeta?.child11 ||
+      (leadMeta?.flow === 'parent_child' && /\b(?:1\s*kem\s*1|1\s*:\s*1|1\s+1|gia\s*su)\b/.test(norm)) ||
+      (/\b(?:be|con|chau|tre em|thieu nhi|child|kid)\b/.test(norm) && /\b(?:1\s*kem\s*1|1\s*:\s*1|1\s+1|gia\s*su|tutor)\b/.test(norm)))
   );
 
   const allowlist = buildFactAllowlist(slice, verifiedCustomer);
@@ -2339,9 +2343,13 @@ export async function runHybridChatbot({
     });
     ticketIntent = buildTicketIntent(text, knowledgeSlice, lead, verifiedCustomer);
 
+    const hasExplicitAdultRequest = Boolean(
+      lead.adult11 || isAdultTutoringRequest(safeQuestion) || knowledgeSlice.topics.includes('adult_1_1')
+    );
     const isChild11 = Boolean(
-      lead.child11 ||
-      (updatedMeta.flow === 'parent_child' && /\b(?:1\s*kem\s*1|1\s*:\s*1|1\s+1|gia\s*su)\b/.test(normalizeText(safeQuestion)))
+      !hasExplicitAdultRequest &&
+      (lead.child11 ||
+        (updatedMeta.flow === 'parent_child' && /\b(?:1\s*kem\s*1|1\s*:\s*1|1\s+1|gia\s*su)\b/.test(normalizeText(safeQuestion))))
     );
 
     const factAllowlist = knowledgeSlice.factAllowlist || buildFactAllowlist(knowledgeSlice, verifiedCustomer);

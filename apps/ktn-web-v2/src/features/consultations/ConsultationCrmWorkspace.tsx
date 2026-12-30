@@ -198,6 +198,8 @@ export const ConsultationCrmWorkspace: React.FC = () => {
   const [pushBusy, setPushBusy] = useState(false);
   const [testingPush, setTestingPush] = useState(false);
   const lastAlertStampRef = useRef<string>('');
+  const sendingMessageRef = useRef(false);
+  const pendingReplyIdRef = useRef<{ key: string; requestId: string } | null>(null);
 
   const [demoInbox, setDemoInbox] = useState<ConsultationInboxItem[]>(DEMO_INBOX);
   const [demoMessages, setDemoMessages] =
@@ -209,6 +211,7 @@ export const ConsultationCrmWorkspace: React.FC = () => {
     setEarlierMessages([]);
     setEarlierOffset(0);
     setHasMoreEarlier(null);
+    pendingReplyIdRef.current = null;
   }, [selectedId]);
 
   const profileQuery = useQuery({
@@ -834,11 +837,21 @@ export const ConsultationCrmWorkspace: React.FC = () => {
 
   const handleSendMessage = async () => {
     const clean = draftText.trim();
-    if (!clean || !selectedId) return;
-    const requestId =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `req-${Date.now()}`;
+    if (!clean || !selectedId || opMutation.isPending || sendingMessageRef.current) return;
+    let requestId: string | undefined;
+    if (composerMode === 'reply') {
+      const replyKey = `${selectedId}::${clean}`;
+      if (pendingReplyIdRef.current?.key === replyKey) {
+        requestId = pendingReplyIdRef.current.requestId;
+      } else {
+        requestId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `req-${Date.now()}`;
+        pendingReplyIdRef.current = { key: replyKey, requestId };
+      }
+    }
+    sendingMessageRef.current = true;
     try {
       await opMutation.mutateAsync({
         op: composerMode,
@@ -847,8 +860,13 @@ export const ConsultationCrmWorkspace: React.FC = () => {
             ? { body: clean, request_id: requestId }
             : { body: clean },
       });
+      if (composerMode === 'reply') {
+        pendingReplyIdRef.current = null;
+      }
     } catch {
       // handled by opMutation onError toast; draftText preserved
+    } finally {
+      sendingMessageRef.current = false;
     }
   };
 

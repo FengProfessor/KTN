@@ -1465,8 +1465,8 @@
       nav.appendChild(btn);
     } else if (document.body) {
       btn.style.position = 'fixed';
-      btn.style.top = '12px';
-      btn.style.right = '14px';
+      btn.style.bottom = '18px';
+      btn.style.left = '16px';
       btn.style.zIndex = '2147482000';
       btn.style.boxShadow = '0 4px 14px rgba(0,0,0,.12)';
       document.body.appendChild(btn);

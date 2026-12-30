@@ -1193,6 +1193,28 @@ async function customerRoute(suffix, request, env, ctx, deps, store) {
       preferredDate,
       classCode
     });
+    const ticketCategoryLabels = {
+      tuyen_sinh: 'Tuyển sinh',
+      nghi_hoc: 'Nghỉ học',
+      hoc_bu: 'Học bù',
+      bao_luu: 'Bảo lưu',
+      hoc_phi: 'Học phí',
+      khieu_nai: 'Khiếu nại',
+      ky_thuat: 'Kỹ thuật',
+      khac: 'Khác'
+    };
+    const ticketCode = created.ticket?.ticketCode || '';
+    const catLabel = ticketCategoryLabels[created.ticket?.category || category] || 'Hỗ trợ';
+    const ticketMsgParts = [
+      `[Phiếu hỗ trợ ${ticketCode} · ${catLabel}] ${summary}`,
+      classCode ? `· Lớp: ${classCode}` : '',
+      preferredDate ? `· Ngày mong muốn: ${preferredDate}` : ''
+    ].filter(Boolean);
+    const ticketMsgBody = ticketMsgParts.join(' ') + (details ? `\nChi tiết: ${details}` : '');
+    await action(store, id, 'customer', {
+      body: tidy(ticketMsgBody, 3900),
+      external_id: 'ticket:' + id + ':' + (ticketCode || Date.now())
+    }).catch(() => null);
     return deps.jsonResponse({ ok: true, ticket: created.ticket }, 201, { 'Cache-Control': 'no-store' });
   }
   if (suffix === 'web/thread' && method === 'GET') {

@@ -3,6 +3,14 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.38] - 2026-12-30
+
+### Fixed & Hardened
+- **Chặn lỗi giả `HTTP 503 R2_NOT_ENABLED` trên `PUT /api/ktn/r2/put?mt` & dự phòng Supabase Storage `ktn-media` (`r2-media-worker.mjs`, `cloudflare-worker-sw-proxy.js`, `blog-worker.mjs`)**:
+  - Đưa bước xác thực chữ ký token `verifyR2UploadToken(?mt)`, kiểm tra tiền tố `SAFE_R2_KEY_REGEX`, kích thước `Content-Length` và chặn tệp script/HTML/SVG lên **trước** bước kiểm tra R2 binding để mọi request khách vãng lai / token giả hoặc hết hạn trả đúng `403 INVALID_R2_UPLOAD_TOKEN` thay vì bắn cảnh báo `503 R2_NOT_ENABLED` lên Watchdog.
+  - Khi token `r2put` hợp lệ nhưng chưa gắn `KTN_MEDIA_R2` (hoặc vừa cập nhật Worker trong cửa sổ 15 phút TTL của presign), `handleR2DirectPut` tự động lưu dự phòng vào Supabase Storage `ktn-media` (cả chế độ buffer `<= 4 MiB` và stream `> 4 MiB` kèm kiểm tra magic bytes HTML/SVG); đồng thời siết `resolveR2Bucket` & các nhánh presign kiểm tra `typeof bucket.put === 'function'` và ánh xạ phản hồi `400 Object not found` từ Supabase Storage trên `/api/ktn/media/r2/*` về đúng `404`.
+- **Kiểm thử hồi quy hành vi (`v3-14-38-r2-put-guest-503-regression.test.ts`, `apps/ktn-web-v2/package.json`, `docs/lessons.md`)**: Bổ sung 3 bài test hành vi chạy Worker thật kiểm chứng chặn guest `403` không sinh cảnh báo Watchdog 5xx, fallback Supabase Storage `ktn-media` cho cả buffer & stream, ánh xạ `404` cho tệp thiếu và giữ nguyên phân quyền 6 vai trò (`L-014`).
+
 ## [3.14.37] - 2026-12-28
 
 ### Added & Hardened

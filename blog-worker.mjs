@@ -1962,7 +1962,11 @@ export async function handleBlogRequest(request, env, ctx, deps) {
       const s3Key = `resource/${mediaKey}`;
       const maxBytes = isGiftUpload ? MAX_GIFT_FILE_BYTES : MAX_BLOG_IMAGE_BYTES;
 
-      if (env?.KTN_MEDIA_R2 && typeof deps?.buildR2PresignResponse === 'function') {
+      const hasActiveR2BlogPut = Boolean(
+        (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function') ||
+          (env?.KTN_MEDIA_BUCKET && typeof env.KTN_MEDIA_BUCKET.put === 'function')
+      );
+      if (hasActiveR2BlogPut && typeof deps?.buildR2PresignResponse === 'function') {
         const r2Payload = await deps.buildR2PresignResponse(url, env, {
           r2Key: mediaKey,
           fileType,

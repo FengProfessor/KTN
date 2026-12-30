@@ -536,7 +536,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push, X-KTN-Client-Screen',
   'Access-Control-Expose-Headers': 'X-KTN-Request-Id',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v3.14.37'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.38'
 };
 
 // ============================================================================
@@ -25853,7 +25853,13 @@ export default {
           if (cachedRes) return cachedRes;
         }
 
-        if (env?.KTN_MEDIA_R2) {
+        const activeR2ReadBucket =
+          env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.get === 'function'
+            ? env.KTN_MEDIA_R2
+            : env?.KTN_MEDIA_BUCKET && typeof env.KTN_MEDIA_BUCKET.get === 'function'
+              ? env.KTN_MEDIA_BUCKET
+              : null;
+        if (activeR2ReadBucket) {
           let r2Range = undefined;
           let requestedStart = 0;
           let requestedEnd = undefined;
@@ -25870,7 +25876,7 @@ export default {
               }
             }
           }
-          const obj = await env.KTN_MEDIA_R2.get(safeKey, r2Range ? { range: r2Range } : undefined);
+          const obj = await activeR2ReadBucket.get(safeKey, r2Range ? { range: r2Range } : undefined);
           if (obj) {
             const resHeaders = new Headers(CORS_HEADERS);
             applySafeR2SecurityHeaders(resHeaders, obj.httpMetadata?.contentType || 'application/octet-stream');
@@ -25980,9 +25986,22 @@ export default {
           if (sbRes && sbRes.status === 404) {
             return new Response(null, { status: 404, headers: CORS_HEADERS });
           }
+          if (sbRes && sbRes.status === 400) {
+            if (request.method === 'HEAD') {
+              return new Response(null, { status: 404, headers: CORS_HEADERS });
+            }
+            const sbErrText = await sbRes.text().catch(() => '');
+            if (/not_found|object not found|bucket not found|"statuscode"\s*:\s*"?404"?/i.test(sbErrText)) {
+              return new Response(null, { status: 404, headers: CORS_HEADERS });
+            }
+          }
+          if (!sbRes || sbRes.status >= 500) {
+            return jsonResponse({ ok: false, error: 'MEDIA_UPSTREAM_UNAVAILABLE' }, 502);
+          }
+          return new Response(null, { status: 404, headers: CORS_HEADERS });
         }
 
-        if (!env?.KTN_MEDIA_R2) {
+        if (!activeR2ReadBucket) {
           return jsonResponse({ ok: false, error: 'R2_NOT_ENABLED' }, 503);
         }
         return new Response(null, { status: 404, headers: CORS_HEADERS });
@@ -39910,7 +39929,11 @@ export default {
           ? `${safeProofCls}-${cleanName}`
           : cleanName;
       const mediaKey = `${mediaFolder}/${vendorId}/${studentFolder}/${Date.now()}-${randSuffix}-${proofFileSeg}`;
-      if (env?.KTN_MEDIA_R2) {
+      const hasActiveR2HwPut = Boolean(
+        (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function') ||
+          (env?.KTN_MEDIA_BUCKET && typeof env.KTN_MEDIA_BUCKET.put === 'function')
+      );
+      if (hasActiveR2HwPut) {
         const r2Payload = await buildR2PresignResponse(url, env, {
           r2Key: mediaKey,
           fileType,
@@ -40006,7 +40029,11 @@ export default {
             : 'chat';
       const randSuffix = crypto.randomUUID().replace(/-/g, '').slice(0, 12);
       const mediaKey = `${mediaFolder}/${vendorId}/${userFolder}/${Date.now()}-${randSuffix}-${cleanName}`;
-      if (env?.KTN_MEDIA_R2) {
+      const hasActiveR2MediaPut = Boolean(
+        (env?.KTN_MEDIA_R2 && typeof env.KTN_MEDIA_R2.put === 'function') ||
+          (env?.KTN_MEDIA_BUCKET && typeof env.KTN_MEDIA_BUCKET.put === 'function')
+      );
+      if (hasActiveR2MediaPut) {
         const r2Payload = await buildR2PresignResponse(url, env, {
           r2Key: mediaKey,
           fileType,

@@ -120,8 +120,9 @@ const isolateFingerprintLocks = new Map();
 const recentRequestIdFingerprints = new Map();
 
 function getNowMs(deps) {
-  if (deps && typeof deps.nowMs === 'function') {
-    const v = Number(deps.nowMs());
+  const fn = deps && (typeof deps.nowMs === 'function' ? deps.nowMs : typeof deps.getNowMs === 'function' ? deps.getNowMs : null);
+  if (fn) {
+    const v = Number(fn());
     if (Number.isFinite(v)) return v;
   }
   return Date.now();

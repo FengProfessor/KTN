@@ -6,12 +6,26 @@ const SAFE_R2_KEY_REGEX = /^(homeworks|forum|chat|blog|session-proofs)\//i;
 const DEFAULT_MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
 const STREAM_THRESHOLD_BYTES = 4 * 1024 * 1024;
 
+function isR2BucketBinding(candidate) {
+  return Boolean(
+    candidate &&
+      typeof candidate === 'object' &&
+      (typeof candidate.put === 'function' ||
+        typeof candidate.get === 'function' ||
+        typeof candidate.delete === 'function' ||
+        typeof candidate.head === 'function')
+  );
+}
+
 /**
  * Resolves the configured Cloudflare R2 bucket binding, preferring `KTN_MEDIA_R2`
  * while keeping backward compatibility with `KTN_MEDIA_BUCKET`.
+ * Ignores accidental string/boolean environment variables lacking R2 bucket methods.
  */
 export function resolveR2Bucket(env) {
-  return env?.KTN_MEDIA_R2 || env?.KTN_MEDIA_BUCKET || null;
+  if (isR2BucketBinding(env?.KTN_MEDIA_R2)) return env.KTN_MEDIA_R2;
+  if (isR2BucketBinding(env?.KTN_MEDIA_BUCKET)) return env.KTN_MEDIA_BUCKET;
+  return null;
 }
 
 /**
@@ -54,22 +68,12 @@ export async function deleteR2AttachmentByUrl(env, rawUrl, parseChatAttachmentUr
 }
 
 /**
- * Handles signed direct R2 PUT/POST uploads, streaming payloads directly into R2
- * when `Content-Length` is known to avoid buffering up to 50 MiB in Worker memory.
+ * Handles signed direct R2 PUT/POST uploads, verifying the HMAC `?mt=` token and
+ * safety invariants before checking storage bindings, and seamlessly falling back
+ * to Supabase Storage (`ktn-media`) when `KTN_MEDIA_R2` is unbound.
  */
 export async function handleR2DirectPut(request, url, env, deps) {
   const { jsonResponse, verifyR2UploadToken, getMediaSecret } = deps;
-  const bucket = resolveR2Bucket(env);
-  if (!bucket || typeof bucket.put !== 'function') {
-    return jsonResponse(
-      {
-        ok: false,
-        error: 'R2_NOT_ENABLED',
-        message: 'R2 storage binding is not enabled on this environment.',
-      },
-      503
-    );
-  }
 
   const mt = url.searchParams.get('mt') || '';
   const payload = await verifyR2UploadToken(mt, getMediaSecret(env));
@@ -141,6 +145,31 @@ export async function handleR2DirectPut(request, url, env, deps) {
     );
   }
 
+  if (request.bodyUsed || request.body?.locked) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'UPLOAD_STREAM_ALREADY_CONSUMED',
+        message: 'Luồng dữ liệu tải tệp đã được xử lý trước đó. Vui lòng thử tải lại tệp.',
+      },
+      409
+    );
+  }
+
+  const resolvedBucket = resolveR2Bucket(env);
+  const bucket = resolvedBucket && typeof resolvedBucket.put === 'function' ? resolvedBucket : null;
+  const canFallbackToSupabase = !bucket && hasSupabaseStorageConfig(env);
+  if (!bucket && !canFallbackToSupabase) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'R2_NOT_ENABLED',
+        message: 'R2 storage binding is not enabled on this environment.',
+      },
+      503
+    );
+  }
+
   const hasActiveMarkupMagic = (u8) => {
     if (!u8 || u8.byteLength === 0) return false;
     const sample = new TextDecoder('utf-8', { fatal: false })
@@ -155,6 +184,215 @@ export async function handleR2DirectPut(request, url, env, deps) {
       (sample.startsWith('<?xml') && (sample.includes('<svg') || sample.includes('<html') || sample.includes('xhtml')))
     );
   };
+
+  if (!bucket && canFallbackToSupabase) {
+    let uploadedSize = 0;
+    let sbPut = null;
+
+    if (
+      request.body &&
+      Number.isFinite(declaredLen) &&
+      declaredLen > 0 &&
+      declaredLen > STREAM_THRESHOLD_BYTES
+    ) {
+      const reader = request.body.getReader();
+      const headChunks = [];
+      let headLen = 0;
+      const targetPeekBytes = Math.min(512, declaredLen);
+      let hitEofDuringPeek = false;
+
+      while (headLen < targetPeekBytes) {
+        const step = await reader.read();
+        if (step.done) {
+          hitEofDuringPeek = true;
+          break;
+        }
+        const u8 =
+          step.value instanceof Uint8Array
+            ? step.value
+            : ArrayBuffer.isView(step.value)
+              ? new Uint8Array(step.value.buffer, step.value.byteOffset, step.value.byteLength)
+              : new Uint8Array(step.value);
+        if (u8.byteLength > 0) {
+          headChunks.push(u8);
+          headLen += u8.byteLength;
+        }
+      }
+
+      if (headLen <= 0) {
+        await reader.cancel('EMPTY_FILE').catch(() => {});
+        return jsonResponse(
+          {
+            ok: false,
+            error: 'FILE_SIZE_LIMIT_EXCEEDED',
+            maxBytes,
+            message: 'Dung lượng tệp không hợp lệ hoặc vượt quá giới hạn.',
+          },
+          400
+        );
+      }
+
+      const sampleLen = Math.min(512, headLen);
+      const headSample = new Uint8Array(sampleLen);
+      let copied = 0;
+      for (const c of headChunks) {
+        if (copied >= sampleLen) break;
+        const take = Math.min(c.byteLength, sampleLen - copied);
+        headSample.set(c.subarray(0, take), copied);
+        copied += take;
+      }
+      if (!safeKey.startsWith('releases/') && hasActiveMarkupMagic(headSample)) {
+        await reader.cancel('DANGEROUS_MAGIC_BYTES').catch(() => {});
+        return jsonResponse(
+          {
+            ok: false,
+            error: 'DANGEROUS_FILE_TYPE',
+            message: 'Nội dung tệp chứa mã HTML/SVG không an toàn.',
+          },
+          400
+        );
+      }
+      if (headLen > maxBytes) {
+        await reader.cancel('FILE_TOO_LARGE').catch(() => {});
+        return jsonResponse(
+          {
+            ok: false,
+            error: 'FILE_SIZE_LIMIT_EXCEEDED',
+            maxBytes,
+            message: 'Dung lượng luồng tải lên vượt quá giới hạn.',
+          },
+          413
+        );
+      }
+
+      await ensureSupabaseMediaBucket(env).catch(() => false);
+
+      let streamedBytes = headLen;
+      let headIdx = 0;
+      const StreamCtor =
+        typeof ReadableStream === 'function' ? ReadableStream : request.body.constructor;
+      const rawStream = new StreamCtor({
+        async pull(controller) {
+          if (headIdx < headChunks.length) {
+            controller.enqueue(headChunks[headIdx++]);
+            if (headIdx >= headChunks.length && hitEofDuringPeek) {
+              controller.close();
+            }
+            return;
+          }
+          if (hitEofDuringPeek) {
+            controller.close();
+            return;
+          }
+          const next = await reader.read();
+          if (next.done) {
+            controller.close();
+            return;
+          }
+          const chunkU8 =
+            next.value instanceof Uint8Array
+              ? next.value
+              : ArrayBuffer.isView(next.value)
+                ? new Uint8Array(next.value.buffer, next.value.byteOffset, next.value.byteLength)
+                : new Uint8Array(next.value);
+          streamedBytes += chunkU8.byteLength;
+          if (streamedBytes > maxBytes) {
+            await reader.cancel('FILE_TOO_LARGE').catch(() => {});
+            controller.error(new Error('FILE_TOO_LARGE'));
+            return;
+          }
+          controller.enqueue(chunkU8);
+        },
+        async cancel(reason) {
+          await reader.cancel(reason).catch(() => {});
+        },
+      });
+
+      const effectiveLength = hitEofDuringPeek ? headLen : declaredLen;
+      const finalStream =
+        typeof FixedLengthStream === 'function' && Number.isFinite(effectiveLength) && effectiveLength > 0
+          ? rawStream.pipeThrough(new FixedLengthStream(effectiveLength))
+          : rawStream;
+      sbPut = await putObjectToSupabaseStorage(
+        env,
+        safeKey,
+        finalStream,
+        contentType,
+        SUPABASE_MEDIA_BUCKET,
+        { contentLength: effectiveLength }
+      );
+      uploadedSize = streamedBytes > 0 ? streamedBytes : effectiveLength;
+    } else {
+      const buf = await request.arrayBuffer();
+      if (buf.byteLength <= 0 || buf.byteLength > maxBytes) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: 'FILE_SIZE_LIMIT_EXCEEDED',
+            maxBytes,
+            message: 'Dung lượng tệp không hợp lệ hoặc vượt quá giới hạn.',
+          },
+          buf.byteLength > maxBytes ? 413 : 400
+        );
+      }
+      if (!safeKey.startsWith('releases/') && hasActiveMarkupMagic(new Uint8Array(buf))) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: 'DANGEROUS_FILE_TYPE',
+            message: 'Nội dung tệp chứa mã HTML/SVG không được phép tải lên.',
+          },
+          400
+        );
+      }
+      sbPut = await putObjectToSupabaseStorage(env, safeKey, buf, contentType);
+      uploadedSize = buf.byteLength;
+    }
+
+    if (sbPut && sbPut.ok) {
+      const mediaUrl = `${url.origin}/api/ktn/media/r2/${safeKey}`;
+      return jsonResponse({
+        ok: true,
+        storage: 'supabase',
+        key: safeKey,
+        s3Key: safeKey,
+        fileUrl: mediaUrl,
+        publicUrl: mediaUrl,
+        cdnUrl: mediaUrl,
+        size: uploadedSize,
+        contentType,
+      });
+    }
+    if (sbPut?.status === 413 || sbPut?.error === 'FILE_TOO_LARGE') {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'FILE_SIZE_LIMIT_EXCEEDED',
+          maxBytes,
+          message: 'Dung lượng tệp vượt quá giới hạn cho phép.',
+        },
+        413
+      );
+    }
+    if (sbPut?.status === 400 && sbPut?.error === 'DANGEROUS_FILE_TYPE') {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'DANGEROUS_FILE_TYPE',
+          message: 'Nội dung tệp chứa mã HTML/SVG không an toàn.',
+        },
+        400
+      );
+    }
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'STORAGE_UPLOAD_FAILED',
+        message: 'Không thể lưu tệp lên kho lưu trữ dự phòng. Vui lòng thử lại.',
+      },
+      502
+    );
+  }
 
   const putOptions = {
     httpMetadata: { contentType },

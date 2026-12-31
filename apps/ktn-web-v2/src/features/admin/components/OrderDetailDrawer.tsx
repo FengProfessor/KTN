@@ -2181,7 +2181,7 @@ const resolveDefaultOrderDurationPreset = (ord?: KtnOrder | null): CourseDuratio
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md space-y-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-2xl"
+              className="max-h-[90dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-stone-200 bg-white p-4 shadow-2xl"
             >
               <div className="flex items-center gap-2 text-emerald-800">
                 <ShieldCheck className="h-5 w-5" />

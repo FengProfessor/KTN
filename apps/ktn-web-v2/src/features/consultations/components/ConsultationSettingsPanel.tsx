@@ -1286,7 +1286,7 @@ export const ConsultationSettingsPanel: React.FC<ConsultationSettingsPanelProps>
 
           {/* Right: Interactive Live Chat Preview */}
           <div className="min-w-0 lg:col-span-5">
-            <div className="sticky top-4 overflow-hidden rounded-2xl border border-stone-300 bg-[#FAF8F5] shadow-sm">
+            <div className="sticky top-16 overflow-hidden rounded-2xl border border-stone-300 bg-[#FAF8F5] shadow-sm">
               <div className="flex items-center justify-between bg-red-800 px-3.5 py-2.5 text-white">
                 <span className="flex items-center gap-1.5 text-xs font-bold">
                   <Eye className="h-3.5 w-3.5 text-amber-300" />

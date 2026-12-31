@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Star,
   RotateCcw,
@@ -72,6 +72,15 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
 
   const showConfetti = stars >= 2 || Boolean(isNewRecord);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onBackToLobby();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onBackToLobby]);
+
   return (
     <div
       role="dialog"
@@ -79,7 +88,7 @@ export const GameResultModal: React.FC<GameResultModalProps> = ({
       data-testid="game-result-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs"
     >
-      <div className="relative w-full max-w-sm rounded-3xl border-4 border-amber-300 bg-gradient-to-b from-amber-50/90 via-white to-amber-50/50 p-4 pt-5 text-center shadow-2xl animate-fade-in sm:p-6">
+      <div className="relative max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-3xl border-4 border-amber-300 bg-gradient-to-b from-amber-50/90 via-white to-amber-50/50 p-4 pt-5 text-center shadow-2xl animate-fade-in sm:p-6">
         {/* Inner clipped layer for celebratory confetti */}
         {showConfetti && (
           <div

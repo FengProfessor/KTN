@@ -3,6 +3,16 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.49] - 2026-12-31
+
+### Fixed & Hardened
+- **Khép 4 điểm chồng chéo UX nhỏ cuối cùng trên Web công khai (`cloudflare-worker-sw-proxy.js`, `index.html`, `flashcards/assets/css/style.css`)**:
+  - Header `/`: thay `max-width: 138px / 106px / 82px` cố định trên `.ktn-header-brand-title` bằng ràng buộc flexbox (`a:has(.ktn-header-brand-title)` + wrapper + title `min-width: 0; flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`) để không bao giờ đè lên nút `EN` ở `390×844` và `320×568` (kể cả DPI 125%).
+  - Footer `/`: nâng đệm đáy mobile từ `84px` lên `padding-bottom: 176px !important; padding-right: 54px !important` để `Tài liệu miễn phí` thoáng hoàn toàn trước cụm FAB `Hotline` / `0đ` / Chat.
+  - Header `/gia-su`: nhắm đúng DOM thực tế (`header a[href="#top-hero"]` vốn có `shrink-0`) ở `@media (max-width: 360px)` để thu gọn logo/tên thương hiệu và giữ `#mobile-menu-toggle-btn` nằm trọn trong màn `320×568`.
+  - `/flashcards/` `<select id="levelSelect">`: gỡ `background-image` SVG thừa và vô hiệu hóa pseudo-element `::before`/`::after`, dùng một mũi tên gốc (`appearance: auto; -webkit-appearance: menulist`) duy nhất thay vì hiện 2 mũi tên cạnh nhau (`▼ ⌄`).
+- **Kiểm thử hồi quy hành vi (`v3-14-45-public-ux-overlaps.test.ts`, `docs/lessons.md`)**: Mở rộng assertion edge UX guard cho 4 chốt mới và ghi nhận `L-026`.
+
 ## [3.14.48] - 2026-12-31
 
 ### Fixed & Hardened

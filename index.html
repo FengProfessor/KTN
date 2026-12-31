@@ -697,7 +697,7 @@
             display: none !important;
         }
         @media (max-width: 640px) {
-            footer { padding-bottom: 84px !important; }
+            footer { padding-bottom: 176px !important; padding-right: 54px !important; }
         }
         #ktn-modal-home-demo::before {
             content: '';
@@ -1078,17 +1078,20 @@
                 font-size: 11px;
             }
         }
-        .ktn-header-brand-title { display: block; overflow: hidden; text-overflow: ellipsis; }
+        a:has(.ktn-header-brand-title) { min-width: 0; max-width: 100%; overflow: hidden; flex: 0 1 auto; }
+        a:has(.ktn-header-brand-title) > div { min-width: 0; max-width: 100%; overflow: hidden; flex: 0 1 auto; }
+        .ktn-header-brand-title { display: block; min-width: 0; flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         @media (max-width: 639px) {
-            .ktn-header-brand-title { font-size: 13px !important; max-width: 138px; overflow: hidden; text-overflow: ellipsis; }
+            .ktn-header-brand-title { font-size: 13px !important; }
             .ktn-header-portal-btn { padding: 4px 8px !important; font-size: 11px !important; }
         }
-        @media (max-width: 390px) {
-            .ktn-header-brand-title { font-size: 11.5px !important; max-width: 106px; }
+        @media (max-width: 430px) {
+            .ktn-header-brand-title { font-size: 11.5px !important; }
             .ktn-header-portal-btn { padding: 4px 7px !important; font-size: 10.5px !important; }
         }
-        @media (max-width: 340px) {
-            .ktn-header-brand-title { font-size: 11px !important; max-width: 82px; }
+        @media (max-width: 360px) {
+            a:has(.ktn-header-brand-title) img { width: 28px !important; height: 28px !important; }
+            .ktn-header-brand-title { font-size: 11px !important; }
         }
         html, body { overflow-x: clip; max-width: 100%; }
     </style>

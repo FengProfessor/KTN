@@ -6935,7 +6935,7 @@ export const AdminWorkspace: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
               <div>
@@ -7038,7 +7038,7 @@ export const AdminWorkspace: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
               <div>
@@ -7205,7 +7205,7 @@ export const AdminWorkspace: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
               <div>
@@ -7423,7 +7423,7 @@ export const AdminWorkspace: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
               <div>
@@ -7515,7 +7515,7 @@ export const AdminWorkspace: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
               <div>
@@ -7725,7 +7725,7 @@ export const AdminWorkspace: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
               <div>

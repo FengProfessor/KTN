@@ -1483,7 +1483,7 @@ export const TeacherHome: React.FC = () => {
                     />
                     <div
                       data-testid="teacher-home-schedule-class-picker"
-                      className="fixed inset-x-3 bottom-4 z-50 rounded-2xl border border-stone-200 bg-white p-2 shadow-2xl sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:z-40 sm:mt-1.5 sm:w-56 sm:rounded-xl sm:p-1.5 sm:shadow-xl"
+                      className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-50 max-h-[75dvh] overflow-y-auto rounded-2xl border border-stone-200 bg-white p-2 shadow-2xl sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:z-40 sm:mt-1.5 sm:max-h-none sm:w-56 sm:rounded-xl sm:p-1.5 sm:shadow-xl"
                     >
                       <p className="px-2 py-1 text-[10.5px] font-bold text-stone-500">
                         {tr('Chọn lớp muốn sửa lịch:', 'Select class:')}

@@ -125,6 +125,15 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, thread.id]);
 
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const selectedCourse = effectiveCourses.find((c) => c.id === courseId) || effectiveCourses[0];
@@ -242,7 +251,7 @@ export const CreateConsultationOrderModal: React.FC<CreateOrderModalProps> = ({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-4 shadow-2xl sm:p-5">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-stone-200 bg-white p-4 shadow-2xl sm:p-5">
         <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
           <h3 className="flex items-center gap-1.5 font-display text-sm font-extrabold text-stone-900">
             <QrCode className="h-4 w-4 text-red-800" />
@@ -686,6 +695,15 @@ export const LinkStudentCodeModal: React.FC<LinkStudentModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, thread.id]);
 
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const handleSearch = async () => {
@@ -738,7 +756,7 @@ export const LinkStudentCodeModal: React.FC<LinkStudentModalProps> = ({
   const handleLink = async (codeToLink: string) => {
     const cleanCode = codeToLink.trim();
     if (!cleanCode) {
-      setError(tr('Vui lòng nhập mã học viên (student_code).', 'Please enter student_code.'));
+      setError(tr('Vui lòng nhập mã học viên.', 'Please enter the student code.'));
       return;
     }
     setSubmitting(true);
@@ -769,11 +787,11 @@ export const LinkStudentCodeModal: React.FC<LinkStudentModalProps> = ({
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-4 shadow-2xl">
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white p-4 shadow-2xl">
         <div className="flex items-center justify-between border-b border-stone-100 pb-2.5">
           <h3 className="flex items-center gap-1.5 font-display text-sm font-extrabold text-stone-900">
             <Link2 className="h-4 w-4 text-red-800" />
-            {tr('Liên kết hồ sơ học viên (student_code)', 'Link Student Profile (student_code)')}
+            {tr('Liên kết hồ sơ học viên', 'Link Student Profile')}
           </h3>
           <button
             type="button"
@@ -879,7 +897,7 @@ export const LinkStudentCodeModal: React.FC<LinkStudentModalProps> = ({
 
           <div>
             <label className="block font-bold text-stone-700">
-              {tr('Mã học viên (student_code)', 'Student Code')}
+              {tr('Mã học viên', 'Student Code')}
             </label>
             <input
               type="text"

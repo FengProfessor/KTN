@@ -3,6 +3,14 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.47] - 2026-12-31
+
+### Fixed & Hardened
+- **Cuộn dọc & phím `Escape` cho 10 modal dài trên mobile (`ConsultationActionModals.tsx`, `AdminWorkspace.tsx`, `OrderDetailDrawer.tsx`, `TeacherClassSheet.tsx`, `GameResultModal.tsx`)**: Bổ sung `max-h-[90dvh] overflow-y-auto` trên toàn bộ thẻ hộp thoại nội dung để nút Lưu/Xác nhận không bị cắt khi màn thấp hoặc bàn phím ảo bật lên; bổ sung phím `Escape` cho `CreateOrderModal`, `LinkStudentModal` và `GameResultModal`.
+- **Chống tràn popover, safe-area & né Header CRM (`TeacherClassSheet.tsx`, `TeacherHome.tsx`, `ConsultationSettingsPanel.tsx`)**: Chuyển `sheet-session-popover` thành bottom-sheet trên mobile (`max-h-[80dvh] overflow-y-auto`); cộng safe-area + `max-h-[75dvh]` cho picker chọn lớp sửa lịch ở `TeacherHome`; nâng khung Xem thử chat CRM từ `sticky top-4` lên `sticky top-16` né Header `52px`.
+- **Dọn từ kỹ thuật DB (`ConsultationActionModals.tsx`)**: Gỡ `(student_code)` ở 3 chuỗi hướng dẫn/tiêu đề tiếng Việt và tiếng Anh.
+- **Kiểm thử hồi quy hành vi (`v3-14-47-modals-popovers-jargon.test.tsx`, `docs/lessons.md`)**: Bổ sung 4 ca test hành vi thật vào `test:unit:ci` và ghi nhận `L-024`.
+
 ## [3.14.46] - 2026-12-31
 
 ### Fixed & Hardened

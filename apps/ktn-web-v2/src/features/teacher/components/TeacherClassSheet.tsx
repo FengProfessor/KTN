@@ -2269,7 +2269,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
             {sessionPopoverOpen && (
               <div
                 data-testid="sheet-session-popover"
-                className="absolute left-0 top-full z-40 mt-1.5 w-80 max-w-[calc(100vw-24px)] rounded-xl border border-stone-200 bg-white p-3 shadow-xl sm:left-auto sm:right-0"
+                className="fixed inset-x-3 bottom-16 z-50 mx-auto max-h-[80dvh] max-w-sm overflow-y-auto rounded-2xl border border-stone-200 bg-white p-3 shadow-2xl sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:z-40 sm:mt-1.5 sm:max-h-none sm:w-80 sm:rounded-xl sm:shadow-xl"
               >
                 <div className="space-y-2.5">
                   <div>
@@ -4402,7 +4402,7 @@ export const TeacherClassSheet: React.FC<TeacherClassSheetProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-stone-200 pb-3">
               <div>

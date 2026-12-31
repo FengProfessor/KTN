@@ -14,7 +14,7 @@ export const ToastViewport: React.FC = () => {
     <div
       aria-live="polite"
       aria-label={tr('Thông báo', 'Notifications')}
-      className="fixed top-14 right-3 z-[70] flex flex-col gap-2 max-w-sm w-[calc(100vw-1.5rem)] pointer-events-none sm:top-4 sm:right-4"
+      className="fixed top-14 right-3 z-[200] flex flex-col gap-2 max-w-sm w-[calc(100vw-1.5rem)] pointer-events-none sm:top-16 sm:right-4"
     >
       {toasts.map((t) => {
         const Icon =

@@ -1,4 +1,5 @@
 import React, { Suspense, useMemo, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -390,6 +391,33 @@ export const AppShell: React.FC = () => {
     };
   }, [notifDropdownOpen, setNotifDropdownOpen]);
 
+  const [notifDropdownPos, setNotifDropdownPos] = useState<{ top: number; right: number } | null>(null);
+  useEffect(() => {
+    if (!notifDropdownOpen || typeof window === 'undefined') {
+      setNotifDropdownPos(null);
+      return;
+    }
+    const updatePos = () => {
+      const btn = bellButtonRef.current;
+      if (!btn || window.innerWidth < 640) {
+        setNotifDropdownPos(null);
+        return;
+      }
+      const rect = btn.getBoundingClientRect();
+      setNotifDropdownPos({
+        top: Math.max(52, Math.round(rect.bottom + 8)),
+        right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+      });
+    };
+    updatePos();
+    window.addEventListener('resize', updatePos);
+    window.addEventListener('scroll', updatePos, true);
+    return () => {
+      window.removeEventListener('resize', updatePos);
+      window.removeEventListener('scroll', updatePos, true);
+    };
+  }, [notifDropdownOpen]);
+
   const isRestoringLiveSession = isRestoring && !isDemoMode && !user;
   const effectiveRole = user?.role || 'student';
   const isAdvisor = effectiveRole === 'advisor';
@@ -483,6 +511,11 @@ export const AppShell: React.FC = () => {
     enabled: !isRestoringLiveSession && effectiveRole === 'teacher' && (Boolean(user) || isDemoMode),
     staleTime: 45_000,
     refetchIntervalInBackground: false,
+    retry: (failureCount, err) => {
+      const s = (err as { status?: number })?.status;
+      if (s === 401 || s === 403) return false;
+      return failureCount < 1;
+    },
   });
 
   const teacherForumSummaryQuery = useQuery<{ openCount: number }>({
@@ -502,6 +535,11 @@ export const AppShell: React.FC = () => {
       (Boolean(user) || isDemoMode),
     staleTime: 45_000,
     refetchIntervalInBackground: false,
+    retry: (failureCount, err) => {
+      const s = (err as { status?: number })?.status;
+      if (s === 401 || s === 403) return false;
+      return failureCount < 1;
+    },
   });
 
   const adminOrdersQuery = useQuery<KtnOrder[]>({
@@ -1165,7 +1203,17 @@ export const AppShell: React.FC = () => {
     !isFlashcardsRoute &&
     !isRadicalsRoute &&
     !isLearningRoute &&
+    !isGamesRoute &&
     (mobileInstallEnv.isAndroid || mobileInstallEnv.isIOS);
+
+  useEffect(() => {
+    if (!changePwdModalOpen || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setChangePwdModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [changePwdModalOpen]);
 
   return (
     <div
@@ -1309,15 +1357,26 @@ export const AppShell: React.FC = () => {
                   )}
                 </button>
 
-                {notifDropdownOpen && (
-                  <div
-                    id="header-notification-dropdown"
-                    ref={notifDropdownRef}
-                    role="dialog"
-                    aria-label={tr('Thông báo gần đây', 'Recent notifications')}
-                    data-testid="header-notification-dropdown"
-                    className="fixed left-3 right-3 top-[52px] z-50 max-w-md overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
-                  >
+                {notifDropdownOpen &&
+                  (() => {
+                    const dropdownEl = (
+                      <div
+                        id="header-notification-dropdown"
+                        ref={notifDropdownRef}
+                        role="dialog"
+                        aria-label={tr('Thông báo gần đây', 'Recent notifications')}
+                        data-testid="header-notification-dropdown"
+                        style={
+                          notifDropdownPos
+                            ? { top: `${notifDropdownPos.top}px`, right: `${notifDropdownPos.right}px` }
+                            : undefined
+                        }
+                        className={
+                          notifDropdownPos
+                            ? 'fixed z-[60] w-96 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl'
+                            : 'fixed left-3 right-3 top-[52px] z-[60] max-w-md overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl'
+                        }
+                      >
                     <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50 px-3.5 py-2.5">
                       <div className="flex items-center gap-1.5">
                         <span className="font-display text-xs font-bold text-stone-900">
@@ -1475,7 +1534,11 @@ export const AppShell: React.FC = () => {
                       </button>
                     </div>
                   </div>
-                )}
+                    );
+                    return typeof document !== 'undefined'
+                      ? createPortal(dropdownEl, document.body)
+                      : dropdownEl;
+                  })()}
               </div>
               )}
 
@@ -1552,8 +1615,8 @@ export const AppShell: React.FC = () => {
                   : isAdvisor
                     ? 'max-w-[1440px] px-3 py-2.5 pb-4 sm:px-4 sm:pt-4 lg:pb-6'
                     : showMobileAutoInstallBanner
-                      ? 'max-w-[1440px] px-3 py-2.5 pb-36 sm:px-4 sm:pt-4 md:pb-20 lg:pb-6'
-                      : 'max-w-[1440px] px-3 py-2.5 pb-20 sm:px-4 sm:pt-4 sm:pb-16 md:pb-20 lg:pb-6'
+                      ? 'max-w-[1440px] px-3 py-2.5 pb-[calc(10.5rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:pt-4 md:pb-[calc(5rem+env(safe-area-inset-bottom,0px))] lg:pb-6'
+                      : 'max-w-[1440px] px-3 py-2.5 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:pt-4 lg:pb-6'
             }`}
           >
             <RouteErrorBoundary key={location.pathname}>
@@ -1592,7 +1655,7 @@ export const AppShell: React.FC = () => {
                       ? tr('Mở bằng Chrome/Safari để cài app', 'Open in Chrome/Safari to install')
                       : tr('Cài Khổng Tử Nhí ra màn hình chính', 'Add Khổng Tử Nhí to Home Screen')}
                   </p>
-                  <p className="mt-0.5 text-[11px] leading-snug text-stone-600">
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-stone-600">
                     {mobileInstallEnv.isInAppBrowser
                       ? tr(
                           'Đang mở trong Zalo/Facebook — bấm ⋮ góc trên chọn Mở bằng Chrome/Safari để nhận thông báo.',
@@ -1695,7 +1758,7 @@ export const AppShell: React.FC = () => {
               aria-label={tr('Đổi mật khẩu', 'Change password')}
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
             >
-              <div className="w-full max-w-md overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl">
+              <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-stone-200 bg-white shadow-2xl">
                 <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50 px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-red-100 text-red-800">

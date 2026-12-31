@@ -518,7 +518,7 @@ export const InlineSbtWorkbookViewer: React.FC<InlineSbtWorkbookViewerProps> = (
       {/* 2. Sticky Inline Embedded SBT Audio Player (stays mounted across page turns) */}
       <div
         data-testid="inline-sbt-audio-bar"
-        className="sticky top-2 z-20 rounded-xl border border-amber-200 bg-white/95 p-2.5 shadow-sm backdrop-blur-xs"
+        className="sticky top-14 z-20 rounded-xl border border-amber-200 bg-white/95 p-2.5 shadow-sm backdrop-blur-xs"
       >
         {sbtAudioTracks.length > 0 ? (
           <div className="space-y-2">

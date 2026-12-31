@@ -1153,9 +1153,7 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
       className={`flex min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl ${
         mode === 'page'
           ? 'mx-auto h-[calc(100dvh-16px)] max-h-[820px] w-full max-w-2xl'
-          : mobileRaised
-            ? 'h-[min(540px,calc(100dvh-196px))] lg:h-[min(540px,calc(100dvh-96px))] w-[min(358px,calc(100vw-24px))] sm:w-[390px]'
-            : 'h-[min(540px,calc(100dvh-96px))] w-[min(358px,calc(100vw-24px))] sm:w-[390px]'
+          : 'h-[min(540px,calc(100dvh-128px))] lg:h-[min(540px,calc(100dvh-96px))] w-[min(358px,calc(100vw-24px))] sm:w-[390px]'
       }`}
     >
       {/* Header */}
@@ -1896,8 +1894,12 @@ export const WebChatbotWidget: React.FC<WebChatbotWidgetProps> = ({
 
   return (
     <div
-      className={`fixed right-3 z-40 sm:right-4 ${
-        mobileRaised ? 'bottom-[172px] md:bottom-[72px] lg:bottom-5' : 'bottom-16 lg:bottom-5'
+      className={`fixed right-3 sm:right-4 ${
+        open
+          ? 'z-50 bottom-16 lg:bottom-5'
+          : mobileRaised
+            ? 'z-40 bottom-[184px] md:bottom-[72px] lg:bottom-5'
+            : 'z-40 bottom-16 lg:bottom-5'
       }`}
     >
       {open ? (

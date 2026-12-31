@@ -285,6 +285,9 @@ describe('v3.14.45 public UX overlaps & edge guards', () => {
     const homeHtml = await homeRes.text();
     expect(homeHtml.match(/id="ktn-edge-ux-guard"/g)?.length || 0).toBe(1);
     expect(homeHtml).toContain('span.ktn-header-brand-title');
+    expect(homeHtml).toContain('a:has(.ktn-header-brand-title){min-width:0!important');
+    expect(homeHtml).toContain('padding-bottom:176px!important;padding-right:54px!important');
+    expect(homeHtml).not.toContain('max-width:138px');
     expect(homeHtml).toContain('ktn-public-chat-mounted');
 
     const enRes = await worker.fetch(new Request(`${KTN_ORIGIN}/en`), env, ctx);
@@ -294,6 +297,7 @@ describe('v3.14.45 public UX overlaps & edge guards', () => {
     const giasuRes = await worker.fetch(new Request(`${KTN_ORIGIN}/gia-su`), env, ctx);
     const giasuHtml = await giasuRes.text();
     expect(giasuHtml.match(/id="ktn-edge-ux-guard"/g)?.length || 0).toBe(1);
+    expect(giasuHtml).toContain('header a[href="#top-hero"]{flex:1 1 0%!important');
     expect(giasuHtml).toContain('#mobile-menu-toggle-btn');
     expect(giasuHtml).toContain('.hero-cap-btn');
 
@@ -302,5 +306,8 @@ describe('v3.14.45 public UX overlaps & edge guards', () => {
     expect(fcHtml.match(/id="ktn-fc-ux-guard"/g)?.length || 0).toBe(1);
     expect(fcHtml).toContain('.network-badge{display:none!important}');
     expect(fcHtml).toContain('.level-select-pill');
+    expect(fcHtml).toContain('.level-selector-wrap::after');
+    expect(fcHtml).toContain('background-image:none!important');
+    expect(fcHtml).toContain('appearance:auto!important');
   });
 });

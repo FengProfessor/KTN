@@ -165,18 +165,23 @@ body {
   max-width: 100%;
 }
 
+.level-selector-wrap::before,
+.level-selector-wrap::after,
+.level-select-pill::before,
+.level-select-pill::after {
+  content: none !important;
+  display: none !important;
+}
+
 .level-select-pill {
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
+  appearance: auto;
+  -webkit-appearance: menulist;
+  -moz-appearance: menulist;
   background-color: var(--bg-rice);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239E2A2B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 7px center;
-  background-size: 12px 12px;
+  background-image: none;
   border: 1px solid var(--amber-gold);
   border-radius: 999px;
-  padding: 1.5px 22px 1.5px 8px;
+  padding: 1.5px 6px 1.5px 8px;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -188,14 +193,6 @@ body {
   cursor: pointer;
   outline: none;
   transition: all 0.2s ease;
-}
-
-.level-select-pill::-ms-expand {
-  display: none !important;
-}
-
-.level-select-pill::picker-icon {
-  display: none !important;
 }
 
 .level-select-pill:hover,
@@ -268,7 +265,7 @@ body {
   .header-brand { gap: 5px; }
   .seal-icon { width: 26px; height: 26px; font-size: 14px; }
   .brand-title { font-size: 11px; }
-  .level-select-pill { font-size: 9.5px; padding: 1.5px 18px 1.5px 6px; }
+  .level-select-pill { font-size: 9.5px; padding: 1.5px 5px 1.5px 6px; }
   .header-actions { gap: 4px; }
   .fc-lang-btn { min-width: 30px; height: 30px; padding: 0 5px; font-size: 10px; }
   .portal-back-btn { padding: 4px 6px; font-size: 9.5px; }

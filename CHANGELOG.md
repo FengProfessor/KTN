@@ -3,6 +3,13 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.45] - 2026-12-31
+
+### Fixed & Hardened
+- **Khử khiên chặn bấm & nút chat trùng trên Web công khai (`consultation-page.mjs`, `index.html`, `cloudflare-worker-sw-proxy.js`)**: Đặt `pointer-events: none` trên `.ktn-chat-wrap` và `pointer-events: auto` trên `.ktn-chat-fab`/`.ktn-chat-panel` để dải đáy mobile không chặn bấm nút `0đ`/`↑`; gắn class `ktn-public-chat-mounted` để ẩn nút tư vấn trùng trong cụm FAB phải; tự động ẩn `#ktn-public-chat-host` khi mở bất kỳ modal nào trên trang chủ (`MutationObserver` + `ktn-hd-modal-open` + `:has(.is-open)`).
+- **Sửa đè Header, tràn ngang `320×568` & đáy footer trên `/`, `/en`, `/gia-su`, `/flashcards/` và `/tu-van`**: Thêm `display: block` + `max-width` đáp ứng cho `.ktn-header-brand-title`, cho phép nút Hero `ĐĂNG KÝ HỌC THỬ` xuống dòng + `min-w-0` cho cụm ảnh `Góc học tập`, thêm `padding-bottom: 84px` cho `footer` mobile; tinh gọn `/tu-van` dưới `@media(max-height:640px)` để ô nhập tin nằm gọn trên màn `320×568`; sửa `/flashcards/` ẩn `.network-badge` từ `<=520px`, chống bóp nát `<select>` & trùng 2 mũi tên, thu gọn toolbar `max-height:620px`; bơm edge CSS guard idempotent (`#ktn-edge-ux-guard`, `#ktn-fc-ux-guard`) trong Worker cho `/`, `/en`, `/gia-su` và `/flashcards/`.
+- **Kiểm thử hồi quy hành vi (`v3-14-45-public-ux-overlaps.test.ts`, `docs/lessons.md`)**: Bổ sung 3 ca test hành vi thật vào `test:unit:ci` và ghi nhận `L-022`.
+
 ## [3.14.44] - 2026-12-31
 
 ### Fixed & Hardened

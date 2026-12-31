@@ -96,7 +96,9 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
 
 .seal-icon {
@@ -126,6 +128,8 @@ body {
   display: flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .brand-title {
@@ -135,6 +139,9 @@ body {
   letter-spacing: -0.2px;
   line-height: 1.1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .network-badge {
@@ -154,15 +161,26 @@ body {
 
 .level-selector-wrap {
   margin-top: 1px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .level-select-pill {
-  appearance: none;
-  -webkit-appearance: none;
-  background: var(--bg-rice) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239E2A2B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 7px center;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  background-color: var(--bg-rice);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239E2A2B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 12px 12px;
   border: 1px solid var(--amber-gold);
   border-radius: 999px;
-  padding: 1.5px 20px 1.5px 8px;
+  padding: 1.5px 22px 1.5px 8px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-main);
   font-size: 10.5px;
   font-weight: 700;
@@ -170,6 +188,14 @@ body {
   cursor: pointer;
   outline: none;
   transition: all 0.2s ease;
+}
+
+.level-select-pill::-ms-expand {
+  display: none !important;
+}
+
+.level-select-pill::picker-icon {
+  display: none !important;
 }
 
 .level-select-pill:hover,
@@ -231,10 +257,32 @@ body {
   background: #FFFFFF;
 }
 
-@media (max-width: 390px) {
+@media (max-width: 520px) {
   .brand-title { font-size: 12px; }
   .network-badge { display: none; }
   .portal-back-btn { padding: 4px 7px; font-size: 10px; }
+}
+
+@media (max-width: 360px) {
+  .app-header { padding: calc(env(safe-area-inset-top, 0px) + 4px) 6px 4px; gap: 4px; }
+  .header-brand { gap: 5px; }
+  .seal-icon { width: 26px; height: 26px; font-size: 14px; }
+  .brand-title { font-size: 11px; }
+  .level-select-pill { font-size: 9.5px; padding: 1.5px 18px 1.5px 6px; }
+  .header-actions { gap: 4px; }
+  .fc-lang-btn { min-width: 30px; height: 30px; padding: 0 5px; font-size: 10px; }
+  .portal-back-btn { padding: 4px 6px; font-size: 9.5px; }
+  .help-btn { width: 28px !important; height: 28px !important; }
+}
+
+@media (max-height: 620px) {
+  .today-review-bar { padding: 4px 8px; gap: 3px; }
+  .today-review-msg { font-size: 10.5px; }
+  .today-stats-row { gap: 4px; }
+  .card-arena { padding: 4px 8px 4px; gap: 4px; }
+  .flashcard-scene { --avail-h: clamp(160px, calc(100dvh - 300px), 340px); }
+  .app-toolbar { padding: 4px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .status-btn { min-height: 40px; height: 40px; font-size: 12px; }
 }
 
 .help-popover-wrap {

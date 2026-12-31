@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   Camera,
@@ -1329,6 +1330,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
   const [openAudioSettingsMenu, setOpenAudioSettingsMenu] = useState<'top' | 'mobile' | null>(null);
   const topAudioSettingsRef = useRef<HTMLDivElement | null>(null);
   const mobileAudioSettingsRef = useRef<HTMLDivElement | null>(null);
+  const mobileAudioSettingsPanelRef = useRef<HTMLDivElement | null>(null);
 
   // Shared PDF document state (backed by LRU document cache in pdfCanvasEngine)
   const cleanPdfUrl = (sbtMaterial?.url || '').split('#')[0];
@@ -1686,7 +1688,8 @@ export const InteractivePdfOverlayWorkbook: React.FC<
       if (
         target &&
         (topAudioSettingsRef.current?.contains(target) ||
-          mobileAudioSettingsRef.current?.contains(target))
+          mobileAudioSettingsRef.current?.contains(target) ||
+          mobileAudioSettingsPanelRef.current?.contains(target))
       ) {
         return;
       }
@@ -3163,7 +3166,7 @@ export const InteractivePdfOverlayWorkbook: React.FC<
           data-testid="pdf-overlay-popover"
           role="dialog"
           aria-label={tr('Bản dịch và hướng dẫn chi tiết', 'Translation and detailed guide')}
-          className="fixed inset-x-3 bottom-[148px] z-40 rounded-2xl border border-stone-300 bg-white p-3.5 shadow-2xl sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[420px] sm:p-4"
+          className="fixed inset-x-3 bottom-[148px] z-40 rounded-2xl border border-stone-300 bg-white p-3.5 shadow-2xl sm:inset-x-auto sm:bottom-20 sm:right-6 sm:w-[420px] sm:p-4 lg:bottom-6"
         >
           <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-2">
             <div>
@@ -3464,16 +3467,23 @@ export const InteractivePdfOverlayWorkbook: React.FC<
                     )}
                   </button>
 
-                  {openAudioSettingsMenu === 'mobile' && (
-                    <div
-                      data-testid="mobile-audio-settings-panel"
-                      role="dialog"
-                      aria-label={tr('Cài đặt phát âm thanh', 'Audio playback settings')}
-                      className="absolute bottom-full right-0 z-40 mb-2 w-[264px] max-w-[calc(100vw-2rem)] rounded-xl border border-stone-200 bg-white p-2.5 shadow-xl"
-                    >
-                      {renderAudioSettingsContent('mobile')}
-                    </div>
-                  )}
+                  {openAudioSettingsMenu === 'mobile' &&
+                    (() => {
+                      const panelEl = (
+                        <div
+                          ref={mobileAudioSettingsPanelRef}
+                          data-testid="mobile-audio-settings-panel"
+                          role="dialog"
+                          aria-label={tr('Cài đặt phát âm thanh', 'Audio playback settings')}
+                          className="fixed inset-x-3 bottom-[148px] z-[55] mx-auto w-[264px] max-w-[calc(100vw-24px)] rounded-xl border border-stone-200 bg-white p-2.5 shadow-xl sm:hidden"
+                        >
+                          {renderAudioSettingsContent('mobile')}
+                        </div>
+                      );
+                      return typeof document !== 'undefined'
+                        ? createPortal(panelEl, document.body)
+                        : panelEl;
+                    })()}
                 </div>
                 {(questionNavItems.length > 0 || photoWritingPage !== null) && (
                   <button

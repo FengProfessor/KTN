@@ -3,6 +3,13 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.46] - 2026-12-31
+
+### Fixed & Hardened
+- **Giải phóng stacking context & nâng thang `z-index` toàn cục (`AppShell.tsx`, `ToastViewport.tsx`, `WebChatbotWidget.tsx`)**: Portal `header-notification-dropdown` ra `document.body` (`z-[60]`, tự căn theo nút chuông trên desktop) thoát khỏi `<header z-30 backdrop-blur-md>`; nâng `ToastViewport` lên `z-[200]` và dịch `sm:top-16 sm:right-4` tránh đè Header/modal; thêm `!isGamesRoute` ẩn banner cài app trên `/games`, `line-clamp-2` giới hạn chiều cao banner, safe-area `pb`, `max-h-[90dvh] overflow-y-auto` + `Escape` cho modal Đổi mật khẩu, tắt retry `401/403` cho query tóm tắt diễn đàn; hạ panel mở của `WebChatbotWidget` về `z-50 bottom-16` (`calc(100dvh-128px)`) và giữ launcher nổi `bottom-[184px]`.
+- **Sửa popover Vở PDF, thanh sticky SBT & hướng mở emoji Chat (`InteractivePdfOverlayWorkbook.tsx`, `InlineSbtWorkbookViewer.tsx`, `InteractiveSbtWorksheet.tsx`, `MessageBubble.tsx`)**: Đổi `sm:bottom-6` → `sm:bottom-20 lg:bottom-6` tránh thanh nav tablet; portal `mobile-audio-settings-panel` ra `document.body` (`z-[55]`) kèm ref click-outside chống cắt mép `320px`; nâng thanh sticky SBT từ `top-2` lên `top-14` né Header `48px`; mở bảng emoji `right-0` cho tin nhắn của chính mình để không bị cắt mép phải.
+- **Kiểm thử hồi quy hành vi (`v3-14-46-v2-overlay-stacking.test.tsx`, `docs/lessons.md`)**: Bổ sung 5 ca test hành vi thật vào `test:unit:ci` và ghi nhận `L-023`.
+
 ## [3.14.45] - 2026-12-31
 
 ### Fixed & Hardened

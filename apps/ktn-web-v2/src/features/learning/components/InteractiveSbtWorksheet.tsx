@@ -391,7 +391,7 @@ export const InteractiveSbtWorksheet: React.FC<InteractiveSbtWorksheetProps> = (
       {/* Sticky Top Control Bar + Inline Audio Player */}
       <div
         data-testid="interactive-sbt-header"
-        className="sticky top-2 z-20 space-y-2 rounded-2xl border border-stone-200 bg-white/95 p-2.5 shadow-sm backdrop-blur-xs sm:p-3"
+        className="sticky top-14 z-20 space-y-2 rounded-2xl border border-stone-200 bg-white/95 p-2.5 shadow-sm backdrop-blur-xs sm:p-3"
       >
         {/* Top Meta & Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2">

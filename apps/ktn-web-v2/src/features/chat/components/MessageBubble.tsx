@@ -481,7 +481,12 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                       </button>
 
                       {showEmojiPicker && (
-                        <div className="absolute bottom-full left-0 z-30 mb-1 flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2 py-1 shadow-lg">
+                        <div
+                          data-testid="msg-emoji-picker-popover"
+                          className={`absolute bottom-full ${
+                            isOwn ? 'right-0' : 'left-0'
+                          } z-30 mb-1 flex max-w-[calc(100vw-24px)] items-center gap-1 rounded-full border border-stone-200 bg-white px-2 py-1 shadow-lg`}
+                        >
                           {QUICK_EMOJIS.map((emoji) => (
                             <button
                               key={emoji}

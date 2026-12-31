@@ -233,6 +233,11 @@ export const FlashcardWriteModal: React.FC<FlashcardWriteModalProps> = ({
       } catch {
         setFallbackMode(true);
       }
+    }).catch(() => {
+      if (!cancelled && generationRef.current === gen) {
+        setIsLoadingAssets(false);
+        setFallbackMode(true);
+      }
     });
 
     return () => {

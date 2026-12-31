@@ -226,9 +226,11 @@ export const FlashcardsPage: React.FC = () => {
       setIsPlayingAudio(false);
     }, 900);
 
-    playFlashcardAudio(cardToSpeak).then((source) => {
-      setLastAudioSource(source);
-    });
+    playFlashcardAudio(cardToSpeak)
+      .then((source) => {
+        setLastAudioSource(source);
+      })
+      .catch(() => null);
   }, []);
 
   const speakExample = useCallback((text: string) => {
@@ -241,9 +243,11 @@ export const FlashcardsPage: React.FC = () => {
       return;
     }
     setLastAudioSource(getPreferredAudioSource(currentCard));
-    playFlashcardAudio(currentCard).then((source) => {
-      setLastAudioSource(source);
-    });
+    playFlashcardAudio(currentCard)
+      .then((source) => {
+        setLastAudioSource(source);
+      })
+      .catch(() => null);
   }, [currentCard?.key, store.prefs.autoAudio, sessionCompleted, drawerOpen, writeModalOpen, currentCard]);
 
   const handleSelectLevel = (nextLevel: FlashcardLevelId) => {

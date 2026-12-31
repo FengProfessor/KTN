@@ -97,7 +97,7 @@ export const ThienThuAdventureGame: React.FC<ThienThuAdventureGameProps> = ({
       if (arenaSessionTokenRef.current === token) {
         arenaSessionIdRef.current = sid;
       }
-    });
+    }).catch(() => null);
   }, [snapshot, difficultyTier, levelId]);
 
   // Ghi nhận điểm Arena công bằng khi hoàn thành ải (cổng >=50% chính xác)

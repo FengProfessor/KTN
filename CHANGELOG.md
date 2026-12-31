@@ -3,6 +3,12 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.48] - 2026-12-31
+
+### Fixed & Hardened
+- **Chặn `UNHANDLED_REJECTION` trên toàn bộ game còn lại & Flashcards (`BalloonPopGame.tsx`, `MemoryFlipGame.tsx`, `SpeedBlitzGame.tsx`, `ZombieDefenderGame.tsx`, `ThienThuAdventureGame.tsx`, `FlashcardsPage.tsx`, `FlashcardWriteModal.tsx`)**: Gắn `.catch(() => null)` cho mọi lời gọi `startSoloArenaSession`, `submitSoloScore` và `playFlashcardAudio`; gắn `.catch()` chuyển sang `fallbackMode` an toàn khi `loadHanziStrokeAssets` lỗi mạng/CDN.
+- **Kiểm thử hồi quy hành vi (`v3-14-48-games-flashcards-promise-hardening.test.tsx`, `docs/lessons.md`)**: Bổ sung 2 ca test hành vi thật vào `test:unit:ci` và ghi nhận `L-025`.
+
 ## [3.14.47] - 2026-12-31
 
 ### Fixed & Hardened

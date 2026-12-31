@@ -105,7 +105,7 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
         setArenaBreakdown(res.breakdown);
         onArenaComplete?.(res.breakdown);
       }
-    });
+    }).catch(() => null);
     return () => {
       cancelled = true;
     };
@@ -212,7 +212,7 @@ export const MemoryFlipGame: React.FC<MemoryFlipGameProps> = ({
       if (arenaSessionTokenRef.current === token) {
         arenaSessionIdRef.current = sid;
       }
-    });
+    }).catch(() => null);
   }, [levelId, difficultyTier, clearAllTimeouts]);
 
   useEffect(() => {

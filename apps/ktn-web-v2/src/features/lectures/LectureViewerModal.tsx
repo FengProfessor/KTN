@@ -171,7 +171,7 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
       {!isBarHidden ? (
         <header
           data-testid="lecture-viewer-header"
-          className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-stone-800 bg-stone-950 px-2.5 sm:px-3.5"
+          className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-stone-800 bg-stone-950 px-2.5 sm:h-10 sm:px-3.5"
         >
           <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
             <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-red-900/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 ring-1 ring-amber-500/30 sm:px-2 sm:text-xs">
@@ -193,7 +193,7 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
               type="button"
               data-testid="lecture-viewer-hide-bar-btn"
               onClick={() => setIsBarHidden(true)}
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2 text-[11px] font-semibold text-stone-200 transition-colors hover:bg-stone-800"
+              className="inline-flex h-9 min-w-[36px] touch-manipulation items-center justify-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2 text-[11px] font-semibold text-stone-200 transition-all hover:bg-stone-800 active:scale-[0.96] sm:h-7 sm:min-w-[28px]"
               title={tr('Ẩn thanh điều khiển để mở rộng tối đa', 'Hide toolbar for maximum space')}
             >
               <ChevronUp className="h-3.5 w-3.5 shrink-0" />
@@ -204,7 +204,7 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
               type="button"
               data-testid="lecture-viewer-reload-btn"
               onClick={() => void loadLecture()}
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2 text-[11px] font-semibold text-stone-200 transition-colors hover:bg-stone-800"
+              className="inline-flex h-9 min-w-[36px] touch-manipulation items-center justify-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2 text-[11px] font-semibold text-stone-200 transition-all hover:bg-stone-800 active:scale-[0.96] sm:h-7 sm:min-w-[28px]"
               title={tr('Tải lại bài giảng', 'Reload lecture')}
             >
               <RotateCcw className="h-3.5 w-3.5 shrink-0" />
@@ -215,7 +215,7 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
               type="button"
               data-testid="lecture-viewer-fullscreen-btn"
               onClick={() => void handleToggleFullscreen()}
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2 text-[11px] font-semibold text-stone-200 transition-colors hover:bg-stone-800"
+              className="inline-flex h-9 min-w-[36px] touch-manipulation items-center justify-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2 text-[11px] font-semibold text-stone-200 transition-all hover:bg-stone-800 active:scale-[0.96] sm:h-7 sm:min-w-[28px]"
               title={
                 isFullscreen
                   ? tr('Thoát toàn màn hình', 'Exit fullscreen')
@@ -239,7 +239,7 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
               data-testid="lecture-viewer-close-btn"
               onClick={onClose}
               aria-label={tr('Đóng bài giảng', 'Close lecture')}
-              className="inline-flex h-7 min-w-[28px] items-center justify-center gap-1 rounded-lg bg-red-800 px-2 text-[11px] font-bold text-white transition-colors hover:bg-red-700"
+              className="inline-flex h-9 min-w-[36px] touch-manipulation items-center justify-center gap-1 rounded-lg bg-red-800 px-2 text-[11px] font-bold text-white transition-all hover:bg-red-700 active:scale-[0.96] sm:h-7 sm:min-w-[28px]"
             >
               <X className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">{tr('Đóng', 'Close')}</span>
@@ -247,12 +247,12 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
           </div>
         </header>
       ) : (
-        <div className="fixed right-2.5 top-2 z-20 flex items-center gap-1 rounded-full border border-stone-700/80 bg-stone-950/75 px-1.5 py-1 shadow-lg backdrop-blur-sm">
+        <div className="fixed left-1/2 top-1.5 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-stone-700/80 bg-stone-950/80 px-2 py-1 opacity-80 shadow-lg backdrop-blur-sm transition-opacity hover:opacity-100 focus-within:opacity-100">
           <button
             type="button"
             data-testid="lecture-viewer-show-bar-btn"
             onClick={() => setIsBarHidden(false)}
-            className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-semibold text-stone-100 transition-colors hover:bg-stone-800"
+            className="inline-flex h-8 touch-manipulation items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold text-stone-100 transition-colors hover:bg-stone-800 sm:h-6 sm:px-2"
             title={tr('Hiện thanh điều khiển', 'Show toolbar')}
           >
             <ChevronDown className="h-3.5 w-3.5 shrink-0" />
@@ -263,7 +263,7 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
             data-testid="lecture-viewer-close-floating-btn"
             onClick={onClose}
             aria-label={tr('Đóng bài giảng', 'Close lecture')}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-800 text-white transition-colors hover:bg-red-700"
+            className="inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-full bg-red-800 text-white transition-colors hover:bg-red-700 sm:h-6 sm:w-6"
           >
             <X className="h-3.5 w-3.5 shrink-0" />
           </button>

@@ -5360,6 +5360,15 @@ export const AdminWorkspace: React.FC = () => {
                   </button>
                   <button
                     type="button"
+                    data-testid="admin-more-lectures-btn"
+                    onClick={() => navigate('/admin/lectures')}
+                    className="flex min-h-[48px] items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-left text-xs font-bold text-stone-800 hover:bg-stone-100"
+                  >
+                    <BookOpen className="h-4 w-4 shrink-0 text-red-800" />
+                    <span className="truncate">{tr('Kho bài giảng', 'Lecture Library')}</span>
+                  </button>
+                  <button
+                    type="button"
                     data-testid="admin-more-forum-btn"
                     onClick={() => navigate('/admin/forum')}
                     className="flex min-h-[48px] items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-left text-xs font-bold text-stone-800 hover:bg-stone-100"

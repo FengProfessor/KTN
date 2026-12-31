@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { FileCode2, Loader2, Upload, X } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { formatBytes } from '@/services/api/ktnApiClient';
+import { parseLectureBulkFileDefaults } from './LectureBulkUploadModal';
 import type {
   KtnLectureDeckItem,
   KtnLectureTrackId,
@@ -50,6 +51,7 @@ export const LectureUploadModal: React.FC<LectureUploadModalProps> = ({
 }) => {
   const { lang, tr } = useI18n();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const trackTouchedRef = useRef<boolean>(false);
 
   const [trackId, setTrackId] = useState<KtnLectureTrackId>(
     initialLecture?.trackId || defaultTrackId || tracks[0]?.id || 'LO_1'
@@ -64,6 +66,7 @@ export const LectureUploadModal: React.FC<LectureUploadModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    trackTouchedRef.current = false;
     setTrackId(initialLecture?.trackId || defaultTrackId || tracks[0]?.id || 'LO_1');
     setTitle(initialLecture?.title || '');
     setLessonNumberInput(initialLecture?.lessonNumber ? String(initialLecture.lessonNumber) : '');
@@ -106,8 +109,15 @@ export const LectureUploadModal: React.FC<LectureUploadModalProps> = ({
       return;
     }
     setSelectedFile(file);
+    const parsed = parseLectureBulkFileDefaults(file.name, trackId);
     if (!title.trim()) {
-      setTitle(titleFromHtmlFileName(file.name));
+      setTitle(parsed.title || titleFromHtmlFileName(file.name));
+    }
+    if (!lessonNumberInput.trim() && parsed.lessonNumber !== null) {
+      setLessonNumberInput(String(parsed.lessonNumber));
+    }
+    if (mode === 'create' && !trackTouchedRef.current && parsed.trackId !== trackId) {
+      setTrackId(parsed.trackId);
     }
   };
 
@@ -162,7 +172,7 @@ export const LectureUploadModal: React.FC<LectureUploadModalProps> = ({
           ? tr('Đăng bài giảng mới', 'Upload new lecture')
           : tr('Chỉnh sửa bài giảng', 'Edit lecture')
       }
-      className="fixed inset-0 z-[9999] !m-0 flex items-end justify-center bg-stone-950/60 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[130] !m-0 flex items-end justify-center bg-stone-950/60 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
       onClick={() => {
         if (!isSubmitting) onClose();
       }}
@@ -205,7 +215,10 @@ export const LectureUploadModal: React.FC<LectureUploadModalProps> = ({
               <select
                 data-testid="lecture-form-track"
                 value={trackId}
-                onChange={(e) => setTrackId(e.target.value as KtnLectureTrackId)}
+                onChange={(e) => {
+                  trackTouchedRef.current = true;
+                  setTrackId(e.target.value as KtnLectureTrackId);
+                }}
                 disabled={isSubmitting}
                 className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-white px-3 text-sm font-medium text-stone-900 outline-none focus:border-red-700 focus:ring-2 focus:ring-red-100"
               >

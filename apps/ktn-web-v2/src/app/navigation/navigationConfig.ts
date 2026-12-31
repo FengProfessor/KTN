@@ -322,7 +322,7 @@ export const roleNavigation: Record<UserRole, RoleNavigationDef> = {
         icon: MoreHorizontal,
         testId: 'nav-admin-more',
         mobileTestId: 'mobile-nav-more',
-        matchPrefix: ['/admin/more', '/admin/teachers', '/admin/forum', '/admin/blog'],
+        matchPrefix: ['/admin/more', '/admin/lectures', '/admin/teachers', '/admin/forum', '/admin/blog'],
       },
     ],
     desktop: [
@@ -912,7 +912,7 @@ export function getRoleNavigation(
           icon: MoreHorizontal,
           testId: 'nav-admin-more',
           mobileTestId: 'mobile-nav-more',
-          matchPrefix: ['/admin/more', '/admin/teachers', '/admin/forum', '/admin/blog'],
+          matchPrefix: ['/admin/more', '/admin/lectures', '/admin/teachers', '/admin/forum', '/admin/blog'],
         },
       ],
       desktop: [

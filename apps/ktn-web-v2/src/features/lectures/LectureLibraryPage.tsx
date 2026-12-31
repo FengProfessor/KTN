@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
@@ -321,38 +322,30 @@ export const LectureLibraryPage: React.FC = () => {
 
   return (
     <div data-testid="lecture-library-page" className="space-y-3 sm:space-y-4">
-      {/* Header Banner */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-4">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-800 text-amber-200">
-              <BookOpen className="h-4 w-4" />
-            </span>
-            <h1 className="font-display text-base font-extrabold text-stone-900 sm:text-lg">
-              {tr('Kho bài giảng', 'Lecture Library')}
-            </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200">
-              <ShieldCheck className="h-3 w-3 shrink-0" />
-              {tr('Chỉ trình chiếu · Không tải xuống', 'View only · No downloads')}
-            </span>
-          </div>
-
+      {/* Compact Action & Status Bar */}
+      <section className="flex flex-col gap-2.5 rounded-2xl border border-stone-200 bg-white p-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
+        <div className="min-w-0">
           {canManage ? (
-            <p className="text-xs text-stone-600">
-              {tr(
-                `Đang có ${allItems.length} bài giảng. Quản lý các cấp có thể đăng tải, sửa hoặc xóa bài giảng theo từng lộ.`,
-                `${allItems.length} lectures available. Managers can upload, edit, or delete lectures by track.`
-              )}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                {tr('Chỉ trình chiếu · Không tải xuống', 'View only · No downloads')}
+              </span>
+              <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-bold text-stone-700">
+                {tr(`${allItems.length} bài giảng`, `${allItems.length} lectures`)}
+              </span>
+            </div>
           ) : (
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-stone-600">
-              <span>{tr('Lộ đang phụ trách:', 'Your assigned tracks:')}</span>
+              <span className="font-semibold text-stone-700">
+                {tr('Lộ đang phụ trách:', 'Your tracks:')}
+              </span>
               {allowedTracks.length > 0 ? (
                 allowedTracks.map((tid) => (
                   <span
                     key={tid}
                     data-testid={`teacher-allowed-track-${tid}`}
-                    className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-800 ring-1 ring-red-200"
+                    className="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-bold text-red-800 ring-1 ring-red-200"
                   >
                     {getTrackLabel(tid)}
                   </span>
@@ -362,29 +355,33 @@ export const LectureLibraryPage: React.FC = () => {
                   {tr('Chưa có lớp đang hoạt động', 'No active classes')}
                 </span>
               )}
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900 ring-1 ring-amber-200">
+                <ShieldCheck className="h-3 w-3 shrink-0" />
+                {tr('Không tải xuống', 'No downloads')}
+              </span>
             </div>
           )}
         </div>
 
         {canManage ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
             <button
               type="button"
               data-testid="lecture-bulk-upload-open-btn"
               onClick={() => setBulkModalOpen(true)}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 text-xs font-bold text-red-800 shadow-2xs transition-colors hover:bg-red-50 sm:text-sm"
+              className="inline-flex min-h-[44px] shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-2.5 text-xs font-bold text-red-800 shadow-2xs transition-all hover:bg-red-50 active:scale-[0.98] sm:px-3.5 sm:text-sm"
             >
               <Upload className="h-4 w-4 shrink-0" />
-              {tr('Đăng hàng loạt', 'Bulk upload')}
+              <span className="truncate">{tr('Đăng hàng loạt', 'Bulk upload')}</span>
             </button>
             <button
               type="button"
               data-testid="lecture-upload-open-btn"
               onClick={openCreateModal}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-red-800 px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-red-900 sm:text-sm"
+              className="inline-flex min-h-[44px] shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-red-800 px-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-red-900 active:scale-[0.98] sm:px-4 sm:text-sm"
             >
               <Plus className="h-4 w-4 shrink-0" />
-              {tr('Đăng bài giảng mới', 'Upload lecture')}
+              <span className="truncate">{tr('Đăng bài mới', 'Upload')}</span>
             </button>
           </div>
         ) : null}
@@ -403,22 +400,33 @@ export const LectureLibraryPage: React.FC = () => {
               'Tìm theo tên bài giảng, số buổi hoặc lộ...',
               'Search by title, lesson number, or track...'
             )}
-            className="min-h-[42px] w-full rounded-xl border border-stone-200 bg-stone-50 pl-9 pr-3 text-sm text-stone-900 outline-none transition-colors focus:border-red-700 focus:bg-white focus:ring-2 focus:ring-red-100"
+            className="min-h-[42px] w-full rounded-xl border border-stone-200 bg-stone-50 pl-9 pr-9 text-sm text-stone-900 outline-none transition-colors focus:border-red-700 focus:bg-white focus:ring-2 focus:ring-red-100"
           />
+          {searchQuery.length > 0 ? (
+            <button
+              type="button"
+              data-testid="lecture-search-clear-btn"
+              onClick={() => setSearchQuery('')}
+              aria-label={tr('Xóa tìm kiếm', 'Clear search')}
+              className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:bg-stone-200 hover:text-stone-700"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
         </div>
 
-        {tracks.length > 0 ? (
+        {(canManage || tracks.length > 1) && tracks.length > 0 ? (
           <div
             data-testid="lecture-track-pills"
-            className="flex flex-wrap gap-1.5"
+            className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:overflow-visible md:pb-0"
           >
             <button
               type="button"
               onClick={() => setSelectedTrack('ALL')}
-              className={`min-h-[34px] rounded-full px-3 text-xs font-bold transition-colors ${
+              className={`min-h-[38px] shrink-0 touch-manipulation whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-all active:scale-[0.97] ${
                 selectedTrack === 'ALL'
-                  ? 'bg-red-800 text-white'
-                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                  ? 'border-red-800 bg-red-800 text-white'
+                  : 'border-stone-200 bg-stone-100 text-stone-800 hover:bg-stone-200'
               }`}
             >
               {tr('Tất cả', 'All')} ({allItems.length})
@@ -432,10 +440,12 @@ export const LectureLibraryPage: React.FC = () => {
                   type="button"
                   data-testid={`lecture-track-pill-${t.id}`}
                   onClick={() => setSelectedTrack(t.id)}
-                  className={`min-h-[34px] rounded-full px-3 text-xs font-bold transition-colors ${
+                  className={`min-h-[38px] shrink-0 touch-manipulation whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-all active:scale-[0.97] ${
                     active
-                      ? 'bg-red-800 text-white'
-                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                      ? 'border-red-800 bg-red-800 text-white'
+                      : count > 0
+                      ? 'border-stone-200 bg-stone-100 text-stone-800 hover:bg-stone-200'
+                      : 'border-stone-200/70 bg-stone-50 text-stone-400 hover:bg-stone-100 hover:text-stone-700'
                   }`}
                 >
                   {lang === 'en' ? t.labelEn : t.labelVi} ({count})
@@ -489,14 +499,27 @@ export const LectureLibraryPage: React.FC = () => {
           <p className="mx-auto mt-1 max-w-md text-xs text-stone-500">
             {canManage
               ? tr(
-                  'Bấm "Đăng bài giảng mới" để tải tệp bài giảng lên cho giáo viên sử dụng.',
-                  'Click "Upload lecture" to add a presentation for teachers.'
+                  'Bấm "Đăng bài mới" để tải tệp bài giảng lên cho giáo viên sử dụng.',
+                  'Click "Upload" to add a presentation for teachers.'
                 )
               : tr(
                   'Quản lý chưa đăng bài giảng cho lộ này hoặc không khớp từ khóa tìm kiếm.',
                   'No lectures have been uploaded for this track yet or none match your search.'
                 )}
           </p>
+          {allItems.length > 0 && (selectedTrack !== 'ALL' || searchQuery.trim() !== '') ? (
+            <button
+              type="button"
+              data-testid="lecture-reset-filter-btn"
+              onClick={() => {
+                setSelectedTrack('ALL');
+                setSearchQuery('');
+              }}
+              className="mt-4 inline-flex min-h-[40px] touch-manipulation items-center justify-center rounded-xl border border-red-200 bg-red-50 px-4 text-xs font-bold text-red-800 transition-colors hover:bg-red-100"
+            >
+              {tr('Xem tất cả bài giảng', 'View all lectures')}
+            </button>
+          ) : null}
         </div>
       ) : (
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -558,7 +581,7 @@ export const LectureLibraryPage: React.FC = () => {
                         data-testid={`lecture-confirm-delete-btn-${lecture.id}`}
                         disabled={deleteMutation.isPending}
                         onClick={() => deleteMutation.mutate(lecture.id)}
-                        className="min-h-[34px] rounded-lg bg-red-700 px-3 text-xs font-bold text-white hover:bg-red-800 disabled:opacity-60"
+                        className="min-h-[38px] touch-manipulation rounded-lg bg-red-700 px-3 text-xs font-bold text-white transition-all hover:bg-red-800 active:scale-[0.98] disabled:opacity-60"
                       >
                         {deleteMutation.isPending
                           ? tr('Đang xóa...', 'Deleting...')
@@ -572,7 +595,7 @@ export const LectureLibraryPage: React.FC = () => {
                       type="button"
                       data-testid={`lecture-open-btn-${lecture.id}`}
                       onClick={() => setViewingLecture(lecture)}
-                      className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-800 px-3 text-xs font-bold text-white transition-colors hover:bg-red-900"
+                      className="inline-flex min-h-[42px] flex-1 touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-red-800 px-3 text-xs font-bold text-white transition-all hover:bg-red-900 active:scale-[0.98]"
                     >
                       <Play className="h-3.5 w-3.5 shrink-0" />
                       {tr('Mở bài giảng', 'Open lecture')}
@@ -586,7 +609,7 @@ export const LectureLibraryPage: React.FC = () => {
                           onClick={() => openEditModal(lecture)}
                           aria-label={tr('Sửa bài giảng', 'Edit lecture')}
                           title={tr('Sửa', 'Edit')}
-                          className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 transition-colors hover:bg-stone-100"
+                          className="inline-flex min-h-[42px] min-w-[42px] touch-manipulation items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 transition-all hover:bg-stone-100 active:scale-[0.98]"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -596,7 +619,7 @@ export const LectureLibraryPage: React.FC = () => {
                           onClick={() => setConfirmDeleteId(lecture.id)}
                           aria-label={tr('Xóa bài giảng', 'Delete lecture')}
                           title={tr('Xóa', 'Delete')}
-                          className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-red-200 bg-white text-red-700 transition-colors hover:bg-red-50"
+                          className="inline-flex min-h-[42px] min-w-[42px] touch-manipulation items-center justify-center rounded-xl border border-red-200 bg-white text-red-700 transition-all hover:bg-red-50 active:scale-[0.98]"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

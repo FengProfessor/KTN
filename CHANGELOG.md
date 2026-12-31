@@ -3,6 +3,18 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.51] - 2026-12-31
+
+### Changed & Polished
+- **Tối ưu UI/UX Kho bài giảng trên mobile & desktop (`LectureLibraryPage.tsx`, `LectureBulkUploadModal.tsx`, `LectureUploadModal.tsx`, `LectureViewerModal.tsx`)**:
+  - Loại bỏ thẻ `<h1>` lặp và mô tả dài trên `LectureLibraryPage`; đưa 2 nút **Đăng hàng loạt** / **Đăng bài mới** xếp ngang đều nhau trên mobile, thêm nút xóa nhanh ô tìm kiếm và nút **Xem tất cả bài giảng** khi lọc rỗng.
+  - Thu gọn dải lọc lộ trên mobile thành 1 hàng cuộn ngang `40px` (`md+` tự xuống dòng), làm mờ các lộ `(0)` và ẩn dải lọc thừa khi giáo viên chỉ phụ trách 1 lộ.
+  - Hạ lớp `z-index` của modal đăng lẻ và đăng hàng loạt xuống `z-[130]` để Toast (`z-[200]`) luôn nổi rõ phía trên; bỏ nút đăng tải trùng khi chỉ còn tệp lỗi, thêm banner tóm tắt kết quả, nút **Xóa tệp không hợp lệ**, gộp hàng **Lộ + `Buổi #`** trên mobile và tăng nút xóa dòng lên `36×36px`.
+  - Tự nhận diện Lộ và số buổi từ tên tệp khi đăng lẻ (nếu chưa tự đổi lộ).
+  - Tăng nút thanh điều khiển trình chiếu trên mobile lên `36×36px` (desktop giữ `h-10`) và chuyển nút nổi **Hiện thanh** vào chính giữa cạnh trên để tránh đè góc bài giảng.
+- **Hoàn thiện điều hướng mobile Quản lý (`navigationConfig.ts`, `AdminWorkspace.tsx`)**:
+  - Thêm `'/admin/lectures'` vào `matchPrefix` của tab **Thêm** (giữ nguyên `/admin/consultations` ở vị trí đầu) và bổ sung ô truy cập nhanh **Kho bài giảng** trong `/admin/more` (lưới 2×3).
+
 ## [3.14.50] - 2026-12-31
 
 ### Added & Fixed

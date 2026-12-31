@@ -89,20 +89,24 @@ describe('Kho bài giảng HTML theo Lộ — UI & RBAC', () => {
       expect(screen.getByTestId('lecture-delete-btn-lec_lo1_01')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /tải xuống|download/i })).not.toBeInTheDocument();
 
-      // Test uploading a .html file
+      // Test uploading a .html file (also checks z-[130] below ToastViewport z-[200] and auto-detect when track untouched)
       fireEvent.click(screen.getByTestId('lecture-upload-open-btn'));
       const modal = await screen.findByTestId('lecture-upload-modal');
       expect(modal).toBeInTheDocument();
+      expect(modal.className).toContain('z-[130]');
+      expect(modal.className).not.toContain('z-[9999]');
 
       fireEvent.change(screen.getByTestId('lecture-form-title'), {
         target: { value: 'Bài mới test' },
       });
-      const htmlFile = new File(['<!DOCTYPE html><html><body><h1>Hi</h1></body></html>'], 'bai-moi.html', {
+      const htmlFile = new File(['<!DOCTYPE html><html><body><h1>Hi</h1></body></html>'], 'Lo2_Bai03.html', {
         type: 'text/html',
       });
       fireEvent.change(screen.getByTestId('lecture-form-file'), {
         target: { files: [htmlFile] },
       });
+      expect(screen.getByTestId('lecture-form-track')).toHaveValue('LO_2');
+      expect(screen.getByTestId('lecture-form-lesson')).toHaveValue(3);
       fireEvent.click(screen.getByTestId('lecture-form-submit'));
 
       await waitFor(() => {
@@ -140,6 +144,7 @@ describe('Kho bài giảng HTML theo Lộ — UI & RBAC', () => {
     renderPage(<LectureLibraryPage />, '/lectures');
 
     expect(await screen.findByTestId('teacher-allowed-track-LO_1')).toBeInTheDocument();
+    expect(screen.queryByTestId('lecture-track-pills')).not.toBeInTheDocument();
     expect(screen.queryByTestId('lecture-upload-open-btn')).not.toBeInTheDocument();
     expect(screen.queryByTestId('lecture-edit-btn-lec_lo1_01')).not.toBeInTheDocument();
     expect(screen.queryByTestId('lecture-delete-btn-lec_lo1_01')).not.toBeInTheDocument();
@@ -242,6 +247,8 @@ describe('Kho bài giảng HTML theo Lộ — UI & RBAC', () => {
     fireEvent.click(await screen.findByTestId('lecture-bulk-upload-open-btn'));
     const bulkModal = await screen.findByTestId('bulk-lecture-modal');
     expect(bulkModal.parentElement).toBe(document.body);
+    expect(bulkModal.className).toContain('z-[130]');
+    expect(bulkModal.className).not.toContain('z-[9999]');
 
     const file1 = new File(['<html><body><h1>1</h1></body></html>'], 'Lo1_Bai01.html', {
       type: 'text/html',
@@ -260,6 +267,8 @@ describe('Kho bài giảng HTML theo Lộ — UI & RBAC', () => {
 
     const retryBtn = await screen.findByTestId('bulk-lecture-retry-btn');
     expect(retryBtn).toHaveTextContent('(1)');
+    expect(screen.queryByTestId('bulk-lecture-submit-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('bulk-lecture-summary')).toBeInTheDocument();
     expect(uploadSpy).toHaveBeenCalledTimes(2);
 
     // Retry must upload ONLY the failed file (Lo2_Buoi05.html), NOT Lo1_Bai01.html
@@ -280,6 +289,10 @@ describe('Kho bài giảng HTML theo Lộ — UI & RBAC', () => {
         expect(nav.desktop[0].to).toBe('/admin/consultations');
         expect(nav.mobile[0].to).toBe('/admin/consultations');
         expect(nav.desktop.some((i) => i.to === '/admin/lectures')).toBe(true);
+        if (tier === 'senior') {
+          const moreTab = nav.mobile.find((i) => i.to === '/admin/more');
+          expect(moreTab?.matchPrefix).toContain('/admin/lectures');
+        }
       }
       const teacherNav = getRoleNavigation('teacher', lang);
       expect(teacherNav.desktop.some((i) => i.to === '/lectures')).toBe(true);

@@ -384,7 +384,7 @@ export const LectureBulkUploadModal: React.FC<LectureBulkUploadModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={tr('Đăng hàng loạt bài giảng', 'Bulk upload lectures')}
-      className="fixed inset-0 z-[9999] !m-0 flex items-end justify-center bg-stone-950/60 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[130] !m-0 flex items-end justify-center bg-stone-950/60 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
       onClick={() => {
         if (!isUploading) onClose();
       }}
@@ -508,6 +508,33 @@ export const LectureBulkUploadModal: React.FC<LectureBulkUploadModalProps> = ({
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
+              {!isUploading ? (
+                <div
+                  data-testid="bulk-lecture-summary"
+                  className={`mt-2 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                    counts.error > 0
+                      ? 'border-amber-200 bg-amber-50 text-amber-950'
+                      : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  }`}
+                >
+                  {counts.error > 0 ? (
+                    <AlertCircle className="h-4 w-4 shrink-0 text-amber-700" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                  )}
+                  <span>
+                    {counts.error > 0
+                      ? tr(
+                          `Đã đăng ${counts.success} bài · Còn ${counts.error} tệp bị lỗi — bấm "Thử lại tệp lỗi" bên dưới.`,
+                          `Uploaded ${counts.success} · ${counts.error} failed — tap "Retry failed" below.`
+                        )
+                      : tr(
+                          `Đã đăng tải thành công ${counts.success} bài giảng.`,
+                          `Successfully uploaded ${counts.success} lectures.`
+                        )}
+                  </span>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -530,9 +557,23 @@ export const LectureBulkUploadModal: React.FC<LectureBulkUploadModalProps> = ({
                     </span>
                   ) : null}
                   {counts.invalid > 0 ? (
-                    <span className="text-rose-700">
-                      {tr(`${counts.invalid} không hợp lệ`, `${counts.invalid} invalid`)}
-                    </span>
+                    <>
+                      <span className="text-rose-700">
+                        {tr(`${counts.invalid} không hợp lệ`, `${counts.invalid} invalid`)}
+                      </span>
+                      {!isUploading ? (
+                        <button
+                          type="button"
+                          data-testid="bulk-lecture-clear-invalid-btn"
+                          onClick={() =>
+                            setRows((prev) => prev.filter((r) => r.status !== 'invalid'))
+                          }
+                          className="touch-manipulation rounded-md px-1.5 py-0.5 text-[11px] font-bold text-rose-700 underline underline-offset-2 hover:bg-rose-50"
+                        >
+                          {tr('Xóa tệp không hợp lệ', 'Clear invalid')}
+                        </button>
+                      ) : null}
+                    </>
                   ) : null}
                 </div>
               </div>
@@ -592,16 +633,16 @@ export const LectureBulkUploadModal: React.FC<LectureBulkUploadModalProps> = ({
                             disabled={isUploading}
                             onClick={() => removeRow(row.uid)}
                             aria-label={tr('Bỏ tệp này', 'Remove file')}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-red-700 disabled:opacity-40"
+                            className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:bg-stone-100 hover:text-red-700 disabled:opacity-40"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
                       </div>
 
                       {row.status !== 'invalid' ? (
-                        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-12">
-                          <div className="sm:col-span-3">
+                        <div className="mt-2 grid grid-cols-12 gap-2">
+                          <div className="col-span-7 sm:col-span-3">
                             <select
                               aria-label={tr('Lộ giảng dạy', 'Track')}
                               value={row.trackId}
@@ -621,24 +662,33 @@ export const LectureBulkUploadModal: React.FC<LectureBulkUploadModalProps> = ({
                             </select>
                           </div>
 
-                          <div className="sm:col-span-2">
-                            <input
-                              type="number"
-                              min={1}
-                              max={500}
-                              inputMode="numeric"
-                              aria-label={tr('Số buổi', 'Lesson #')}
-                              placeholder={tr('Buổi', 'Lesson')}
-                              value={row.lessonNumberInput}
-                              disabled={locked}
-                              onChange={(e) =>
-                                updateRow(row.uid, { lessonNumberInput: e.target.value })
-                              }
-                              className="min-h-[38px] w-full rounded-lg border border-stone-300 bg-white px-2 text-xs text-stone-900 disabled:bg-stone-100"
-                            />
+                          <div className="col-span-5 sm:col-span-2">
+                            <div
+                              className={`flex items-center rounded-lg border border-stone-300 px-2 focus-within:border-red-700 focus-within:ring-2 focus-within:ring-red-100 ${
+                                locked ? 'bg-stone-100' : 'bg-white'
+                              }`}
+                            >
+                              <span className="mr-1 shrink-0 text-[11px] font-semibold text-stone-400">
+                                {tr('Buổi', '#')}
+                              </span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={500}
+                                inputMode="numeric"
+                                aria-label={tr('Số buổi', 'Lesson #')}
+                                placeholder="1"
+                                value={row.lessonNumberInput}
+                                disabled={locked}
+                                onChange={(e) =>
+                                  updateRow(row.uid, { lessonNumberInput: e.target.value })
+                                }
+                                className="min-h-[38px] w-full min-w-0 bg-transparent text-xs text-stone-900 outline-none disabled:text-stone-500"
+                              />
+                            </div>
                           </div>
 
-                          <div className="sm:col-span-7">
+                          <div className="col-span-12 sm:col-span-7">
                             <input
                               type="text"
                               maxLength={200}
@@ -684,20 +734,20 @@ export const LectureBulkUploadModal: React.FC<LectureBulkUploadModalProps> = ({
               type="button"
               data-testid="bulk-lecture-retry-btn"
               onClick={() => void runUpload(true)}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 text-xs font-bold text-stone-950 hover:bg-amber-400"
+              className="inline-flex min-h-[42px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 text-xs font-bold text-stone-950 transition-colors hover:bg-amber-400 active:scale-[0.98]"
             >
               <RotateCcw className="h-3.5 w-3.5 shrink-0" />
               {tr(`Thử lại tệp lỗi (${counts.error})`, `Retry failed (${counts.error})`)}
             </button>
           ) : null}
 
-          {uploadableCount > 0 ? (
+          {counts.pending > 0 || isUploading ? (
             <button
               type="button"
               data-testid="bulk-lecture-submit-btn"
               disabled={isUploading}
               onClick={() => void runUpload(false)}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-red-800 px-5 text-xs font-bold text-white shadow-sm hover:bg-red-900 disabled:opacity-60"
+              className="inline-flex min-h-[42px] touch-manipulation items-center justify-center gap-1.5 rounded-xl bg-red-800 px-5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-red-900 active:scale-[0.98] disabled:opacity-60"
             >
               {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               {isUploading

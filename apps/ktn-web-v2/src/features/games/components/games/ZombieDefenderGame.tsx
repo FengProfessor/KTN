@@ -126,7 +126,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
     }).then((res) => {
       setArenaBreakdown(res.breakdown);
       onArenaComplete?.(res.breakdown);
-    });
+    }).catch(() => null);
   }, [result, effectiveTier, levelId, onArenaComplete, user]);
 
   const TOTAL_WAVES = 12;
@@ -332,7 +332,7 @@ export const ZombieDefenderGame: React.FC<ZombieDefenderGameProps> = ({
       if (arenaSessionTokenRef.current === token) {
         arenaSessionIdRef.current = sid;
       }
-    });
+    }).catch(() => null);
     setWave(1);
     setHearts(3);
     setScore(0);

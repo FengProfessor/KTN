@@ -135,7 +135,7 @@ export const SpeedBlitzGame: React.FC<SpeedBlitzGameProps> = ({
     }).then((res) => {
       setArenaBreakdown(res.breakdown);
       onArenaComplete?.(res.breakdown);
-    });
+    }).catch(() => null);
   }, [result, difficultyTier, levelId, onArenaComplete, user]);
 
   const finishGame = useCallback(() => {
@@ -279,7 +279,7 @@ export const SpeedBlitzGame: React.FC<SpeedBlitzGameProps> = ({
         arenaSessionIdRef.current = sid;
       }
       return sid;
-    });
+    }).catch(() => null);
     setSessionKey((k) => k + 1);
     generateNextQuestion();
   }, [levelId, difficultyTier, generateNextQuestion, clearAllTimeouts, resetMood]);

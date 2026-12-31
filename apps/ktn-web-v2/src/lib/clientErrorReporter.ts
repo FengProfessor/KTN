@@ -20,7 +20,7 @@ export interface WatchdogClientReportInput {
   silentBackgroundSync?: boolean;
 }
 
-export const KTN_CLIENT_APP_VERSION = '3.14.47';
+export const KTN_CLIENT_APP_VERSION = '3.14.48';
 const SESSION_STORAGE_KEY = 'ktn_sll_persistent_auth_v2';
 const DEDUPE_TTL_MS = 60_000;
 export const ACTION_LABEL_TTL_MS = 6_000;

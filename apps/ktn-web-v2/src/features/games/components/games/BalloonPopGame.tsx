@@ -295,7 +295,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
     }).then((res) => {
       setArenaBreakdown(res.breakdown);
       onArenaComplete?.(res.breakdown);
-    });
+    }).catch(() => null);
   }, [result, effectiveTier, levelId, onArenaComplete, user]);
 
   const TOTAL_ROUNDS = 10;
@@ -458,7 +458,7 @@ export const BalloonPopGame: React.FC<BalloonPopGameProps> = ({
       if (arenaSessionTokenRef.current === token) {
         arenaSessionIdRef.current = sid;
       }
-    });
+    }).catch(() => null);
     setupRound();
   }, [levelId, effectiveTier, setupRound, clearAllTimeouts]);
 

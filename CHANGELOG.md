@@ -3,6 +3,15 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.44] - 2026-12-31
+
+### Fixed & Hardened
+- **Đồng bộ 3 chiều Service Worker & chốt `public-i18n` (`cloudflare-worker-sw-proxy.js`, `scripts/check-security-gate.mjs`)**: Đồng bộ lại `buildSwScript()` trong Worker khớp từng ký tự với `sw.js` (khôi phục `recipientRole`, nhánh `class_close_requested`/`class_close_request` → `/admin/classes?closeRequest=...`, `co_teacher_added`/`co_teacher_reviewed`, `class_close_approved`/`class_close_rejected`, `isRealSwClassCode` và `schedule_changed` cho GV); nâng `check:security` Gate #1 kiểm tra đủ 3 nguồn (`sw.js` ↔ `apps/ktn-web-v2/public/sw.js` ↔ `buildSwScript()`) và thêm Gate #9 kiểm tra `public-i18n-runtime.js` ↔ `public-i18n-bundle.mjs`.
+- **Chống kẹt hàng đợi & bỏ qua deploy thừa docs-only ở Watchdog (`watchdog-worker.mjs`)**: Chuẩn hóa bỏ dấu tiếng Việt cho `isManifestChoreTitle`; bỏ qua deploy live cho commit chỉ sửa tài liệu/skills/manifest (`DOCS_OR_SKILL_ONLY`); đánh dấu `queuedForAutoDeploy = true` khi commit code `main` trùng lượt deploy đang chạy và tự động xả job mới nhất (loại trừ migration SQL) trong `autofix-callback` (`event === 'deployed'`).
+- **Khắc phục lỗi `L-017` xóa edge-cache BXH tuần (`cloudflare-worker-sw-proxy.js`)**: `invalidateForumLeaderboardCache` xóa thêm đúng bucket `week/${monthKey}-W${weekStartDate}` cho tuần hiện tại và tuần trước; đồng bộ key in-flight coalescing `lbKey` theo `cacheBucketKey`.
+- **Chặn `UNHANDLED_REJECTION` & timeout giả ở `/games` (`arenaClient.ts`, `WordCrushSoloGame.tsx`, `WordCrushPvPArena.tsx`, `LeaderboardPage.tsx`)**: Đặt `timeoutMs: 20000, silentBackgroundSync: true` cho pre-warm `startSoloArenaSession`; bọc `.catch()`/`try-catch` cho toàn bộ chuỗi `.then()`, timer async và handler phòng đấu/ghép trận trong `/games`.
+- **Kiểm thử hồi quy & tiến hóa (`v3-14-44-sw-watchdog-forum-worker.test.ts`, `v3-14-44-games-unhandled-rejection.test.tsx`, `docs/lessons.md`, `AGENTS.md`, `GEMINI.md`, `SKILL.md`)**: Bổ sung 5 ca test hành vi thật vào `test:unit:ci`, nâng `L-017` lên `promoted`, ghi nhận `L-019..L-021` (`promoted`) và nâng cấp `AGENTS.md` (9/9 chốt bảo mật, 10 chốt chống hồi quy).
+
 ## [3.14.43] - 2026-12-30
 
 ### Fixed & Hardened

@@ -536,7 +536,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range, SOAPAction, X-KTN-Webhook-Secret, X-KTN-Test-Mode, X-KTN-QA-Simulated-Now, X-KTN-DRM-Token, X-KTN-Await-Push, X-KTN-Client-Screen',
   'Access-Control-Expose-Headers': 'X-KTN-Request-Id',
   'Access-Control-Max-Age': '86400',
-  'X-KTN-Worker-Version': 'ktn-prod-v3.14.43'
+  'X-KTN-Worker-Version': 'ktn-prod-v3.14.44'
 };
 
 // ============================================================================
@@ -1541,16 +1541,33 @@ async function invalidateForumLeaderboardCache(ctx = null, monthKeys = []) {
   }
   try {
     if (typeof caches !== 'undefined' && caches.default) {
-      const vnCurrentMonth = getVnDateTimeParts(Date.now()).dateStr.slice(0, 7);
+      const nowMs = Date.now();
+      const vnCurrentMonth = getVnDateTimeParts(nowMs).dateStr.slice(0, 7);
       const uniqueMonths = Array.from(
         new Set([vnCurrentMonth, 'all', ...(Array.isArray(monthKeys) ? monthKeys : [])].filter(Boolean))
       );
+      const weekStartDates = new Set();
+      try {
+        const forumMod = await import('./forum-competition-worker.mjs');
+        for (const ts of [nowMs, nowMs - 7 * 86400 * 1000]) {
+          weekStartDates.add(forumMod.getVnDateKey(forumMod.getVnWeekWindow(ts).startMs));
+        }
+      } catch {}
       const delTasks = [];
       for (const mk of uniqueMonths) {
         for (const p of ['month', 'week', 'all']) {
           delTasks.push(
             caches.default.delete(new Request(buildForumLeaderboardEdgeCacheUrl(p, mk))).catch(() => false)
           );
+          if (p === 'week') {
+            for (const ws of weekStartDates) {
+              delTasks.push(
+                caches.default
+                  .delete(new Request(buildForumLeaderboardEdgeCacheUrl('week', `${mk}-W${ws}`)))
+                  .catch(() => false)
+              );
+            }
+          }
         }
       }
       const pAll = Promise.allSettled(delTasks);
@@ -1607,6 +1624,10 @@ async function enforceEndpointRateLimit(request, env, options = {}) {
 
 function buildSwScript(vapidPublicKey) {
   return `
+// Khổng Tử Nhí — Unified Service Worker (Apple APNs, Google FCM, Windows/macOS Desktop PWA & Web Push)
+const KTN_SW_CACHE_PREFIX = 'ktn-pwa-v4';
+const KTN_SW_ICON_192 = '/icons/icon-192.png';
+const KTN_SW_BADGE_96 = '/icons/badge-96-mono.png';
 const CDN_LOGO = '${CDN_LOGO}';
 const VAPID_PUBLIC_KEY = '${vapidPublicKey || DEFAULT_VAPID_PUBLIC_KEY}';
 const RECENT_PUSH_EVENT_IDS = new Map();
@@ -1616,7 +1637,9 @@ function urlBase64ToUint8Array(base64String) {
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
   const rawData = atob(base64);
   const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
   return outputArray;
 }
 
@@ -1678,14 +1701,14 @@ function syncSubscriptionToBackend(sub, previousEndpoint) {
       const errStatus = res ? res.status : 0;
       if (self.clients && typeof self.clients.matchAll === 'function') {
         return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-          (clients || []).forEach((c) =>
-            c.postMessage({
+          (clients || []).forEach((client) => {
+            client.postMessage({
               type: 'KTN_PUSH_SYNC_FAILED',
               status: errStatus,
               subscription: subJson,
               previousEndpoint: previousEndpoint || undefined
-            })
-          );
+            });
+          });
           return { ok: false, status: errStatus };
         }).catch(() => ({ ok: false, status: errStatus }));
       }
@@ -1694,14 +1717,14 @@ function syncSubscriptionToBackend(sub, previousEndpoint) {
     .catch(() => {
       if (self.clients && typeof self.clients.matchAll === 'function') {
         return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-          (clients || []).forEach((c) =>
-            c.postMessage({
+          (clients || []).forEach((client) => {
+            client.postMessage({
               type: 'KTN_PUSH_SYNC_FAILED',
               status: 0,
               subscription: subJson,
               previousEndpoint: previousEndpoint || undefined
-            })
-          );
+            });
+          });
           return { ok: false, status: 0 };
         }).catch(() => ({ ok: false, status: 0 }));
       }
@@ -1709,69 +1732,82 @@ function syncSubscriptionToBackend(sub, previousEndpoint) {
     });
 }
 
-const KTN_SW_CACHE_PREFIX = 'ktn-pwa-v4';
-const KTN_SW_ICON_192 = '/icons/icon-192.png';
-const KTN_SW_BADGE_96 = '/icons/badge-96-mono.png';
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+
 self.addEventListener('fetch', () => {});
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
     Promise.resolve()
       .then(() => {
         if (typeof caches === 'undefined' || !caches.keys) return;
         return caches.keys().then((keys) =>
           Promise.all(
             keys
-              .filter((k) => k && k !== KTN_SW_CACHE_PREFIX && /^ktn-/i.test(k) && !/^ktn-flashcards-/i.test(k))
+              .filter(
+                (k) =>
+                  k &&
+                  k !== KTN_SW_CACHE_PREFIX &&
+                  /^ktn-/i.test(k) &&
+                  !/^ktn-flashcards-/i.test(k)
+              )
               .map((k) => caches.delete(k).catch(() => false))
           )
         );
       })
       .then(() => self.clients.claim())
       .then(() => {
-      if (!self.registration || !self.registration.pushManager) return;
-      const expectedKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
-      return self.registration.pushManager.getSubscription().then((sub) => {
-        if (!sub) return;
-        let previousEndpoint = '';
-        let subPromise = Promise.resolve(sub);
-        if (!hasMatchingApplicationServerKey(sub, expectedKey)) {
-          previousEndpoint = sub.endpoint || '';
-          subPromise = sub.unsubscribe().catch(() => false).then(() =>
-            self.registration.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: expectedKey
-            })
-          );
-        }
-        return subPromise.then((activeSub) => {
-          if (!activeSub) return;
-          return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-            const postMsgPromise = Promise.resolve().then(() => {
-              if (windowClients && windowClients.length > 0) {
-                windowClients.forEach((c) =>
-                  c.postMessage({
-                    type: 'KTN_PUSH_SUBSCRIPTION_CHANGED',
-                    subscription: activeSub.toJSON(),
-                    previousEndpoint: previousEndpoint || undefined
-                  })
-                );
-              }
+        if (!self.registration || !self.registration.pushManager) return;
+        const expectedKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+        return self.registration.pushManager.getSubscription().then((sub) => {
+          if (!sub) return;
+          let previousEndpoint = '';
+          let subPromise = Promise.resolve(sub);
+          if (!hasMatchingApplicationServerKey(sub, expectedKey)) {
+            previousEndpoint = sub.endpoint || '';
+            subPromise = sub.unsubscribe().catch(() => false).then(() =>
+              self.registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: expectedKey
+              })
+            );
+          }
+          return subPromise.then((activeSub) => {
+            if (!activeSub) return;
+            return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+              const postMsgPromise = Promise.resolve().then(() => {
+                if (windowClients && windowClients.length > 0) {
+                  windowClients.forEach((client) => {
+                    client.postMessage({
+                      type: 'KTN_PUSH_SUBSCRIPTION_CHANGED',
+                      subscription: activeSub.toJSON(),
+                      previousEndpoint: previousEndpoint || undefined
+                    });
+                  });
+                }
+              });
+              return Promise.all([postMsgPromise, syncSubscriptionToBackend(activeSub, previousEndpoint)]);
             });
-            return Promise.all([postMsgPromise, syncSubscriptionToBackend(activeSub, previousEndpoint)]);
           });
-        });
-      }).catch(() => {});
+        }).catch(() => null);
       })
   );
 });
 
+// 1. Nhận Web Push từ Apple APNs / Google FCM ngay cả khi đã đóng hẳn ứng dụng / khóa màn hình
 self.addEventListener('push', (event) => {
   let payload = {};
-  try { payload = event.data ? event.data.json() : {}; }
-  catch { payload = { title: 'Thông báo mới', body: event.data ? event.data.text() : 'Chạm để xem chi tiết.' }; }
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = {
+      title: 'Thông báo mới',
+      body: event.data ? event.data.text() : 'Chạm để xem chi tiết.'
+    };
+  }
   const notif = payload.notification || payload;
-  const title = notif.title || 'Thông báo mới';
   const eventId = String(notif.eventId || notif.id || notif.tag || ('ktn-push-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)));
   if (RECENT_PUSH_EVENT_IDS.size > 150) {
     const cutoff = Date.now() - 300000;
@@ -1780,6 +1816,7 @@ self.addEventListener('push', (event) => {
     }
   }
   RECENT_PUSH_EVENT_IDS.set(eventId, Date.now());
+  const title = notif.title || 'Thông báo mới';
   const targetUrl =
     notif.action_url ||
     notif.actionUrl ||
@@ -1799,8 +1836,8 @@ self.addEventListener('push', (event) => {
       action_url: targetUrl,
       actionUrl: targetUrl,
       id: eventId,
-      eventId,
-      eventType,
+      eventId: eventId,
+      eventType: eventType,
       type: eventType,
       roomId: notif.roomId || (notif.data && notif.data.roomId) || '',
       classCode: notif.classCode || (notif.data && notif.data.classCode) || '',
@@ -1812,18 +1849,19 @@ self.addEventListener('push', (event) => {
       unitId: notif.unitId || (notif.data && notif.data.unitId) || '',
       consultationId: notif.consultationId || (notif.data && notif.data.consultationId) || '',
       channel: notif.channel || (notif.data && notif.data.channel) || '',
+      recipientRole: notif.recipientRole || notif.recipient_role || (notif.data && (notif.data.recipientRole || notif.data.recipient_role || notif.data.role)) || '',
       messageId: notif.messageId || ''
     },
     vibrate: [200, 100, 200]
   };
-  const showPromise = self.registration.showNotification(title, options).catch(() =>
-    self.registration.showNotification(title, {
+  const showPromise = self.registration.showNotification(title, options).catch(() => {
+    return self.registration.showNotification(title, {
       body: options.body,
       icon: options.icon,
       tag: eventId,
       data: options.data
-    })
-  );
+    });
+  });
   const subPromise = (self.registration && self.registration.pushManager && typeof self.registration.pushManager.getSubscription === 'function')
     ? self.registration.pushManager.getSubscription().catch(() => null)
     : Promise.resolve(null);
@@ -1841,10 +1879,10 @@ self.addEventListener('push', (event) => {
                 ...(endpointHash ? { endpointHash } : {}),
                 displayedAt: new Date().toISOString()
               })
-            }).catch(() => {}),
+            }).catch(() => null),
             self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-              windowClients.forEach((c) =>
-                c.postMessage({
+              windowClients.forEach((client) => {
+                client.postMessage({
                   type: 'KTN_PUSH_RECEIVED',
                   eventId,
                   eventType,
@@ -1852,9 +1890,9 @@ self.addEventListener('push', (event) => {
                   title,
                   body: options.body,
                   data: options.data
-                })
-              );
-            }).catch(() => {})
+                });
+              });
+            }).catch(() => null)
           ])
         )
       )
@@ -1862,6 +1900,7 @@ self.addEventListener('push', (event) => {
   );
 });
 
+// 2. Tự động gia hạn Push Subscription vĩnh viễn nếu Apple/Google xoay vòng token
 self.addEventListener('pushsubscriptionchange', (event) => {
   const prevEndpoint = (event && event.oldSubscription && event.oldSubscription.endpoint) ? event.oldSubscription.endpoint : '';
   event.waitUntil(
@@ -1872,19 +1911,20 @@ self.addEventListener('pushsubscriptionchange', (event) => {
       return Promise.all([
         syncSubscriptionToBackend(newSub, prevEndpoint),
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-          clients.forEach((c) =>
-            c.postMessage({
+          clients.forEach((client) => {
+            client.postMessage({
               type: 'KTN_PUSH_SUBSCRIPTION_CHANGED',
               subscription: newSub.toJSON(),
               previousEndpoint: prevEndpoint || undefined
-            })
-          );
+            });
+          });
         })
       ]);
     }).catch(() => {})
   );
 });
 
+// 3. Cho phép trang web kích hoạt thông báo qua Service Worker
 self.addEventListener('message', (event) => {
   const data = event.data || {};
   if (data.type === 'KTN_SHOW_NOTIFICATION') {
@@ -2042,12 +2082,34 @@ function resolveSwColdOpenUrl(data) {
       route = '/teacher/classes';
     } else if (type === 'teaching_completion_reminder') {
       route = classCode ? ('/teacher?class=' + encodeURIComponent(classCode)) : '/teacher';
+    } else if (type === 'class_close_requested' || type === 'class_close_request') {
+      const recipientRole = String(data.recipientRole || data.targetRole || data.role || '').trim().toLowerCase();
+      const isRealSwClassCode =
+        Boolean(classCode) &&
+        classCode !== 'DẠY THỬ' &&
+        classCode !== 'DAY THU' &&
+        classCode !== 'TRIAL';
+      if (recipientRole === 'admin' || recipientRole === 'senior' || recipientRole === 'ops') {
+        route = isRealSwClassCode ? ('/admin/classes?closeRequest=' + encodeURIComponent(classCode)) : '/admin/classes';
+      } else {
+        route = isRealSwClassCode ? ('/teacher?class=' + encodeURIComponent(classCode)) : '/teacher';
+      }
     } else if (
       type === 'teacher_substitute_assigned' ||
       type === 'teacher_trial_assigned' ||
-      type === 'teacher_assignment_cancelled'
+      type === 'teacher_assignment_cancelled' ||
+      type === 'co_teacher_added' ||
+      type === 'co_teacher_reviewed' ||
+      type === 'class_close_approved' ||
+      type === 'class_close_rejected'
     ) {
-      route = classCode ? ('/teacher?class=' + encodeURIComponent(classCode)) : '/teacher';
+      const isRealSwClassCode =
+        Boolean(classCode) &&
+        classCode !== 'DẠY THỬ' &&
+        classCode !== 'DAY THU' &&
+        classCode !== 'TRIAL' &&
+        type !== 'teacher_trial_assigned';
+      route = isRealSwClassCode ? ('/teacher?class=' + encodeURIComponent(classCode)) : '/teacher';
     } else if (type === 'teacher_substitute_requested') {
       route = '/admin/teachers';
     } else if (type === 'tuition_due_soon' || type === 'tuition_overdue') {
@@ -2095,6 +2157,16 @@ function resolveSwColdOpenUrl(data) {
       route = '/admin/blog';
     } else if (type === 'class_created' || type === 'class_teacher_changed') {
       route = classCode ? ('/teacher/classes?class=' + encodeURIComponent(classCode)) : '/teacher/classes';
+    } else if (
+      type === 'schedule_changed' &&
+      String((data && (data.recipientRole || data.recipient_role || data.role)) || '').trim().toLowerCase() === 'teacher'
+    ) {
+      const isRealSwClassCode =
+        Boolean(classCode) &&
+        classCode !== 'DẠY THỬ' &&
+        classCode !== 'DAY THU' &&
+        classCode !== 'TRIAL';
+      route = isRealSwClassCode ? ('/teacher?class=' + encodeURIComponent(classCode)) : '/teacher';
     } else if (
       type === 'class_joined' ||
       type === 'class_reminder' ||
@@ -2153,10 +2225,12 @@ function resolveSwColdOpenUrl(data) {
   return '/custom-page/so-lien-lac-test#' + route;
 }
 
+// 4. Khi người dùng chạm vào thông báo ngoài Màn hình khóa iPhone / Android / Desktop
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const targetUrl = resolveSwColdOpenUrl(data);
+
   if (/^https?:\\/\\//i.test(targetUrl)) {
     event.waitUntil(
       self.clients && self.clients.openWindow
@@ -2165,6 +2239,7 @@ self.addEventListener('notificationclick', (event) => {
     );
     return;
   }
+
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       const portalClient =
@@ -2181,7 +2256,9 @@ self.addEventListener('notificationclick', (event) => {
         if ('focus' in portalClient) return portalClient.focus();
         return;
       }
-      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
     })
   );
 });
@@ -54690,7 +54767,7 @@ export default {
       let reportText;
       let outCacheHdr = 'MISS';
       if (shouldUseForumLeaderboardCache(request)) {
-        const lbKey = `${periodType}:${monthKey}`;
+        const lbKey = `${periodType}:${cacheBucketKey}`;
         let p = __ktnForumLeaderboardInFlight.get(lbKey);
         if (p) {
           const joined = await awaitCoalescedWithTimeout(p, 4_000);

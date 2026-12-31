@@ -1374,6 +1374,26 @@ function buildAutoDeployToggleMessage(enabled) {
   );
 }
 
+function stripDiacriticsForMatch(raw) {
+  return String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd');
+}
+
+function isDocsOrSkillOnlyFiles(changedFiles) {
+  if (!Array.isArray(changedFiles) || changedFiles.length === 0) return false;
+  return changedFiles.every(
+    (f) =>
+      /^docs\//i.test(f) ||
+      /^\.agents\//i.test(f) ||
+      /^(?:AGENTS|GEMINI|CHANGELOG|README|CONTRIBUTING)\.md$/i.test(f) ||
+      /^\.github\/pull_request_template\.md$/i.test(f) ||
+      /^reports\//i.test(f) ||
+      /(?:^|\/)v3-release-manifest\.json$/i.test(f)
+  );
+}
+
 async function handleCiReleaseReady(env, deps, config, body = {}) {
   const branch = String(body?.branch || '').trim().replace(/^refs\/heads\//, '');
   const sha = String(body?.sha || '').trim().toLowerCase();
@@ -1395,7 +1415,9 @@ async function handleCiReleaseReady(env, deps, config, body = {}) {
     return { ok: true, skipped: 'ALREADY_DEPLOYED', sha };
   }
 
-  const isManifestChoreTitle = /^chore\(release\):\s*cap nhat manifest/i.test(commitTitle);
+  const isManifestChoreTitle = /^chore\(release\):\s*cap nhat manifest/i.test(
+    stripDiacriticsForMatch(commitTitle)
+  );
   const isOnlyManifestFiles =
     changedFiles.length > 0 &&
     changedFiles.every(
@@ -1403,6 +1425,9 @@ async function handleCiReleaseReady(env, deps, config, body = {}) {
     );
   if (isManifestChoreTitle || isOnlyManifestFiles) {
     return { ok: true, skipped: 'MANIFEST_OR_RELEASE_CHORE_ONLY', sha };
+  }
+  if (isDocsOrSkillOnlyFiles(changedFiles)) {
+    return { ok: true, skipped: 'DOCS_OR_SKILL_ONLY', sha };
   }
 
   const nowMs = getNowMs(deps);
@@ -1466,6 +1491,7 @@ async function handleCiReleaseReady(env, deps, config, body = {}) {
   }
 
   const autoEnabled = config.autoDeployOnMainCi !== false;
+  const shouldQueueAutoDeploy = Boolean(autoEnabled && !hasSqlMigration && hasConcurrentDeploy);
   if (autoEnabled && !hasSqlMigration && !hasConcurrentDeploy) {
     const appRes = await approveAndDeployAutofixJob(env, deps, job.jobId, { verifyRemoteCi: true });
     if (appRes.ok) {
@@ -1510,6 +1536,12 @@ async function handleCiReleaseReady(env, deps, config, body = {}) {
     };
   }
 
+  if (job.queuedForAutoDeploy !== shouldQueueAutoDeploy) {
+    job.queuedForAutoDeploy = shouldQueueAutoDeploy;
+    job.updatedAt = nowIso;
+    await saveAutofixJob(env, deps, job);
+  }
+
   if (job.autoNotifiedAt) {
     return {
       ok: true,
@@ -1518,6 +1550,7 @@ async function handleCiReleaseReady(env, deps, config, body = {}) {
     };
   }
   job.autoNotifiedAt = nowIso;
+  job.queuedForAutoDeploy = shouldQueueAutoDeploy;
   await saveAutofixJob(env, deps, job);
 
   if (config.botToken && config.ownerChatId) {
@@ -3764,7 +3797,72 @@ export async function handleWatchdogRequest(request, env, ctx, deps) {
           },
         }).catch(() => null);
       }
-      return deps.jsonResponse({ ok: true, status: job.status });
+
+      let drainedNextJobId = '';
+      if (config.autoDeployOnMainCi !== false) {
+        const deployedShaLower = String(job.deployedCommit || job.proposedSha || '').toLowerCase();
+        const recentJobs = await loadRecentAutofixJobs(env, deps, 15).catch(() => []);
+        const queuedCandidates = recentJobs
+          .filter((j) => {
+            if (!j || j.jobId === job.jobId) return false;
+            if (j.status !== 'awaiting_approval') return false;
+            if (j.source !== 'github_ci_main' || j.branch !== 'main') return false;
+            if (j.queuedForAutoDeploy !== true) return false;
+            if (String(j.proposedSha || '').toLowerCase() === deployedShaLower) return false;
+            const jFiles = Array.isArray(j.changedFiles) ? j.changedFiles : [];
+            const hasSql = jFiles.some(
+              (f) => /^supabase\/migrations\/.*\.sql$/i.test(f) || f === 'supabase_schema.sql'
+            );
+            return !hasSql;
+          })
+          .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+
+        if (queuedCandidates.length > 0) {
+          const nextQueuedJob = queuedCandidates[0];
+          const olderQueuedJobs = queuedCandidates.slice(1);
+          for (const oldJob of olderQueuedJobs) {
+            oldJob.status = 'superseded';
+            oldJob.queuedForAutoDeploy = false;
+            oldJob.updatedAt = nowIso;
+            await saveAutofixJob(env, deps, oldJob).catch(() => null);
+          }
+          nextQueuedJob.queuedForAutoDeploy = false;
+          nextQueuedJob.updatedAt = nowIso;
+          await saveAutofixJob(env, deps, nextQueuedJob).catch(() => null);
+
+          const drainRes = await approveAndDeployAutofixJob(env, deps, nextQueuedJob.jobId, {
+            verifyRemoteCi: true,
+          }).catch(() => ({ ok: false }));
+          if (drainRes && drainRes.ok) {
+            drainedNextJobId = nextQueuedJob.jobId;
+            if (config.botToken && config.ownerChatId) {
+              const magicToken2 = await signWatchdogOwnerToken(env, 86400 * 3, nowMs, {
+                passcodeHash: config?.ownerPasscodeHash || '',
+              });
+              await telegramCall(deps, config.botToken, 'sendMessage', {
+                chat_id: config.ownerChatId,
+                text:
+                  `🚀 <b>ĐÃ TỰ ĐỘNG NỐI TIẾP BẢN ĐANG CHỜ</b>\n\n` +
+                  `<b>Nội dung:</b> ${escapeTelegramHtml(scrubVisibleJargon(nextQueuedJob.summaryVi || nextQueuedJob.plainSummary || 'Bản cập nhật tiếp theo'))}\n` +
+                  `<b>Trạng thái:</b> Lượt trước đã xong nên máy chủ tự động cập nhật tiếp bản này lên khongtunhi.com (~1–2 phút).`,
+                parse_mode: 'HTML',
+                reply_markup: {
+                  inline_keyboard: [
+                    [{ text: '📊 Mở Bảng Sức Khỏe Web', url: buildPublicDashboardUrl(env, magicToken2) }],
+                    [{ text: '⏸️ Tạm tắt tự động phát hành', callback_data: 'wd:autodep:off' }],
+                  ],
+                },
+              }).catch(() => null);
+            }
+          }
+        }
+      }
+
+      return deps.jsonResponse({
+        ok: true,
+        status: job.status,
+        ...(drainedNextJobId ? { drainedNextJobId } : {}),
+      });
     }
 
     if (event === 'deploy_failed') {

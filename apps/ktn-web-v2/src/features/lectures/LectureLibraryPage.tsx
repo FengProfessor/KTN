@@ -9,12 +9,14 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { useI18n } from '@/i18n';
 import { formatBytes, ktnApi } from '@/services/api/ktnApiClient';
 import { normalizeVietnameseText } from '@/lib/utils';
+import { LectureBulkUploadModal } from './LectureBulkUploadModal';
 import { LectureUploadModal } from './LectureUploadModal';
 import { LectureViewerModal } from './LectureViewerModal';
 import type {
@@ -98,6 +100,7 @@ export const LectureLibraryPage: React.FC = () => {
   const [editingLecture, setEditingLecture] = useState<KtnLectureDeckItem | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [bulkModalOpen, setBulkModalOpen] = useState<boolean>(false);
 
   const lecturesQuery = useQuery<KtnLectureListResponse>({
     queryKey: ['ktn-lectures', user?.email, isDemoMode],
@@ -364,15 +367,26 @@ export const LectureLibraryPage: React.FC = () => {
         </div>
 
         {canManage ? (
-          <button
-            type="button"
-            data-testid="lecture-upload-open-btn"
-            onClick={openCreateModal}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-red-800 px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-red-900 sm:text-sm"
-          >
-            <Plus className="h-4 w-4 shrink-0" />
-            {tr('Đăng bài giảng mới', 'Upload lecture')}
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="lecture-bulk-upload-open-btn"
+              onClick={() => setBulkModalOpen(true)}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 text-xs font-bold text-red-800 shadow-2xs transition-colors hover:bg-red-50 sm:text-sm"
+            >
+              <Upload className="h-4 w-4 shrink-0" />
+              {tr('Đăng hàng loạt', 'Bulk upload')}
+            </button>
+            <button
+              type="button"
+              data-testid="lecture-upload-open-btn"
+              onClick={openCreateModal}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-red-800 px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-red-900 sm:text-sm"
+            >
+              <Plus className="h-4 w-4 shrink-0" />
+              {tr('Đăng bài giảng mới', 'Upload lecture')}
+            </button>
+          </div>
         ) : null}
       </section>
 
@@ -617,6 +631,20 @@ export const LectureLibraryPage: React.FC = () => {
             } else {
               createMutation.mutate(values);
             }
+          }}
+        />
+      ) : null}
+
+      {/* Admin Bulk Upload Modal */}
+      {canManage ? (
+        <LectureBulkUploadModal
+          open={bulkModalOpen}
+          tracks={tracks.length > 0 ? tracks : DEMO_TRACKS}
+          defaultTrackId={selectedTrack !== 'ALL' ? selectedTrack : 'LO_1'}
+          isDemoMode={isDemoMode}
+          onClose={() => setBulkModalOpen(false)}
+          onCompleted={() => {
+            void queryClient.invalidateQueries({ queryKey: ['ktn-lectures'] });
           }}
         />
       ) : null}

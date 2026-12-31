@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LectureLibraryPage } from '@/features/lectures/LectureLibraryPage';
+import { parseLectureBulkFileDefaults } from '@/features/lectures/LectureBulkUploadModal';
 import { getRoleNavigation } from '@/app/navigation/navigationConfig';
 import { AppRouter } from '@/app/router/AppRouter';
 import { ktnApi, saveStoredSession } from '@/services/api/ktnApiClient';
@@ -144,18 +145,132 @@ describe('Kho bài giảng HTML theo Lộ — UI & RBAC', () => {
     expect(screen.queryByTestId('lecture-delete-btn-lec_lo1_01')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('lecture-open-btn-lec_lo1_01'));
+    const viewerModal = await screen.findByTestId('lecture-viewer-modal');
+    // Portaled directly under document.body with !m-0 so space-y-4 never shifts it down
+    expect(viewerModal.parentElement).toBe(document.body);
+    expect(viewerModal.className).toContain('!m-0');
+
     const iframe = await screen.findByTestId('lecture-viewer-iframe');
     expect(iframe).toHaveAttribute('src', '/api/ktn/lectures/lec_lo1_01/view?mt=signed.token');
     const sandboxAttr = iframe.getAttribute('sandbox') || '';
     expect(sandboxAttr).toContain('allow-scripts');
+    expect(sandboxAttr).toContain('allow-same-origin');
+    expect(sandboxAttr).toContain('allow-popups');
+    expect(sandboxAttr).toContain('allow-popups-to-escape-sandbox');
     expect(sandboxAttr).not.toContain('allow-downloads');
-    expect(sandboxAttr).not.toContain('allow-same-origin');
-    expect(sandboxAttr).not.toContain('allow-popups');
     expect(sandboxAttr).not.toContain('allow-top-navigation');
+    const allowAttr = iframe.getAttribute('allow') || '';
+    expect(allowAttr).toContain('microphone');
+    expect(allowAttr).toContain('fullscreen');
+    expect(allowAttr).toContain('autoplay');
+
+    // Collapsible slim top bar
+    expect(screen.getByTestId('lecture-viewer-header')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lecture-viewer-hide-bar-btn'));
+    expect(screen.queryByTestId('lecture-viewer-header')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lecture-viewer-show-bar-btn'));
+    expect(screen.getByTestId('lecture-viewer-header')).toBeInTheDocument();
+
     expect(screen.getByTestId('lecture-viewer-watermark')).toBeInTheDocument();
     expect(screen.getByTestId('lecture-viewer-fullscreen-btn')).toBeInTheDocument();
     expect(screen.getByTestId('lecture-viewer-reload-btn')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /tải xuống|download/i })).not.toBeInTheDocument();
+  });
+
+  it('tự nhận diện Lộ/số buổi khi đăng hàng loạt và chỉ thử lại đúng tệp lỗi', async () => {
+    expect(parseLectureBulkFileDefaults('Lo1_Bai01.html', 'OTHER')).toEqual({
+      trackId: 'LO_1',
+      lessonNumber: 1,
+      title: 'Lo1 Bai01',
+    });
+    expect(parseLectureBulkFileDefaults('Lo2_Buoi05.html', 'OTHER')).toEqual({
+      trackId: 'LO_2',
+      lessonNumber: 5,
+      title: 'Lo2 Buoi05',
+    });
+    expect(parseLectureBulkFileDefaults('HSK1_Bai02.html', 'OTHER')).toEqual({
+      trackId: 'HSK',
+      lessonNumber: 2,
+      title: 'HSK1 Bai02',
+    });
+
+    const adminUser = {
+      ...DEMO_USERS.admin,
+      email: 'quanly@khongtunhi.com',
+      adminTier: 'senior' as const,
+    };
+    useAuthStore.setState({
+      user: adminUser,
+      authUser: adminUser,
+      isLoading: false,
+      isRestoring: false,
+      error: null,
+    });
+    vi.spyOn(ktnApi, 'getLectures').mockResolvedValue({
+      ok: true,
+      canManage: true,
+      tracks: [
+        ...SAMPLE_TRACKS,
+        { id: 'HSK', labelVi: 'HSK', labelEn: 'HSK' },
+      ],
+      allowedTracks: ['LO_1', 'LO_2', 'HSK'],
+      teacherClasses: [],
+      countsByTrack: { LO_1: 1, LO_2: 0, HSK: 0 },
+      items: [SAMPLE_LECTURE_LO1],
+    });
+
+    let failLo2Once = true;
+    const uploadedNames: string[] = [];
+    const uploadSpy = vi.spyOn(ktnApi, 'uploadLecture').mockImplementation(async (payload) => {
+      uploadedNames.push(payload.file.name);
+      if (payload.file.name === 'Lo2_Buoi05.html' && failLo2Once) {
+        failLo2Once = false;
+        throw new Error('Mạng chập chờn tạm thời');
+      }
+      return {
+        ok: true,
+        lecture: {
+          ...SAMPLE_LECTURE_LO1,
+          id: `lec_${payload.file.name}`,
+          title: payload.title,
+        },
+      };
+    });
+
+    renderPage(<LectureLibraryPage />, '/admin/lectures');
+
+    fireEvent.click(await screen.findByTestId('lecture-bulk-upload-open-btn'));
+    const bulkModal = await screen.findByTestId('bulk-lecture-modal');
+    expect(bulkModal.parentElement).toBe(document.body);
+
+    const file1 = new File(['<html><body><h1>1</h1></body></html>'], 'Lo1_Bai01.html', {
+      type: 'text/html',
+    });
+    const file2 = new File(['<html><body><h1>2</h1></body></html>'], 'Lo2_Buoi05.html', {
+      type: 'text/html',
+    });
+    fireEvent.change(screen.getByTestId('bulk-lecture-file-input'), {
+      target: { files: [file1, file2] },
+    });
+
+    expect(await screen.findByTestId('bulk-lecture-row-Lo1_Bai01.html')).toBeInTheDocument();
+    expect(screen.getByTestId('bulk-lecture-row-Lo2_Buoi05.html')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('bulk-lecture-submit-btn'));
+
+    const retryBtn = await screen.findByTestId('bulk-lecture-retry-btn');
+    expect(retryBtn).toHaveTextContent('(1)');
+    expect(uploadSpy).toHaveBeenCalledTimes(2);
+
+    // Retry must upload ONLY the failed file (Lo2_Buoi05.html), NOT Lo1_Bai01.html
+    uploadedNames.length = 0;
+    fireEvent.click(retryBtn);
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('bulk-lecture-retry-btn')).not.toBeInTheDocument();
+    });
+    expect(uploadedNames).toEqual(['Lo2_Buoi05.html']);
+    expect(uploadSpy).toHaveBeenCalledTimes(3);
   });
 
   it('giữ nguyên /admin/consultations ở index 0 và chặn student/advisor/writer vào /lectures', async () => {

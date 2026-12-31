@@ -28,6 +28,8 @@ export const LECTURE_DECK_DLP_ROOM_ID = 'LECTURE_DECK_CATALOG';
 export const LECTURE_STORAGE_PREFIX = 'lecture-decks';
 export const MAX_LECTURE_HTML_BYTES = 25 * 1024 * 1024;
 export const LECTURE_LAUNCH_TOKEN_TTL_MS = 180 * 1000;
+export const LECTURE_TTS_TOKEN_TTL_MS = 3 * 3600 * 1000;
+const ALLOWED_TTS_LANG_SET = new Set(['zh-CN', 'zh-TW', 'vi', 'en']);
 
 export const LECTURE_TRACKS = [
   { id: 'LO_MINI', labelVi: 'Lộ Mini', labelEn: 'Mini Track' },
@@ -359,11 +361,16 @@ function safeJsonForInlineScript(value) {
  */
 export function injectProtectedLectureHtml(
   rawHtml,
-  { primaryWatermark = 'KHỔNG TỬ NHÍ', secondaryWatermark = 'BẢN QUYỀN NỘI BỘ' } = {}
+  {
+    primaryWatermark = 'KHỔNG TỬ NHÍ',
+    secondaryWatermark = 'BẢN QUYỀN NỘI BỘ',
+    ttsToken = '',
+  } = {}
 ) {
   const safePayload = safeJsonForInlineScript({
     primary: String(primaryWatermark || 'KHỔNG TỬ NHÍ').slice(0, 120),
     secondary: String(secondaryWatermark || 'BẢN QUYỀN NỘI BỘ').slice(0, 80),
+    ttsToken: String(ttsToken || ''),
   });
 
   const guardSnippet = `<style data-ktn-lecture-guard>
@@ -372,7 +379,7 @@ body { -webkit-user-select: none !important; user-select: none !important; -webk
 input, textarea, [contenteditable="true"], select { -webkit-user-select: text !important; user-select: text !important; }
 #__ktn_wm_layer {
   position: fixed !important; inset: 0 !important; z-index: 2147483647 !important;
-  pointer-events: none !important; overflow: hidden !important; opacity: 0.14 !important;
+  pointer-events: none !important; overflow: hidden !important; opacity: 0.08 !important;
   display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   gap: 56px 24px !important; align-content: space-around !important; justify-items: center !important;
   transform: rotate(-22deg) scale(1.18) !important; transform-origin: center !important;
@@ -407,13 +414,32 @@ input, textarea, [contenteditable="true"], select { -webkit-user-select: text !i
     });
   } catch (_) {}
   try { window.print = function(){}; } catch (_) {}
+  try {
+    var origOpen = window.open;
+    if (typeof origOpen === 'function') {
+      window.open = function(rawUrl, target, features){
+        var u = String(rawUrl || '').trim();
+        var lower = u.toLowerCase();
+        if (!u || lower.indexOf('blob:') === 0 || lower.indexOf('data:') === 0 || lower.indexOf('/api/ktn/lectures') >= 0) {
+          return null;
+        }
+        if (lower.indexOf('https://') === 0 || lower.indexOf('http://') === 0) {
+          return origOpen.call(window, u, target || '_blank', features || 'noopener,noreferrer');
+        }
+        return null;
+      };
+    }
+  } catch (_) {}
   var isEditable = function(el){
     if (!el || !el.tagName) return false;
     var tag = el.tagName.toLowerCase();
     return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
   };
   document.addEventListener('contextmenu', function(e){ e.preventDefault(); }, true);
-  document.addEventListener('dragstart', function(e){ e.preventDefault(); }, true);
+  document.addEventListener('dragstart', function(e){
+    if (e.target && e.target.closest && e.target.closest('[draggable="true"]')) return;
+    e.preventDefault();
+  }, true);
   document.addEventListener('copy', function(e){ if (!isEditable(e.target)) e.preventDefault(); }, true);
   document.addEventListener('click', function(e){
     var a = e.target && e.target.closest ? e.target.closest('a[download]') : null;
@@ -430,6 +456,97 @@ input, textarea, [contenteditable="true"], select { -webkit-user-select: text !i
     }
   }, true);
   var wm = ${safePayload};
+  if (wm.ttsToken && typeof window.speechSynthesis === 'object' && window.speechSynthesis) {
+    try {
+      var synth = window.speechSynthesis;
+      var origGetVoices = typeof synth.getVoices === 'function' ? synth.getVoices.bind(synth) : function(){ return []; };
+      var origSpeak = typeof synth.speak === 'function' ? synth.speak.bind(synth) : function(){};
+      var origCancel = typeof synth.cancel === 'function' ? synth.cancel.bind(synth) : function(){};
+      var activeTtsAudio = null;
+      var ktnZhVoice = {
+        voiceURI: 'ktn-edge-zh-CN',
+        name: 'KTN Mandarin (zh-CN)',
+        lang: 'zh-CN',
+        localService: false,
+        default: false
+      };
+      var hasNativeZh = function(){
+        try {
+          var list = origGetVoices() || [];
+          for (var i = 0; i < list.length; i++) {
+            var v = list[i];
+            if (!v || v.voiceURI === 'ktn-edge-zh-CN') continue;
+            var lg = String(v.lang || '').toLowerCase();
+            if (lg.indexOf('zh') === 0 || lg.indexOf('cmn') >= 0) return true;
+          }
+        } catch (_) {}
+        return false;
+      };
+      var patchedGetVoices = function(){
+        var list = [];
+        try { list = (origGetVoices() || []).slice(); } catch (_) { list = []; }
+        if (!hasNativeZh()) {
+          list.push(ktnZhVoice);
+        }
+        return list;
+      };
+      var stopTtsAudio = function(){
+        if (activeTtsAudio) {
+          try { activeTtsAudio.pause(); activeTtsAudio.src = ''; } catch (_) {}
+          activeTtsAudio = null;
+        }
+      };
+      var patchedSpeak = function(utt){
+        try {
+          var text = String((utt && utt.text) || '').trim();
+          var lg = String((utt && utt.lang) || '').toLowerCase();
+          var wantsKtnVoice = Boolean(utt && utt.voice && utt.voice.voiceURI === 'ktn-edge-zh-CN');
+          var isZh = wantsKtnVoice || lg.indexOf('zh') === 0 || lg.indexOf('cmn') >= 0 || /[\u4e00-\u9fff]/.test(text);
+          if (text && isZh && (wantsKtnVoice || !hasNativeZh())) {
+            stopTtsAudio();
+            var langParam = lg.indexOf('tw') >= 0 || lg.indexOf('hant') >= 0 ? 'zh-TW' : 'zh-CN';
+            var audio = new Audio('/api/ktn/lectures/tts?lang=' + encodeURIComponent(langParam) + '&text=' + encodeURIComponent(text.slice(0, 120)) + '&mt=' + encodeURIComponent(wm.ttsToken));
+            var rateNum = Number(utt && utt.rate);
+            if (isFinite(rateNum) && rateNum >= 0.5 && rateNum <= 2) {
+              audio.playbackRate = rateNum;
+            }
+            activeTtsAudio = audio;
+            audio.onended = function(){
+              if (activeTtsAudio === audio) activeTtsAudio = null;
+              if (utt && typeof utt.onend === 'function') { try { utt.onend({}); } catch (_) {} }
+            };
+            audio.onerror = function(){
+              if (activeTtsAudio === audio) activeTtsAudio = null;
+              if (utt && typeof utt.onerror === 'function') { try { utt.onerror({ error: 'network' }); } catch (_) {} }
+            };
+            if (utt && typeof utt.onstart === 'function') { try { utt.onstart({}); } catch (_) {} }
+            var pp = audio.play();
+            if (pp && typeof pp.catch === 'function') {
+              pp.catch(function(){
+                if (activeTtsAudio === audio) activeTtsAudio = null;
+                if (utt && typeof utt.onerror === 'function') { try { utt.onerror({ error: 'not-allowed' }); } catch (_) {} }
+              });
+            }
+            return;
+          }
+        } catch (_) {}
+        return origSpeak(utt);
+      };
+      var patchedCancel = function(){
+        stopTtsAudio();
+        return origCancel();
+      };
+      var assignMethod = function(obj, key, fn){
+        try { obj[key] = fn; } catch (_) {}
+        if (obj[key] !== fn) {
+          try { Object.defineProperty(obj, key, { configurable: true, writable: true, value: fn }); } catch (_) {}
+        }
+      };
+      assignMethod(synth, 'getVoices', patchedGetVoices);
+      assignMethod(synth, 'speak', patchedSpeak);
+      assignMethod(synth, 'cancel', patchedCancel);
+    } catch (_) {}
+  }
   var ensureWm = function(){
     if (!document.body) return;
     if (document.getElementById('__ktn_wm_layer')) return;
@@ -1008,6 +1125,92 @@ export async function handleLectureLibraryRequest(request, env, _ctx, deps) {
   const method = String(request.method || 'GET').toUpperCase();
   const jsonResponse = deps.jsonResponse;
 
+  // 0. GET /api/ktn/lectures/tts?lang=zh-CN&text=...&mt=... (token-guarded MP3 TTS fallback for KTN Desktop / Electron)
+  if (path === '/api/ktn/lectures/tts' && method === 'GET') {
+    const mt = url.searchParams.get('mt') || '';
+    const payload = await deps.verifyMediaToken(mt, deps.getMediaSecret(env));
+    if (!payload || payload.k !== 'lec_tts') {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'INVALID_LECTURE_TTS_TOKEN',
+          message: 'Phiên đọc mẫu không hợp lệ hoặc đã hết hạn.',
+        },
+        403
+      );
+    }
+
+    const text = String(url.searchParams.get('text') || '').trim();
+    if (!text || text.length > 120) {
+      return jsonResponse(
+        { ok: false, error: 'INVALID_TTS_TEXT', message: 'Nội dung đọc mẫu phải từ 1 đến 120 ký tự.' },
+        400
+      );
+    }
+
+    const rawLang = String(url.searchParams.get('lang') || 'zh-CN').trim();
+    const lang = ALLOWED_TTS_LANG_SET.has(rawLang) ? rawLang : 'zh-CN';
+
+    const edgeCache = typeof caches !== 'undefined' && caches?.default ? caches.default : null;
+    const cacheKey = edgeCache
+      ? new Request(
+          `https://ktn-lecture-tts-cache.internal/v1/${encodeURIComponent(lang)}/${encodeURIComponent(text)}`,
+          { method: 'GET' }
+        )
+      : null;
+
+    if (edgeCache && cacheKey) {
+      const cached = await edgeCache.match(cacheKey).catch(() => null);
+      if (cached) {
+        const cachedBuf = await cached.arrayBuffer();
+        return new Response(cachedBuf, {
+          status: 200,
+          headers: {
+            'Content-Type': 'audio/mpeg',
+            'Cache-Control': 'private, max-age=86400',
+            'X-Content-Type-Options': 'nosniff',
+          },
+        });
+      }
+    }
+
+    const upstreamUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(lang)}&q=${encodeURIComponent(text)}`;
+    const upstreamRes = await fetch(upstreamUrl, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+    }).catch(() => null);
+    if (!upstreamRes || !upstreamRes.ok) {
+      return jsonResponse(
+        { ok: false, error: 'TTS_UPSTREAM_FAILED', message: 'Chưa phát được âm thanh mẫu lúc này.' },
+        502
+      );
+    }
+
+    const audioBuf = await upstreamRes.arrayBuffer();
+    if (edgeCache && cacheKey) {
+      const cacheResp = new Response(audioBuf.slice(0), {
+        status: 200,
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Cache-Control': 'public, max-age=2592000',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+      const putPromise = edgeCache.put(cacheKey, cacheResp).catch(() => null);
+      if (_ctx && typeof _ctx.waitUntil === 'function') {
+        _ctx.waitUntil(putPromise);
+      }
+    }
+
+    return new Response(audioBuf, {
+      status: 200,
+      headers: {
+        'Content-Type': 'audio/mpeg',
+        'Cache-Control': 'private, max-age=86400',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
   // 1. GET /api/ktn/lectures/:id/view?mt=... (token-guarded, embed-only)
   const viewMatch = path.match(/^\/api\/ktn\/lectures\/([^/]+)\/view$/);
   if (viewMatch && method === 'GET') {
@@ -1099,9 +1302,19 @@ export async function handleLectureLibraryRequest(request, env, _ctx, deps) {
 
     const rawHtml = new TextDecoder('utf-8', { fatal: false }).decode(plainBytes);
     const { primaryWatermark, secondaryWatermark } = buildViewerWatermarkLines(payload, deps);
+    const ttsToken = await deps.signMediaToken(
+      {
+        k: 'lec_tts',
+        id: lecture.id,
+        u: normalizeEmail(payload.u || ''),
+      },
+      deps.getMediaSecret(env),
+      LECTURE_TTS_TOKEN_TTL_MS
+    );
     const protectedHtml = injectProtectedLectureHtml(rawHtml, {
       primaryWatermark,
       secondaryWatermark,
+      ttsToken,
     });
 
     return new Response(protectedHtml, {
@@ -1111,6 +1324,7 @@ export async function handleLectureLibraryRequest(request, env, _ctx, deps) {
         'Content-Disposition': 'inline',
         'Cache-Control': 'private, no-store, no-cache, must-revalidate, max-age=0',
         Pragma: 'no-cache',
+        'Permissions-Policy': 'microphone=(self), fullscreen=(self), autoplay=(self)',
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'SAMEORIGIN',
         'Content-Security-Policy':

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FileCode2, Loader2, Upload, X } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { formatBytes } from '@/services/api/ktnApiClient';
@@ -151,7 +152,7 @@ export const LectureUploadModal: React.FC<LectureUploadModalProps> = ({
 
   const activeError = localError || errorMessage;
 
-  return (
+  const modalNode = (
     <div
       data-testid="lecture-upload-modal"
       role="dialog"
@@ -161,7 +162,7 @@ export const LectureUploadModal: React.FC<LectureUploadModalProps> = ({
           ? tr('Đăng bài giảng mới', 'Upload new lecture')
           : tr('Chỉnh sửa bài giảng', 'Edit lecture')
       }
-      className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/60 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[9999] !m-0 flex items-end justify-center bg-stone-950/60 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
       onClick={() => {
         if (!isSubmitting) onClose();
       }}
@@ -360,4 +361,9 @@ export const LectureUploadModal: React.FC<LectureUploadModalProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(modalNode, document.body);
+  }
+  return modalNode;
 };

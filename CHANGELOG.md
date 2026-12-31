@@ -3,6 +3,18 @@
 All notable production releases of **Học Viện Khổng Tử Nhí (KTN)** are documented in this file.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [3.14.50] - 2026-12-31
+
+### Added & Fixed
+- **Khắc phục triệt để lỗi hiển thị, micro và giọng đọc tiếng Trung trên KTN Desktop & trình duyệt (`LectureViewerModal.tsx`, `LectureUploadModal.tsx`, `lecture-library-worker.mjs`)**:
+  - Đưa `LectureViewerModal` và `LectureUploadModal` ra `createPortal(..., document.body)` kèm `z-[9999] !m-0 h-dvh w-screen` và khóa cuộn nền để triệt tiêu khoảng hở `16px` do `space-y-4`, không còn lộ huy hiệu đỏ phía sau.
+  - Thu gọn thanh điều khiển trên cùng thành thanh mảnh `h-10` kèm nút **Ẩn thanh / Hiện thanh** nổi để bài giảng chiếm tối đa 100% chiều cao khung hình.
+  - Mở quyền `allow="autoplay; fullscreen; microphone"`, `Permissions-Policy: microphone=(self), fullscreen=(self), autoplay=(self)`, và cập nhật `sandbox="allow-scripts allow-forms allow-presentation allow-same-origin allow-popups allow-popups-to-escape-sandbox"` (giữ nguyên khóa `allow-downloads` và `allow-top-navigation`) để **Thu âm micro**, **kéo–thả `[draggable="true"]`** và **liên kết video ngoài (`https://`)** hoạt động trên Chrome, Edge và **KTN Desktop `.exe`**.
+  - Bổ sung proxy đọc mẫu tiếng Trung `GET /api/ktn/lectures/tts` (phiên `lec_tts` riêng 3 giờ + cache Cloudflare Edge) và lớp dự phòng `speechSynthesis` (`ktn-edge-zh-CN`) tự kích hoạt khi thiết bị/Electron không có giọng đọc `zh-CN` nội bộ.
+  - Giảm độ mờ watermark xuống `0.08` (lớp trong) / `0.05` (lớp ngoài) để chữ và hình minh họa sắc nét hơn.
+- **Thêm chế độ Đăng hàng loạt bài giảng HTML (`LectureBulkUploadModal.tsx`, `LectureLibraryPage.tsx`)**:
+  - Nút **Đăng hàng loạt** cho phép chọn/kéo thả nhiều tệp `.html`, tự nhận diện Lộ, số buổi và tiêu đề từ tên tệp (`Lo1_Bai01.html`, `Lo2_Buoi05.html`, `HSK1_Bai02.html`...), hỗ trợ **Áp lộ cho tất cả**, kiểm tra tệp lỗi tức thì, tải song song `concurrency = 2` kèm thanh tiến độ và nút **Thử lại tệp lỗi** chỉ gửi lại các tệp thất bại.
+
 ## [3.14.49] - 2026-12-31
 
 ### Fixed & Hardened

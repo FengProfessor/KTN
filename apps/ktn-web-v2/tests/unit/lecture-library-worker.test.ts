@@ -232,6 +232,14 @@ function createWorld(options: MockWorldOptions = {}) {
     const method = String(init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
     const u = new URL(urlStr);
 
+    if (u.origin === 'https://translate.googleapis.com' && u.pathname === '/translate_tts') {
+      const fakeMp3 = new Uint8Array([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00]);
+      return new Response(fakeMp3, {
+        status: 200,
+        headers: { 'Content-Type': 'audio/mpeg' },
+      });
+    }
+
     if (u.origin === SB_ORIGIN && u.pathname.startsWith('/storage/v1/')) {
       if (u.pathname === '/storage/v1/bucket' && method === 'POST') {
         return new Response(JSON.stringify({ name: 'ktn-media' }), { status: 200 });
@@ -695,6 +703,8 @@ describe('Kho bài giảng HTML theo Lộ — Worker API & Bảo mật chống t
       expect(okRes.headers.get('Content-Type')).toContain('text/html');
       expect(okRes.headers.get('Content-Disposition')).toBe('inline');
       expect(okRes.headers.get('Cache-Control')).toContain('no-store');
+      expect(okRes.headers.get('Permissions-Policy')).toContain('microphone=(self)');
+      expect(okRes.headers.get('Permissions-Policy')).toContain('fullscreen=(self)');
       expect(okRes.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
       expect(okRes.headers.get('Content-Security-Policy')).toContain('frame-ancestors');
       expect(okRes.headers.get('X-Robots-Tag')).toContain('noindex');
@@ -702,9 +712,53 @@ describe('Kho bài giảng HTML theo Lộ — Worker API & Bảo mật chống t
       const html = await okRes.text();
       expect(html).toContain('data-ktn-lecture-guard');
       expect(html).toContain('createMemStorage');
+      expect(html).toContain('[draggable="true"]');
+      expect(html).toContain('ktn-edge-zh-CN');
       expect(html).toContain('gv.lo1@khongtunhi.com');
       expect(html).toContain('@media print');
       expect(html).toContain('Xin chào');
+
+      // 5. TTS proxy endpoint requires valid scoped lec_tts token
+      const ttsNoTok = await callWorker(worker, env, '/api/ktn/lectures/tts?lang=zh-CN&text=%E5%B1%8B');
+      expect(ttsNoTok.status).toBe(403);
+      expect(((await ttsNoTok.json()) as { error: string }).error).toBe('INVALID_LECTURE_TTS_TOKEN');
+
+      const viewToken = new URL(launchJson.launchUrl, KTN_ORIGIN).searchParams.get('mt') || '';
+      const ttsWrongScope = await callWorker(
+        worker,
+        env,
+        `/api/ktn/lectures/tts?lang=zh-CN&text=%E5%B1%8B&mt=${encodeURIComponent(viewToken)}`
+      );
+      expect(ttsWrongScope.status).toBe(403);
+
+      const ttsTokMatch = html.match(/"ttsToken":"([^"]+)"/);
+      expect(ttsTokMatch?.[1]).toBeTruthy();
+      const ttsToken = ttsTokMatch![1];
+
+      const ttsBadEmpty = await callWorker(
+        worker,
+        env,
+        `/api/ktn/lectures/tts?lang=zh-CN&text=&mt=${encodeURIComponent(ttsToken)}`
+      );
+      expect(ttsBadEmpty.status).toBe(400);
+
+      const tooLongText = encodeURIComponent('你'.repeat(121));
+      const ttsTooLong = await callWorker(
+        worker,
+        env,
+        `/api/ktn/lectures/tts?lang=zh-CN&text=${tooLongText}&mt=${encodeURIComponent(ttsToken)}`
+      );
+      expect(ttsTooLong.status).toBe(400);
+
+      const ttsOk = await callWorker(
+        worker,
+        env,
+        `/api/ktn/lectures/tts?lang=zh-CN&text=${encodeURIComponent('屋')}&mt=${encodeURIComponent(ttsToken)}`
+      );
+      expect(ttsOk.status).toBe(200);
+      expect(ttsOk.headers.get('Content-Type')).toContain('audio/mpeg');
+      const audioBytes = new Uint8Array(await ttsOk.arrayBuffer());
+      expect(audioBytes.byteLength).toBeGreaterThan(0);
     });
   });
 

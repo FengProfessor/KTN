@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
   Loader2,
   Maximize2,
   Minimize2,
@@ -51,6 +54,7 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isBarHidden, setIsBarHidden] = useState<boolean>(false);
   const [frameKey, setFrameKey] = useState<number>(0);
 
   const { primaryLine, secondaryLine } = buildLearnerWatermarkLines(
@@ -92,8 +96,18 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
 
   useEffect(() => {
     if (!lecture) return;
+    setIsBarHidden(false);
     loadLecture();
   }, [lecture, loadLecture]);
+
+  useEffect(() => {
+    if (!lecture || typeof document === 'undefined' || !document.body) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [lecture]);
 
   useEffect(() => {
     if (!lecture) return;
@@ -141,7 +155,7 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
 
   if (!lecture) return null;
 
-  return (
+  const modalNode = (
     <div
       ref={containerRef}
       data-testid="lecture-viewer-modal"
@@ -149,74 +163,112 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
       aria-modal="true"
       aria-label={lecture.title}
       onContextMenu={(e) => e.preventDefault()}
-      className="fixed inset-0 z-50 flex flex-col bg-stone-950 text-stone-100"
+      className="fixed inset-0 z-[9999] !m-0 flex h-dvh w-screen flex-col overflow-hidden bg-stone-950 text-stone-100"
     >
       <style>{`@media print { body * { visibility: hidden !important; } }`}</style>
 
-      {/* Compact Control Header */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-stone-800 bg-stone-950 px-3 py-2 sm:px-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-red-900/80 px-2 py-0.5 text-[10px] font-bold text-amber-300 ring-1 ring-amber-500/30 sm:text-xs">
-            <ShieldCheck className="h-3 w-3 shrink-0" />
-            {trackLabel}
-          </span>
-          {lecture.lessonNumber ? (
-            <span className="inline-flex shrink-0 items-center rounded-md bg-stone-800 px-2 py-0.5 text-[10px] font-semibold text-stone-200 sm:text-xs">
-              {tr(`Buổi ${lecture.lessonNumber}`, `Lesson ${lecture.lessonNumber}`)}
+      {/* Slim Collapsible Control Header */}
+      {!isBarHidden ? (
+        <header
+          data-testid="lecture-viewer-header"
+          className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-stone-800 bg-stone-950 px-2.5 sm:px-3.5"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-red-900/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 ring-1 ring-amber-500/30 sm:px-2 sm:text-xs">
+              <ShieldCheck className="h-3 w-3 shrink-0" />
+              {trackLabel}
             </span>
-          ) : null}
-          <h2 className="min-w-0 truncate font-display text-xs font-bold text-white sm:text-sm">
-            {lecture.title}
-          </h2>
-        </div>
+            {lecture.lessonNumber ? (
+              <span className="inline-flex shrink-0 items-center rounded-md bg-stone-800 px-1.5 py-0.5 text-[10px] font-semibold text-stone-200 sm:px-2 sm:text-xs">
+                {tr(`Buổi ${lecture.lessonNumber}`, `Lesson ${lecture.lessonNumber}`)}
+              </span>
+            ) : null}
+            <h2 className="min-w-0 truncate font-display text-xs font-bold text-white sm:text-sm">
+              {lecture.title}
+            </h2>
+          </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              data-testid="lecture-viewer-hide-bar-btn"
+              onClick={() => setIsBarHidden(true)}
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2 text-[11px] font-semibold text-stone-200 transition-colors hover:bg-stone-800"
+              title={tr('Ẩn thanh điều khiển để mở rộng tối đa', 'Hide toolbar for maximum space')}
+            >
+              <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden md:inline">{tr('Ẩn thanh', 'Hide bar')}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="lecture-viewer-reload-btn"
+              onClick={() => void loadLecture()}
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2 text-[11px] font-semibold text-stone-200 transition-colors hover:bg-stone-800"
+              title={tr('Tải lại bài giảng', 'Reload lecture')}
+            >
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">{tr('Tải lại', 'Reload')}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="lecture-viewer-fullscreen-btn"
+              onClick={() => void handleToggleFullscreen()}
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2 text-[11px] font-semibold text-stone-200 transition-colors hover:bg-stone-800"
+              title={
+                isFullscreen
+                  ? tr('Thoát toàn màn hình', 'Exit fullscreen')
+                  : tr('Toàn màn hình', 'Fullscreen')
+              }
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span className="hidden sm:inline">
+                {isFullscreen
+                  ? tr('Thu nhỏ', 'Exit')
+                  : tr('Toàn màn hình', 'Fullscreen')}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="lecture-viewer-close-btn"
+              onClick={onClose}
+              aria-label={tr('Đóng bài giảng', 'Close lecture')}
+              className="inline-flex h-7 min-w-[28px] items-center justify-center gap-1 rounded-lg bg-red-800 px-2 text-[11px] font-bold text-white transition-colors hover:bg-red-700"
+            >
+              <X className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">{tr('Đóng', 'Close')}</span>
+            </button>
+          </div>
+        </header>
+      ) : (
+        <div className="fixed right-2.5 top-2 z-20 flex items-center gap-1 rounded-full border border-stone-700/80 bg-stone-950/75 px-1.5 py-1 shadow-lg backdrop-blur-sm">
           <button
             type="button"
-            data-testid="lecture-viewer-reload-btn"
-            onClick={() => void loadLecture()}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2.5 text-[11px] font-semibold text-stone-200 transition-colors hover:bg-stone-800 sm:text-xs"
-            title={tr('Tải lại bài giảng', 'Reload lecture')}
+            data-testid="lecture-viewer-show-bar-btn"
+            onClick={() => setIsBarHidden(false)}
+            className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-semibold text-stone-100 transition-colors hover:bg-stone-800"
+            title={tr('Hiện thanh điều khiển', 'Show toolbar')}
           >
-            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden sm:inline">{tr('Tải lại', 'Reload')}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+            <span>{tr('Hiện thanh', 'Show bar')}</span>
           </button>
-
           <button
             type="button"
-            data-testid="lecture-viewer-fullscreen-btn"
-            onClick={() => void handleToggleFullscreen()}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-stone-700 bg-stone-900 px-2.5 text-[11px] font-semibold text-stone-200 transition-colors hover:bg-stone-800 sm:text-xs"
-            title={
-              isFullscreen
-                ? tr('Thoát toàn màn hình', 'Exit fullscreen')
-                : tr('Toàn màn hình', 'Fullscreen')
-            }
-          >
-            {isFullscreen ? (
-              <Minimize2 className="h-3.5 w-3.5 shrink-0" />
-            ) : (
-              <Maximize2 className="h-3.5 w-3.5 shrink-0" />
-            )}
-            <span className="hidden sm:inline">
-              {isFullscreen
-                ? tr('Thu nhỏ', 'Exit')
-                : tr('Toàn màn hình', 'Fullscreen')}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="lecture-viewer-close-btn"
+            data-testid="lecture-viewer-close-floating-btn"
             onClick={onClose}
             aria-label={tr('Đóng bài giảng', 'Close lecture')}
-            className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-lg bg-red-800 px-2.5 text-[11px] font-bold text-white transition-colors hover:bg-red-700 sm:text-xs"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-800 text-white transition-colors hover:bg-red-700"
           >
-            <X className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">{tr('Đóng', 'Close')}</span>
+            <X className="h-3.5 w-3.5 shrink-0" />
           </button>
         </div>
-      </header>
+      )}
 
       {/* Main Protected Lecture Viewport */}
       <div className="relative min-h-0 flex-1 overflow-hidden bg-stone-900">
@@ -250,16 +302,16 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
               title={lecture.title}
               src={isDemoMode ? undefined : launchUrl}
               srcDoc={isDemoMode ? demoHtml : undefined}
-              sandbox="allow-scripts allow-forms allow-presentation"
-              allow="autoplay; fullscreen"
+              sandbox="allow-scripts allow-forms allow-presentation allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+              allow="autoplay; fullscreen; microphone"
               referrerPolicy="same-origin"
               className="h-full w-full border-0 bg-white"
             />
-            {/* Non-blocking outer watermark overlay */}
+            {/* Subtle non-blocking outer watermark overlay */}
             <div
               data-testid="lecture-viewer-watermark"
               aria-hidden="true"
-              className="pointer-events-none fixed inset-x-0 bottom-0 top-14 z-10 grid select-none grid-cols-2 content-around justify-items-center overflow-hidden opacity-[0.09] sm:grid-cols-3"
+              className="pointer-events-none absolute inset-0 z-10 grid select-none grid-cols-2 content-around justify-items-center overflow-hidden opacity-[0.05] sm:grid-cols-3"
               style={{ transform: 'rotate(-20deg) scale(1.12)' }}
             >
               {Array.from({ length: 9 }).map((_, idx) => (
@@ -277,4 +329,9 @@ export const LectureViewerModal: React.FC<LectureViewerModalProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(modalNode, document.body);
+  }
+  return modalNode;
 };

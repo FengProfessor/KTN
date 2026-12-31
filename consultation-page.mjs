@@ -1139,7 +1139,7 @@ function browser(staffMode, full, initialLang) {
 
 const styles = `
 :root{font-family:'Be Vietnam Pro',system-ui,-apple-system,sans-serif;color:#1c1917;background:#faf7f2;line-height:1.5}
-*{box-sizing:border-box}body{margin:0;overflow-x:hidden}header{background:#7f1d1d;color:white}header>div,main{max-width:1160px;margin:auto;padding:16px}header .consult-head{display:flex;align-items:center;justify-content:space-between;gap:12px}header .lang-switch{padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:.82rem;font-weight:700;white-space:nowrap;flex-shrink:0}header .lang-switch:hover{background:rgba(255,255,255,.22)}
+*{box-sizing:border-box}body{margin:0;overflow-x:hidden}header{background:#7f1d1d;color:white}header>div,main{max-width:1160px;margin:auto;padding:16px}header .consult-head{display:flex;align-items:center;justify-content:space-between;gap:12px}header .lang-switch{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:.82rem;font-weight:700;white-space:nowrap;flex-shrink:0}header .lang-switch:hover{background:rgba(255,255,255,.22)}
 header a{color:inherit;font-weight:650;text-decoration:none}h1{margin:6px 0;font-size:clamp(1.4rem,4vw,2rem)}h2{font-size:1.13rem;margin:0 0 8px}
 h3{font-size:1rem;margin:18px 0 7px}a{color:#7f1d1d}button,input,textarea,select{font:inherit;border-radius:8px;padding:8px 11px}
 button{background:#7f1d1d;color:#fff;border:0;cursor:pointer;min-height:40px}button:disabled{opacity:.5}button[aria-pressed=true]{background:#450a0a}
@@ -1150,7 +1150,7 @@ form textarea{flex-basis:100%}.panel{border:1px solid #e7dad1;border-radius:12px
 .messages{max-height:52vh;overflow:auto;min-height:80px;margin:8px 0}.message{padding:7px 9px;background:#f7f0e9;border-radius:8px;margin:6px 0;overflow-wrap:anywhere}
 .status-badge{display:inline-block;padding:2px 9px;border-radius:999px;background:#f7f0e9;color:#781f25;font-size:.82rem;font-weight:600;margin:0}
 .chat-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px}
-.chip-new{min-height:32px;padding:4px 10px;font-size:.82rem}
+.chip-new{min-height:36px;padding:4px 10px;font-size:.82rem}
 .verified-card{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:10px;padding:7px 10px;font-size:.86rem;margin:0 0 8px}
 .ticket-banner{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:6px 10px;font-size:.86rem;font-weight:600;margin:0 0 8px}
 .quick-replies{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.quick-replies[hidden],.lead-capture[hidden],.support-capture[hidden],.verified-card[hidden],.ticket-banner[hidden],.registration-panel[hidden],.waiting-fallback[hidden]{display:none!important}.chip{background:#f7f0e9;color:#781f25;border:1px solid #d9c5b8;border-radius:999px;padding:6px 12px;min-height:36px;font-size:.9rem}.chip:hover{background:#efe2d7}
@@ -1160,7 +1160,8 @@ form textarea{flex-basis:100%}.panel{border:1px solid #e7dad1;border-radius:12px
 .message.customer{background:#edf3ee}.message p{margin:3px 0;white-space:pre-wrap}.message small{font-size:.78rem}.list-row button{max-width:100%;margin:0 4px 3px 0}
 details{margin:8px 0}summary{cursor:pointer;font-weight:650;color:#781f25}details button{margin:4px 5px 4px 0}
 blockquote{margin:4px 0;border-left:3px solid #d0a4a5;padding-left:10px}img{max-width:100%;height:auto}#status{color:#8b2424;margin:0 0 8px}
-@media(max-width:690px){.workspace{grid-template-columns:minmax(0,1fr)}.list{max-height:43vh;overflow:auto}main{padding:12px}nav{gap:6px}}
+@media(max-width:690px){.workspace{grid-template-columns:minmax(0,1fr)}.list{max-height:43vh;overflow:auto}header>div,main{padding:10px 12px}nav{gap:6px}.panel{padding:10px;margin-bottom:8px}.messages{max-height:min(42vh,260px);margin:6px 0}.quick-replies{gap:5px;margin:6px 0}.chip{padding:5px 10px;font-size:.82rem;min-height:36px}}
+@media(max-height:640px){header>div,main{padding:8px 10px}h1{margin:2px 0;font-size:1.25rem}.panel{padding:9px;margin-bottom:8px}.chat-toolbar{margin:0 0 6px}.messages{max-height:min(36vh,195px);min-height:64px;margin:5px 0}.quick-replies{gap:5px;margin:5px 0}.chip{padding:4px 9px;font-size:.8rem;min-height:36px}.composer-row{margin:4px 0 0}}
 body.embed{background:#fff;height:100%}body.embed header{display:none}body.embed main{max-width:none;padding:8px 10px;min-height:100vh;display:flex;flex-direction:column}body.embed #content{flex:1;display:flex;flex-direction:column;gap:8px}body.embed .panel:first-child{flex:1;display:flex;flex-direction:column;margin-bottom:0}body.embed .messages{flex:1;max-height:none}
 `;
 
@@ -1230,10 +1231,10 @@ export function consultationPublicWidgetScript() {
     var style = document.createElement('style');
     style.textContent =
       ':host{all:initial;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}' +
-      '.ktn-chat-wrap{position:fixed;right:96px;bottom:max(24px,env(safe-area-inset-bottom,24px));z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:10px}' +
-      '.ktn-chat-fab{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#991B1B,#7F1D1D);color:#fff;font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 10px 28px rgba(127,29,29,.32);transition:transform .16s ease,box-shadow .16s ease}' +
+      '.ktn-chat-wrap{position:fixed;right:96px;bottom:max(24px,env(safe-area-inset-bottom,24px));z-index:2147483000;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}' +
+      '.ktn-chat-fab{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#991B1B,#7F1D1D);color:#fff;font:600 14px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 10px 28px rgba(127,29,29,.32);transition:transform .16s ease,box-shadow .16s ease}' +
       '.ktn-chat-fab:hover{transform:translateY(-1px);box-shadow:0 14px 32px rgba(127,29,29,.4)}' +
-      '.ktn-chat-panel{display:none;flex-direction:column;width:390px;max-width:calc(100vw - 24px);height:min(600px,calc(100vh - 96px));height:min(600px,calc(100dvh - 96px));background:#fff;border:1px solid #e7dad1;border-radius:18px;overflow:hidden;box-shadow:0 20px 48px rgba(28,25,23,.22)}' +
+      '.ktn-chat-panel{pointer-events:auto;display:none;flex-direction:column;width:390px;max-width:calc(100vw - 24px);height:min(600px,calc(100vh - 96px));height:min(600px,calc(100dvh - 96px));background:#fff;border:1px solid #e7dad1;border-radius:18px;overflow:hidden;box-shadow:0 20px 48px rgba(28,25,23,.22)}' +
       '.ktn-chat-panel.open{display:flex}' +
       '.ktn-chat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:linear-gradient(135deg,#991B1B,#7F1D1D);color:#fff}' +
       '.ktn-chat-title{font:700 13.5px/1.25 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -1360,16 +1361,73 @@ export function consultationPublicWidgetScript() {
     shadow.appendChild(wrap);
     document.body.appendChild(host);
 
+    function syncMountedClass(visible) {
+      if (document.documentElement && document.documentElement.classList) {
+        document.documentElement.classList.toggle('ktn-public-chat-mounted', Boolean(visible));
+      }
+    }
+
+    function hasOpenHostModal() {
+      if (document.body && document.body.classList && document.body.classList.contains('ktn-hd-modal-open')) return true;
+      var homeDemo = document.getElementById('ktn-modal-home-demo');
+      if (homeDemo && homeDemo.classList && homeDemo.classList.contains('is-open')) return true;
+      if (document.querySelector('.ktn-modal-backdrop.is-open')) return true;
+      var vmodals = document.querySelectorAll('.vmodal-backdrop');
+      for (var i = 0; i < vmodals.length; i++) {
+        var vm = vmodals[i];
+        var cs = window.getComputedStyle ? window.getComputedStyle(vm) : null;
+        if ((!cs || (cs.display !== 'none' && cs.visibility !== 'hidden')) && vm.offsetParent !== null) {
+          return true;
+        }
+      }
+      var bodyStyle = (document.body && document.body.getAttribute('style')) || '';
+      if (/overflow\s*:\s*hidden/i.test(bodyStyle) && document.querySelector('[aria-modal="true"], [role="dialog"]')) {
+        return true;
+      }
+      return false;
+    }
+
     var lastPath = window.location.pathname;
-    function syncVisibility() {
+    function syncHostDisplay() {
       var curPath = window.location.pathname;
-      if (curPath === lastPath) return;
-      lastPath = curPath;
+      var pathChanged = curPath !== lastPath;
+      if (pathChanged) lastPath = curPath;
       var allowed = isAllowedPath(curPath);
-      host.style.display = allowed ? '' : 'none';
+      var modalBlocked = allowed && !isOpen && hasOpenHostModal();
+      var showHost = allowed && !modalBlocked;
+      host.style.display = showHost ? '' : 'none';
       wrap.classList.toggle('is-giasu', isGiaSuPath(curPath));
-      applyWidgetLang();
-      if (!allowed && isOpen) setOpen(false);
+      syncMountedClass(allowed && !isGiaSuPath(curPath));
+      if (pathChanged) {
+        applyWidgetLang();
+        if (!allowed && isOpen) setOpen(false);
+      }
+    }
+
+    function syncVisibility() {
+      syncHostDisplay();
+    }
+
+    var modalSyncTimer = null;
+    function scheduleModalSync() {
+      if (modalSyncTimer) return;
+      modalSyncTimer = window.setTimeout(function() {
+        modalSyncTimer = null;
+        syncHostDisplay();
+      }, 60);
+    }
+
+    syncHostDisplay();
+
+    if (typeof MutationObserver === 'function' && document.body) {
+      try {
+        var modalObserver = new MutationObserver(scheduleModalSync);
+        modalObserver.observe(document.body, {
+          attributes: true,
+          attributeFilter: ['class', 'style', 'aria-modal'],
+          subtree: false
+        });
+      } catch (e) {}
     }
 
     window.addEventListener('ktn-lang-change', applyWidgetLang);

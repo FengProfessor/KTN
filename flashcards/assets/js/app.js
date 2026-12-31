@@ -1723,7 +1723,7 @@
       Array.from(dom.levelSelect.options).forEach((opt, idx) => {
         const key = opt.value;
         const c = counts[key] || '';
-        opt.textContent = tr(`${icons[key] || ''} Lộ ${idx + 1} (${c} thẻ)`, `${icons[key] || ''} Track ${idx + 1} (${c} cards)`);
+        opt.textContent = tr(`${icons[key] || ''} Lộ ${idx + 1} (${c} thẻ)`, `${icons[key] || ''} Track ${idx + 1} (${c} cards)`).replace(/[▼▾]/g, '').trim();
       });
     }
     if (dom.btnStartTodayReview) dom.btnStartTodayReview.textContent = tr('Bắt đầu ôn', 'Start Review');

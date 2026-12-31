@@ -117,13 +117,19 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
           mode: 'wordcrush-solo',
           difficulty: difficultyTier,
           levelId: flashTrack,
-        }).then((sid) => {
-          if (!cancelled && arenaSessionTokenRef.current === token) {
-            arenaSessionIdRef.current = sid;
-          }
-          return sid;
-        });
+        })
+          .then((sid) => {
+            if (!cancelled && arenaSessionTokenRef.current === token) {
+              arenaSessionIdRef.current = sid;
+            }
+            return sid;
+          })
+          .catch(() => null);
         arenaSessionPromiseRef.current = p;
+      }
+    }).catch(() => {
+      if (!cancelled) {
+        setIsBoardLoading(false);
       }
     });
     return () => {
@@ -155,27 +161,31 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
       isNewRecord,
     });
 
-    const recorded = await recordSoloArenaSession({
-      mode: 'wordcrush-solo',
-      difficulty: difficultyTier,
-      levelId: flashTrack,
-      rawScore: s.score,
-      accuracy,
-      bestCombo: s.bestCombo,
-      correctCount: s.words,
-      durationMs: timeSpentSeconds * 1000,
-      sessionId: arenaSessionIdRef.current,
-      startPromise: arenaSessionPromiseRef.current,
-      user: userRef.current
-        ? {
-            email: userRef.current.email,
-            name: userRef.current.name,
-            classCode: userRef.current.classCode,
-          }
-        : undefined,
-    });
-    setArenaBreakdown(recorded.breakdown);
-    onArenaComplete?.(recorded.breakdown);
+    try {
+      const recorded = await recordSoloArenaSession({
+        mode: 'wordcrush-solo',
+        difficulty: difficultyTier,
+        levelId: flashTrack,
+        rawScore: s.score,
+        accuracy,
+        bestCombo: s.bestCombo,
+        correctCount: s.words,
+        durationMs: timeSpentSeconds * 1000,
+        sessionId: arenaSessionIdRef.current,
+        startPromise: arenaSessionPromiseRef.current,
+        user: userRef.current
+          ? {
+              email: userRef.current.email,
+              name: userRef.current.name,
+              classCode: userRef.current.classCode,
+            }
+          : undefined,
+      });
+      setArenaBreakdown(recorded.breakdown);
+      onArenaComplete?.(recorded.breakdown);
+    } catch {
+      // keep local result visible if background score recording fails
+    }
   }, [difficultyTier, flashTrack, onArenaComplete]);
 
   const initGame = useCallback(async () => {
@@ -198,11 +208,13 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
       mode: 'wordcrush-solo',
       difficulty: difficultyTier,
       levelId: flashTrack,
-    }).then((sid) => {
-      if (arenaSessionTokenRef.current === token) {
-        arenaSessionIdRef.current = sid;
-      }
-    });
+    })
+      .then((sid) => {
+        if (arenaSessionTokenRef.current === token) {
+          arenaSessionIdRef.current = sid;
+        }
+      })
+      .catch(() => null);
 
     if (flashcardsRef.current.length > 0) {
       setBoard(
@@ -220,18 +232,23 @@ export const WordCrushSoloGame: React.FC<WordCrushSoloGameProps> = ({
 
     setIsBoardLoading(true);
     setBoard(null);
-    const cards = await loadSmartWordCrushFlashcards(flashTrack, userRef.current);
-    setFlashcards(cards);
-    flashcardsRef.current = cards;
-    const asyncBoard = await generateWordCrushBoardAsync({
-      seed: Date.now(),
-      difficulty: difficultyTier,
-      levelId: flashTrack,
-      targetCount: 6,
-      flashcards: cards,
-    });
-    setBoard(asyncBoard);
-    setIsBoardLoading(false);
+    try {
+      const cards = await loadSmartWordCrushFlashcards(flashTrack, userRef.current);
+      setFlashcards(cards);
+      flashcardsRef.current = cards;
+      const asyncBoard = await generateWordCrushBoardAsync({
+        seed: Date.now(),
+        difficulty: difficultyTier,
+        levelId: flashTrack,
+        targetCount: 6,
+        flashcards: cards,
+      });
+      setBoard(asyncBoard);
+    } catch {
+      // keep UI out of loading state on transient chunk/network errors
+    } finally {
+      setIsBoardLoading(false);
+    }
   }, [cfg.maxLives, cfg.timeLimitSec, difficultyTier, flashTrack, resetMood]);
 
   useEffect(() => {

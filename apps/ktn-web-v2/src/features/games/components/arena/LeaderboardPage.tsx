@@ -14,11 +14,19 @@ export const LeaderboardPage: React.FC = () => {
   const [profile, setProfile] = useState<ArenaProfile | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     fetchArenaProfile({
       email: user?.email,
       name: user?.name,
       classCode: user?.classCode ?? undefined,
-    }).then(setProfile);
+    })
+      .then((next) => {
+        if (!cancelled) setProfile(next);
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
   }, [user?.email, user?.name, user?.classCode]);
 
   return (

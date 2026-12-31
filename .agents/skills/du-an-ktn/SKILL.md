@@ -78,7 +78,9 @@ Mọi chỉnh sửa ở Trang chủ, Chatbot `/tu-van`, Worker SePay (`/api/ktn/
 8. **Tư vấn `/tu-van`, CRM & Phát hành Worktree sạch (`v3.14.41`):**
    - Trong `consultation-page.mjs`, luôn giữ `lastThreadData` ở scope `browser()` để `checkout()` không văng `ReferenceError`; tách vị trí widget nổi `Tư vấn & Hỗ trợ` (`right:96px`) khỏi nút `0đ`, và đặt nút fallback `VI EN` trên izTeach ở góc dưới-trái (`bottom:18px; left:16px`).
    - `web/ticket` ghi đồng thời `ticket_meta` + tin nhắn tóm tắt `[Phiếu hỗ trợ KTN-... · Danh mục]`, CRM render thẻ `crm-ticket-summary-card` và đóng `Mẫu câu` bằng `Escape`; chặn gửi lặp reply CRM bằng `sendingMessageRef` + tái sử dụng `request_id` theo draft; giữ `adult11` (`963k`/`1.500k`) khi câu hỏi có ý người đi làm tường minh.
-   - Trước khi deploy Worker `[LIVE]` từ worktree cô lập, **luôn** `git fetch origin main` + rebase lên `origin/main` và đẩy `origin/main` để tránh `watchdog-auto-release` ghi đè lại bản cũ; trên Windows, cài `apps/ktn-web-v2/node_modules` thật (`npm ci --prefer-offline`) thay vì NTFS junction khi chạy Vitest 2, và gỡ junction bằng `cmd /c rmdir` trước `git worktree remove`.
+   - Trước khi deploy Worker `[LIVE]` từ worktree cô lập, **luôn** `git fetch origin main` + rebase lên `origin/main` (bỏ qua deploy thừa docs-only; Watchdog tự xả `queuedForAutoDeploy` khi lượt trước xong — `L-020`); trên Windows, cài `apps/ktn-web-v2/node_modules` thật (`npm ci --prefer-offline`) thay vì NTFS junction cho Vitest 2 (`L-018`).
+9. **Đấu trường `/games` & Edge-cache BXH (`v3.14.44`):**
+   - Mọi `.then()` / timer `async` ở `/games` bắt buộc có `.catch()`/`try-catch`; pre-warm `startSoloArenaSession` đặt `silentBackgroundSync: true` (`L-021`). `invalidateForumLeaderboardCache` xóa cả bucket `week:<month>-W<weekStart>` (`L-017`).
 
 ---
 
@@ -87,7 +89,7 @@ Mọi chỉnh sửa ở Trang chủ, Chatbot `/tu-van`, Worker SePay (`/api/ktn/
 1. `[ ]` **Overlay Mobile `390x844`:** `ToastViewport`, Banner cài App và `WebChatbotWidget` không đè tọa độ nhau.
 2. `[ ]` **Không tràn ngang `320/390/768/1366`:** `scrollWidth <= clientWidth` thật, không giấu lỗi bằng `overflow-x: hidden`.
 3. `[ ]` **Tên người dùng có ngoặc:** `formatShortPersonName` đã bỏ phần `(...)` trước khi lấy tên chào.
-4. `[ ]` **Đồng bộ Service Worker:** `sw.js` gốc khớp `apps/ktn-web-v2/public/sw.js`.
+4. `[ ]` **Đồng bộ Service Worker & i18n:** Khớp đủ 3 nơi `sw.js` ↔ `apps/ktn-web-v2/public/sw.js` ↔ `buildSwScript()` *(Gate #1)* và `public-i18n-runtime.js` ↔ `public-i18n-bundle.mjs` *(Gate #9)*.
 5. `[ ]` **Migration & Seed DB:** Kiểm tra các file SQL migration (`supabase/migrations/`) đã chạy trên môi trường mục tiêu chưa trước khi báo `[LIVE]`.
 6. `[ ]` **SEO SSR (izTeach + Worker):** `HTMLRewriter` giữ đủ `<title>`, `canonical`, `og:*`, `/robots.txt`, `/sitemap.xml` khi đụng trang công khai.
 7. `[ ]` **Không lọt dữ liệu kiểm thử:** Không lộ `e2e.*`, tài khoản thử nghiệm hay URL `-test` trong ảnh/video bàn giao.

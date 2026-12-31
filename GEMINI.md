@@ -36,13 +36,15 @@ Trước khi sửa bất kỳ câu query PostgREST nào, **bắt buộc `grep` t
 - Workflow `KTN Watchdog 1-Tap Live Deploy` ([`scripts/run-watchdog-autofix.mjs`](./scripts/run-watchdog-autofix.mjs)) chỉ deploy **Cloudflare Worker + Web V2**.
 - Mọi code dựa vào cột/index SQL mới **bắt buộc có fallback chạy được ngay trên DB hiện hành** VÀ ghi rõ đường dẫn file `supabase/migrations/*.sql` cần chạy tay trong PR/báo cáo.
 
-### 6. Checklist 6 cái bẫy production hay tái diễn
+### 6. Checklist 8 cái bẫy production hay tái diễn
 1. **CORS header:** Thêm bất kỳ header `X-KTN-*` nào trong `ktnApiClient.ts` → **bắt buộc** thêm vào `CORS_HEADERS` trong `cloudflare-worker-sw-proxy.js` *(Gate #8)*.
 2. **ACL kho tệp `homeworks/` & `session-proofs/`:** Tệp bài tập & ghi âm chấm bài của GV nằm trong `homeworks/<vendor>/<email_gv>/...` → **giữ `isStaffMediaOwnerFolder`** để học viên đọc được tệp GV.
 3. **HLS entitlement không được fail-open:** Request `/api/ktn/media/hls-key` hoặc `.m3u8` không có Cookie/Auth → **không `return { ok: true }`**, phải verify role `r` trong `?mt=` và quyền khóa học thật.
 4. **PDF bản quyền:** Giữ `paintCanvasWatermarks` khắc thẳng lên `<canvas>` trong `ProtectedPdfModal.tsx` qua `watermarkLinesRef`.
 5. **Xuất Excel (`.xlsx`):** URL ký `?mt=` dài >350 ký tự → **cấm** `=HYPERLINK("...")` (giới hạn 255 ký tự). Dùng native OOXML `<hyperlinks>` + `.rels`.
 6. **Dropdown trên Mobile (`390px`):** **Cấm** đặt popover `position: absolute` bên trong container `overflow-x-auto`. Dùng fixed bottom-sheet trên mobile (`sm:absolute`).
+7. **Inline Bundle Parity (`Gate #1` & `Gate #9`):** Sửa `sw.js` phải đồng bộ đủ **3 nơi** (`sw.js`, `apps/ktn-web-v2/public/sw.js`, `buildSwScript()` trong Worker); sửa `public-i18n-runtime.js` phải đồng bộ `public-i18n-bundle.mjs`.
+8. **Async UI `/games` & Edge-cache theo bucket:** Mọi `.then()` / timer `async` phải có `.catch()`/`try-catch` và pre-warm best-effort bật `silentBackgroundSync: true`; xóa edge-cache đúng bucket đọc (`week:<month>-W<weekStart>`).
 
 ### 7. Đồng bộ 4 nơi phiên bản & `CHANGELOG.md`
 Mỗi commit `feat`/`fix` phải tăng cùng 1 số `v3.x.y` bằng `npm run version:bump -- 3.x.y` (cập nhật 3 file code, tự động chặn bởi Gate #6) và thêm mục mới vào đầu `CHANGELOG.md`:
@@ -55,8 +57,8 @@ Mỗi commit `feat`/`fix` phải tăng cùng 1 số `v3.x.y` bằng `npm run ver
 ```bash
 npm run check:ci
 ```
-*(Tương đương cross-platform 7 cổng: `check:worker`, `check:security`, `check:evolution`, `verify:flashcards`, `typecheck`, `test:unit:ci`, `build`. Dùng `npm run check:ci -- --quick` khi chỉ rà soát nhanh 3 cổng đầu.)*
-- **Không ghi `[LIVE]`** nếu chưa thực sự deploy.
+*(Tương đương cross-platform 7 cổng: `check:worker`, `check:security` **9/9 chốt**, `check:evolution`, `verify:flashcards`, `typecheck`, `test:unit:ci`, `build`. Dùng `npm run check:ci -- --quick` khi chỉ rà soát nhanh 3 cổng đầu.)*
+- **Không ghi `[LIVE]`** nếu chưa thực sự deploy; luôn tạo worktree từ `origin/main` (cài `npm ci --prefer-offline` thật trên Windows, cấm junction cho Vitest 2).
 - **Không `git add -A`:** Chỉ stage đúng các file thuộc nhiệm vụ.
 - **Không đọc nguyên file `cloudflare-worker-sw-proxy.js`** (56.500+ dòng) — dùng `rg -n` rồi `sed -n 'A,Bp'`.
 

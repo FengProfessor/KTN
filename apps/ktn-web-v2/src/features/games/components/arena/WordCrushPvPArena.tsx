@@ -304,12 +304,14 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
 
   useEffect(() => {
     let cancelled = false;
-    loadSmartWordCrushFlashcards(selectedLevelId, user).then((cards) => {
-      if (!cancelled) {
-        setFlashcards(cards);
-        flashcardsRef.current = cards;
-      }
-    });
+    loadSmartWordCrushFlashcards(selectedLevelId, user)
+      .then((cards) => {
+        if (!cancelled) {
+          setFlashcards(cards);
+          flashcardsRef.current = cards;
+        }
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -399,55 +401,65 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     myStatsRef.current = { score: 0, words: 0, bestCombo: 0, accuracy: 100 };
 
     let cards = flashcardsRef.current;
-    if (cards.length === 0) {
-      cards = await loadSmartWordCrushFlashcards(startedMatch.levelId || selectedLevelId, user);
-      flashcardsRef.current = cards;
-      setFlashcards(cards);
+    try {
+      if (cards.length === 0) {
+        cards = await loadSmartWordCrushFlashcards(startedMatch.levelId || selectedLevelId, user);
+        flashcardsRef.current = cards;
+        setFlashcards(cards);
+      }
+      const initialBoard = await generateWordCrushBoardAsync({
+        seed: startedMatch.boardSeed,
+        difficulty: startedMatch.difficulty,
+        levelId: startedMatch.levelId,
+        targetCount: 6,
+        flashcards: cards,
+      });
+      setMatch(startedMatch);
+      setBoard(initialBoard);
+      setMyScore(0);
+      setMyWords(0);
+      setCombo(0);
+      setBestCombo(0);
+      setAttempts(0);
+      setCorrectMoves(0);
+      setRemainingSec(
+        typeof startedMatch.remainingSec === 'number' && startedMatch.remainingSec > 0
+          ? startedMatch.remainingSec
+          : startedMatch.durationSec || 90
+      );
+      setOppCursor(null);
+      setSabotage(null);
+      setWsConnected(false);
+      setConfirmForfeit(false);
+      setFlashHint(null);
+      resetMood();
+      setPhase('playing');
+      playSfx('win');
+    } catch {
+      setRoomError(tr('Chưa tải được bàn chơi lúc này — em thử lại nhé!', 'Could not load the game board right now — please try again!'));
+      setPhase('lobby');
     }
-    const initialBoard = await generateWordCrushBoardAsync({
-      seed: startedMatch.boardSeed,
-      difficulty: startedMatch.difficulty,
-      levelId: startedMatch.levelId,
-      targetCount: 6,
-      flashcards: cards,
-    });
-    setMatch(startedMatch);
-    setBoard(initialBoard);
-    setMyScore(0);
-    setMyWords(0);
-    setCombo(0);
-    setBestCombo(0);
-    setAttempts(0);
-    setCorrectMoves(0);
-    setRemainingSec(
-      typeof startedMatch.remainingSec === 'number' && startedMatch.remainingSec > 0
-        ? startedMatch.remainingSec
-        : startedMatch.durationSec || 90
-    );
-    setOppCursor(null);
-    setSabotage(null);
-    setWsConnected(false);
-    setConfirmForfeit(false);
-    setFlashHint(null);
-    resetMood();
-    setPhase('playing');
-    playSfx('win');
   };
 
   const handleCreateRoomCode = async (): Promise<string | null> => {
     setRoomError(null);
     setSharedRoomNotice(null);
-    const res = await createPvPRoom({ difficulty: selectedTier, levelId: selectedLevelId });
-    if (res.ok && res.roomCode) {
-      const expMs = res.expiresAt ? Date.parse(res.expiresAt) : Date.now() + 300_000;
-      setCreatedRoomCode(res.roomCode);
-      setCreatedRoomMatchId(res.matchId || null);
-      setCreatedRoomExpiresAtMs(Number.isFinite(expMs) ? expMs : Date.now() + 300_000);
-      setRoomRemainingSec(300);
-      return res.roomCode;
+    try {
+      const res = await createPvPRoom({ difficulty: selectedTier, levelId: selectedLevelId });
+      if (res.ok && res.roomCode) {
+        const expMs = res.expiresAt ? Date.parse(res.expiresAt) : Date.now() + 300_000;
+        setCreatedRoomCode(res.roomCode);
+        setCreatedRoomMatchId(res.matchId || null);
+        setCreatedRoomExpiresAtMs(Number.isFinite(expMs) ? expMs : Date.now() + 300_000);
+        setRoomRemainingSec(300);
+        return res.roomCode;
+      }
+      setRoomError(res.message || tr('Không tạo được phòng.', 'Could not create room.'));
+      return null;
+    } catch {
+      setRoomError(tr('Không tạo được phòng.', 'Could not create room.'));
+      return null;
     }
-    setRoomError(res.message || tr('Không tạo được phòng.', 'Could not create room.'));
-    return null;
   };
 
   const handleCreateAndShareRoomToClass = async () => {
@@ -497,7 +509,11 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
     setCreatedRoomMatchId(null);
     setCreatedRoomExpiresAtMs(null);
     setRoomRemainingSec(0);
-    await cancelPvPRoom({ roomCode: code, matchId: mid });
+    try {
+      await cancelPvPRoom({ roomCode: code, matchId: mid });
+    } catch {
+      // ignore transient room cancel error
+    }
   };
 
   // Auto-enter match when classmate joins our created 4-digit room (WS push + 3s GET fallback)
@@ -568,6 +584,8 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
           setCreatedRoomExpiresAtMs(null);
           setRoomRemainingSec(0);
         }
+      } catch {
+        // transient polling failure will retry on next tick
       } finally {
         pollInFlight = false;
       }
@@ -591,21 +609,25 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       return;
     }
     setRoomError(null);
-    const res = await joinPvPRoom({ roomCode: clean });
-    if (res.ok && res.match) {
-      beginMatch(res.match);
-    } else {
-      const msg = String(res.message || '');
-      const isExpiredOrMissing =
-        /hết hạn|expired|không tìm thấy|not found|đóng|closed|404/i.test(msg) || Boolean(overrideCode);
-      setRoomError(
-        isExpiredOrMissing
-          ? tr(
-              'Phòng thi đấu này đã khép lại, em chờ cô mở phòng mới nhé!',
-              'This arena room has closed — please wait for your teacher to open a new one!'
-            )
-          : msg || tr('Không vào được phòng đấu.', 'Could not join the room.')
-      );
+    try {
+      const res = await joinPvPRoom({ roomCode: clean });
+      if (res.ok && res.match) {
+        void beginMatch(res.match);
+      } else {
+        const msg = String(res.message || '');
+        const isExpiredOrMissing =
+          /hết hạn|expired|không tìm thấy|not found|đóng|closed|404/i.test(msg) || Boolean(overrideCode);
+        setRoomError(
+          isExpiredOrMissing
+            ? tr(
+                'Phòng thi đấu này đã khép lại, em chờ cô mở phòng mới nhé!',
+                'This arena room has closed — please wait for your teacher to open a new one!'
+              )
+            : msg || tr('Không vào được phòng đấu.', 'Could not join the room.')
+        );
+      }
+    } catch {
+      setRoomError(tr('Không vào được phòng đấu.', 'Could not join the room.'));
     }
   };
 
@@ -650,15 +672,25 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       }, 500);
     }
 
-    const initial = await matchmakeWordCrushPvP({
-      difficulty: selectedTier,
-      levelId: selectedLevelId,
-      preferBot: instantBot,
-      allowBotFallback: instantBot,
-      elapsedWaitMs: 0,
-      signal: ac.signal,
-      user: userPayload,
-    });
+    let initial: Awaited<ReturnType<typeof matchmakeWordCrushPvP>>;
+    try {
+      initial = await matchmakeWordCrushPvP({
+        difficulty: selectedTier,
+        levelId: selectedLevelId,
+        preferBot: instantBot,
+        allowBotFallback: instantBot,
+        elapsedWaitMs: 0,
+        signal: ac.signal,
+        user: userPayload,
+      });
+    } catch {
+      if (!ac.signal.aborted) {
+        stopSearchLoop();
+        setRoomError(tr('Chưa ghép được trận lúc này — em thử lại nhé!', 'Could not start matchmaking right now — please try again!'));
+        setPhase('lobby');
+      }
+      return;
+    }
 
     if (ac.signal.aborted) return;
     if (initial.status === 'matched' && initial.match) {
@@ -670,24 +702,28 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       if (ac.signal.aborted) return;
       searchTimeoutRef.current = setTimeout(async () => {
         if (ac.signal.aborted) return;
-        const elapsedWaitMs = Math.max(0, Math.round(performance.now() - searchStartMs));
-        setSearchElapsed(Math.floor(elapsedWaitMs / 1000));
-        const allowFallback = elapsedWaitMs >= 6000;
-        const res = await matchmakeWordCrushPvP({
-          difficulty: selectedTier,
-          levelId: selectedLevelId,
-          preferBot: false,
-          allowBotFallback: allowFallback,
-          elapsedWaitMs,
-          signal: ac.signal,
-          user: userPayload,
-        });
-        if (ac.signal.aborted) return;
-        if (res.status === 'matched' && res.match) {
-          beginMatch(res.match);
-          return;
+        try {
+          const elapsedWaitMs = Math.max(0, Math.round(performance.now() - searchStartMs));
+          setSearchElapsed(Math.floor(elapsedWaitMs / 1000));
+          const allowFallback = elapsedWaitMs >= 6000;
+          const res = await matchmakeWordCrushPvP({
+            difficulty: selectedTier,
+            levelId: selectedLevelId,
+            preferBot: false,
+            allowBotFallback: allowFallback,
+            elapsedWaitMs,
+            signal: ac.signal,
+            user: userPayload,
+          });
+          if (ac.signal.aborted) return;
+          if (res.status === 'matched' && res.match) {
+            void beginMatch(res.match);
+            return;
+          }
+        } catch {
+          // retry matchmaking on next poll tick
         }
-        pollNext();
+        if (!ac.signal.aborted) pollNext();
       }, 1500);
     };
     pollNext();
@@ -695,7 +731,11 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
 
   const handleCancelSearch = async () => {
     stopSearchLoop();
-    await cancelWordCrushMatchmaking();
+    try {
+      await cancelWordCrushMatchmaking();
+    } catch {
+      // ignore transient cancel error
+    }
     setPhase('lobby');
   };
 
@@ -928,8 +968,12 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
       const delayMs = wsConnectedRef.current && !isGhost ? 25_000 : 3_000;
       syncTimeoutRef.current = setTimeout(async () => {
         if (cancelled || settlingRef.current) return;
-        await runSingleFlightProgressSync(matchId);
-        scheduleNextSync();
+        try {
+          await runSingleFlightProgressSync(matchId);
+        } catch {
+          // transient sync failure will retry on next tick
+        }
+        if (!cancelled && !settlingRef.current) scheduleNextSync();
       }, delayMs);
     };
     scheduleNextSync();
@@ -1007,7 +1051,7 @@ export const WordCrushPvPArena: React.FC<WordCrushPvPArenaProps> = ({
 
       const isPureBot = Boolean(match.isBot && !match.isGhost);
       if (!isPureBot && !wsConnectedRef.current) {
-        void runSingleFlightProgressSync(match.id);
+        void runSingleFlightProgressSync(match.id).catch(() => undefined);
       }
     } else {
       setCombo(0);

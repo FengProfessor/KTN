@@ -525,6 +525,8 @@ export async function startSoloArenaSession(params: {
       '/api/ktn/arena/session/start',
       {
         method: 'POST',
+        timeoutMs: 20000,
+        silentBackgroundSync: true,
         body: JSON.stringify({
           mode: params.mode,
           difficulty: params.difficulty,

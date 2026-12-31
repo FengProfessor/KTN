@@ -19,13 +19,34 @@ function walkFiles(dir, predicate) {
   return out;
 }
 
-// 1. SW byte parity between root sw.js and apps/ktn-web-v2/public/sw.js
+// 1. Three-way SW parity: root sw.js <-> apps/ktn-web-v2/public/sw.js <-> Worker buildSwScript()
 const swRoot = path.join(ROOT_DIR, 'sw.js');
 const swPublic = path.join(ROOT_DIR, 'apps', 'ktn-web-v2', 'public', 'sw.js');
 assert.ok(fs.existsSync(swRoot), 'Missing root sw.js');
 assert.ok(fs.existsSync(swPublic), 'Missing apps/ktn-web-v2/public/sw.js');
-assert.equal(Buffer.compare(fs.readFileSync(swRoot), fs.readFileSync(swPublic)), 0, 'sw.js parity mismatch');
-console.log('[OK] sw.js parity verified');
+const swRootBuf = fs.readFileSync(swRoot);
+assert.equal(Buffer.compare(swRootBuf, fs.readFileSync(swPublic)), 0, 'sw.js parity mismatch');
+const swRootNorm = swRootBuf.toString('utf8').replace(/\r\n/g, '\n').trim();
+const workerSrcForSw = fs.readFileSync(path.join(ROOT_DIR, 'cloudflare-worker-sw-proxy.js'), 'utf8').replace(/\r\n/g, '\n');
+const swFnStart = workerSrcForSw.indexOf('function buildSwScript(vapidPublicKey) {');
+const swFnEnd = swFnStart >= 0 ? workerSrcForSw.indexOf('`.trim();\n}', swFnStart) : -1;
+assert.ok(swFnStart >= 0 && swFnEnd > swFnStart, 'Missing buildSwScript() in cloudflare-worker-sw-proxy.js');
+const swFnCode = workerSrcForSw.slice(swFnStart, swFnEnd + '`.trim();\n}'.length);
+const swCdnMatch = swRootNorm.match(/const CDN_LOGO = '([^']+)';/);
+const swVapidMatch = swRootNorm.match(/const VAPID_PUBLIC_KEY = '([^']+)';/);
+assert.ok(swCdnMatch && swVapidMatch, 'Missing CDN_LOGO or VAPID_PUBLIC_KEY in sw.js');
+const renderedSwNorm = new Function(
+  `const CDN_LOGO = ${JSON.stringify(swCdnMatch[1])};\n` +
+  `const DEFAULT_VAPID_PUBLIC_KEY = ${JSON.stringify(swVapidMatch[1])};\n` +
+  swFnCode +
+  `\nreturn buildSwScript(${JSON.stringify(swVapidMatch[1])});`
+)().replace(/\r\n/g, '\n').trim();
+assert.equal(
+  renderedSwNorm,
+  swRootNorm,
+  'Worker buildSwScript() drift vs sw.js — keep sw.js, apps/ktn-web-v2/public/sw.js, and buildSwScript() strictly synced'
+);
+console.log('[OK] Three-way sw.js parity verified (root <-> apps/ktn-web-v2/public/sw.js <-> Worker buildSwScript)');
 
 // 2. Ensure only .env.example is tracked under .env*
 const trackedEnv = execFileSync('git', ['-C', ROOT_DIR, 'ls-files', '.env', '.env.*'], {
@@ -158,3 +179,20 @@ assert.ok(
   'CORS_HEADERS missing Access-Control-Expose-Headers: X-KTN-Request-Id'
 );
 console.log('[OK] CORS_HEADERS custom header & X-KTN-Request-Id expose parity verified');
+
+// 9. Public i18n runtime parity: public-i18n-runtime.js <-> public-i18n-bundle.mjs
+const i18nRuntimePath = path.join(ROOT_DIR, 'public-i18n-runtime.js');
+const i18nBundlePath = path.join(ROOT_DIR, 'public-i18n-bundle.mjs');
+assert.ok(fs.existsSync(i18nRuntimePath), 'Missing public-i18n-runtime.js');
+assert.ok(fs.existsSync(i18nBundlePath), 'Missing public-i18n-bundle.mjs');
+const i18nRuntimeNorm = fs.readFileSync(i18nRuntimePath, 'utf8').replace(/\r\n/g, '\n');
+const i18nBundleSrc = fs.readFileSync(i18nBundlePath, 'utf8').replace(/\r\n/g, '\n');
+const i18nBundleMatch = i18nBundleSrc.match(/export const PUBLIC_I18N_RUNTIME_JS = (".*");/s);
+assert.ok(i18nBundleMatch, 'Invalid public-i18n-bundle.mjs export format');
+const i18nBundleNorm = JSON.parse(i18nBundleMatch[1]).replace(/\r\n/g, '\n');
+assert.equal(
+  i18nBundleNorm,
+  i18nRuntimeNorm,
+  'public-i18n-bundle.mjs out of sync with public-i18n-runtime.js'
+);
+console.log('[OK] public-i18n-runtime.js <-> public-i18n-bundle.mjs parity verified');
